@@ -39,10 +39,19 @@ When people play table games such as Qwixx, Farkle, or Rummy, they keep score on
 | Game   | Who uses one sheet                    | Notes                                                                               |
 | ------ | ------------------------------------- | ----------------------------------------------------------------------------------- |
 | Qwixx  | **One player** (one phone per player) | Four colored rows, penalties. Each player keeps their own sheet on their own phone. |
-| Farkle | **Whole table**                       | One person keeps score for everyone, round by round.                                |
+| Farkle | **Whole table**                       | One person keeps score for everyone, turn by turn. See section 5.1.                 |
 | Rummy  | **Whole table**                       | One person keeps score for everyone, hand by hand.                                  |
 
 More games can be added later. Each game is a separate module (see section 8).
+
+### 5.1 Farkle
+
+- The scorekeeper types each turn's points. The app does not calculate points from dice.
+- **Add** puts the typed points into a temporary buffer for the current turn. This is for "hot dice": the player has scored all six dice and rolls again.
+- **Bank** ends the turn. The buffer plus the typed points become the turn's points.
+- **Farkle** ends the turn with 0 points and clears the buffer. The lost points are still shown.
+- The buffer is saved like every other entry, so a refresh in the middle of a turn loses nothing.
+- When a player reaches 10,000, the other players each get one more turn (the final round). The highest score then wins, and ties have more than one winner. The app marks the game finished.
 
 ## 6. Features
 
@@ -74,13 +83,14 @@ Every game ever started is part of the history. There is no separate "save to hi
 - **Game page:** only the games of that type, newest first.
 - Each entry shows the game, the date, and a short summary: the scores and, for whole-table games, the winner. A Qwixx entry shows only that player's score, because a Qwixx sheet holds one player.
 - Clicking an entry opens that game with its board and state. The user can keep playing it.
-- The user can delete an entry.
-- The user can mark a game as finished. Unfinished games are shown as "in progress".
+- The user can delete an entry. Delete asks for confirmation first.
+- The user can mark a game as finished. Unfinished games are shown as "in progress". A game whose module detects the end (for example, a Farkle win) is finished automatically.
 
 ### 6.5 Undo
 
 - The user can undo their most recent changes, one step at a time.
 - Undo works the same way in every game. Game modules do not build their own undo.
+- Undo covers only the changes made since the game was opened. A refresh or reopening the game starts with an empty undo history. Undo can reverse an automatic finish, such as the last turn of a Farkle game.
 
 ### 6.6 Export and import
 
@@ -151,18 +161,18 @@ The core does everything else. The app is a static site (Vite, Preact, TypeScrip
 
 ## 9. Open questions
 
-### 9.1 For the core (answer in `add-scorecard-core`)
+### 9.1 For the core (answered in `add-scorecard-core`)
 
-These questions change the specs of the core, so they must be answered before its proposal is written:
+| Question           | Answer                                                                                                                                                                  |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Scope              | Three changes: the core with Farkle, then export and import, then offline support. See section 10.                                                                      |
+| Undo after refresh | Undo starts empty when a game is opened or reloaded ([ADR 0014](decisions/0014-undo-history-in-memory-only.md)).                                                        |
+| Farkle entry       | Points are typed turn by turn, with Add for hot dice, Bank, and Farkle (section 5.1).                                                                                   |
+| Farkle win         | Detected. The game is finished automatically after the final round ([ADR 0015](decisions/0015-game-result-derived-from-state.md)). The winning score is 10,000 for now. |
+| Delete             | Ask for confirmation first.                                                                                                                                             |
+| Duplicate import   | Still open. It is answered in `add-export-import`.                                                                                                                      |
 
-- **Scope:** is the core one change, or several? For example: core with Farkle first, then export and import, then offline support.
-- **Undo after refresh:** does the undo history survive a page refresh, or does it start empty when the page loads? ([ADR 0010](decisions/0010-undo-in-the-core.md) leaves this open.)
-- **Duplicate import:** when an imported record has the same id as a game already in the history, does the import replace it, skip it, or add a copy?
-- **Farkle entry:** does the player type the points for each turn, or tap the dice and let the app calculate the points?
-- **Farkle win:** does the app detect when a player reaches the winning score (10,000 by default) and mark the game as finished?
-- **Delete:** does deleting a game ask for confirmation first, or delete at once and offer "undo delete" for a short time?
-
-Known technical issues are tracked in [TODO.md](../TODO.md).
+Known technical issues and deferred ideas are tracked in [TODO.md](../TODO.md).
 
 ### 9.2 Left to each game module
 
@@ -178,7 +188,9 @@ These questions are answered when each game is built, not now:
 Each item is one OpenSpec change.
 
 1. **`setup-project-foundation`**: this document, decision records, README, AGENTS.md, and a working build, test, and deploy setup with an empty app.
-2. **`add-scorecard-core`**: records, autosave, history, undo, new-game setup, export, import, and offline support, with Farkle as the first game to prove the module contract.
-3. **`add-qwixx`**: the Qwixx one-player sheet.
-4. **`add-rummy`**: the Rummy whole-table sheet.
-5. Further games, one change each.
+2. **`add-scorecard-core`**: records, autosave, history, undo, and new-game setup, with Farkle as the first game to prove the module contract.
+3. **`add-export-import`**: PNG export, JSON export, and JSON import with validation and migration.
+4. **`add-offline-support`**: offline use after the first visit, and the persistent storage request.
+5. **`add-qwixx`**: the Qwixx one-player sheet.
+6. **`add-rummy`**: the Rummy whole-table sheet.
+7. Further games, one change each.

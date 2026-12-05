@@ -1,0 +1,109 @@
+# Spec Delta
+
+## Purpose
+
+Defines how an open game is played: loading it from its address, applying actions, saving after every change, undoing changes, and deciding when the game is finished.
+
+## ADDED Requirements
+
+### Requirement: Open a game by its address
+
+The address `/<game>?id=<id>` SHALL open that record with its game's board and saved state. A refresh or browser restart on that address SHALL show the same game.
+
+#### Scenario: Refresh keeps the game
+
+- **GIVEN** a Farkle game at `/farkle?id=abc` with two banked turns
+- **WHEN** the page is reloaded
+- **THEN** the same game is shown with both banked turns
+
+#### Scenario: Id not found
+
+- **WHEN** the user opens `/farkle?id=missing` and no record has that id
+- **THEN** the app shows that the game was not found and offers the Farkle page
+
+#### Scenario: Id belongs to another game
+
+- **GIVEN** record `abc` is a Farkle game
+- **WHEN** the user opens `/qwixx?id=abc`
+- **THEN** the app shows that the game was not found and does not change the record
+
+### Requirement: Autosave after every action
+
+Every action the board dispatches SHALL be applied with the module's reduce function, and the new state SHALL be saved at once. There SHALL be no Save button.
+
+#### Scenario: Action saved at once
+
+- **WHEN** the user banks 300 points in Farkle
+- **THEN** the stored record holds the banked turn before the next action is possible
+
+### Requirement: Undo
+
+The game page SHALL offer Undo. Each Undo SHALL restore the state as it was before the most recent action that is not yet undone, and save it. Undo SHALL be available for as many steps as actions were applied since the game was opened, up to at least 100.
+
+#### Scenario: Undo one action
+
+- **GIVEN** the user banked 300 points
+- **WHEN** the user taps Undo
+- **THEN** the banked turn is gone and the stored record matches
+
+#### Scenario: Undo several actions in a row
+
+- **GIVEN** the user applied three actions since opening the game
+- **WHEN** the user taps Undo three times
+- **THEN** the state is the same as when the game was opened
+- **AND** Undo is no longer available
+
+### Requirement: Undo history starts empty
+
+The undo history SHALL be kept only while the game is open. Opening a game, from the history, from its address, or by reloading the page, SHALL start with an empty undo history.
+
+#### Scenario: Reload clears undo
+
+- **GIVEN** the user applied an action and Undo is available
+- **WHEN** the page is reloaded
+- **THEN** Undo is not available and the action is still applied
+
+### Requirement: Game finished
+
+A game SHALL count as finished when the user has marked it finished, or when its module reports a result for the current state. When a game is finished by its result, the game page SHALL show the winner or winners.
+
+#### Scenario: Finished by result
+
+- **WHEN** an action makes the module report a winner
+- **THEN** the game page shows the winner and the history shows the game as finished
+
+#### Scenario: Undo reverses an automatic finish
+
+- **GIVEN** a game finished because its module reported a winner
+- **WHEN** the user taps Undo
+- **THEN** the module reports no result, the game is shown as in progress, and the history shows it as in progress
+
+### Requirement: Mark finished by hand
+
+The game page SHALL let the user mark a game finished and mark it in progress again. This mark SHALL be saved in the record and SHALL NOT be part of the undo history.
+
+#### Scenario: Mark and unmark
+
+- **WHEN** the user marks an in-progress game finished
+- **THEN** the history shows it as finished
+- **AND** when the user marks it in progress again, the history shows it as in progress
+
+#### Scenario: Undo does not change the mark
+
+- **GIVEN** the user applied an action and then marked the game finished
+- **WHEN** the user taps Undo
+- **THEN** the action is undone and the game stays marked finished
+
+### Requirement: Delete the open game
+
+The game page SHALL let the user delete the open game after confirming. After a delete, the app SHALL show that game's page.
+
+#### Scenario: Delete from the game page
+
+- **WHEN** the user deletes the open Farkle game and confirms
+- **THEN** the record is removed and the app shows `/farkle`
+
+#### Scenario: Cancel delete
+
+- **WHEN** the user starts a delete and cancels
+- **THEN** the game stays open and the record is unchanged
