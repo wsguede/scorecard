@@ -1,3 +1,5 @@
+<p align="center"><img src="public/icons/icon-medium-192.png" alt="Scorecard icon: a score sheet with colored rows of crossed-off boxes, and a die" width="128" height="128" /></p>
+
 # Scorecard
 
 Scorecard is a website for keeping score at table games such as Qwixx, Farkle, and Rummy. Each game has its own scorecard that looks like the paper sheet. Your games save automatically on your device, so a refresh or a closed browser loses nothing. You can reopen past games, share a game as a picture, and back it up or move it as a JSON file.
@@ -50,6 +52,20 @@ The app has no accounts and no server. Everything stays in your browser. It is h
 | `npm run preview`    | Serves the built `dist/` folder locally.                            |
 | `npm run check`      | Runs lint, typecheck, tests, and build. Run it before every commit. |
 | `npm run deploy`     | Builds the site and deploys it to Cloudflare.                       |
+
+## App icon
+
+The icon source is `public/icons/icon.svg`. The PNG sizes and `public/favicon.ico` are rendered from it:
+
+| File                                 | Size              |
+| ------------------------------------ | ----------------- |
+| `public/favicon.ico`                 | 16, 32, and 48 px |
+| `public/icons/icon-small-64.png`     | 64 px             |
+| `public/icons/icon-medium-192.png`   | 192 px            |
+| `public/icons/icon-large-512.png`    | 512 px            |
+| `public/icons/icon-x-large-1024.png` | 1024 px           |
+
+If you change the SVG, render the sizes again and keep the file names.
 
 ## Testing
 

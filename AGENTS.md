@@ -50,7 +50,9 @@ Paths marked _planned_ do not exist yet. They are added by the change named next
 |   |       +-- *.test.ts           rules and scoring tests
 |   +-- ui/                         planned: shared components
 |   +-- test/setup.ts               test setup (jest-dom matchers, cleanup)
-+-- public/                         planned: static files copied as they are
++-- public/                         static files copied as they are
+|   +-- favicon.ico                 16, 32, 48 px
+|   +-- icons/                      icon.svg (source) and PNGs: small 64, medium 192, large 512, x-large 1024
 +-- vite.config.ts                  Vite and Vitest config
 +-- wrangler.jsonc                  Cloudflare deploy config
 +-- .github/workflows/ci.yml        CI: npm ci, npm run check
