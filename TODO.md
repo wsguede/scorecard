@@ -24,11 +24,14 @@ The scorekeeper types points. A later option could let them tap the dice and fil
 
 ## Known technical issues
 
-### The game registry does not accept typed game modules
+### Start and delete give no message when storage is full
 
-`src/games/registry.ts` types the list as `readonly GameModule[]`, which means `GameModule<unknown, unknown>`. A real module, such as `GameModule<FarkleState, FarkleAction>`, cannot be added to it. TypeScript reports that the `Board` property is not assignable: a component that needs `BoardProps<FarkleState, FarkleAction>` cannot accept `BoardProps<unknown, unknown>`. The `exactOptionalPropertyTypes` setting makes the error stricter. Tests do not catch this now, because the list is empty.
+When `localStorage` cannot be written, the open game shows "could not save" and keeps playing. Two other actions do not handle this yet:
 
-Fix this in `add-scorecard-core` when the first game is added. Options: hide the type parameters behind a registry entry type, or have the core load the board through a function that keeps the state and action types together. The fix needs a type-level test (a typed module added to the registry must compile).
+- **Start** on the setup screen: `store.create` raises `SaveError`, and nothing visible happens.
+- **Delete** (game page or history): the record is removed, but the index write fails. Index repair drops the stale entry at the next start.
+
+Decide what the user sees (a message on the setup screen, a message in the history), add it to the `game-setup` and `game-history` specs, then handle `SaveError` in both places.
 
 ### npm blocks the install scripts of esbuild and workerd
 

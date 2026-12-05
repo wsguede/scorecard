@@ -35,6 +35,7 @@ A type-level test (`expectTypeOf` in Vitest, run by `npm run typecheck` too) che
 
 - `result?(state): GameResult | null`, where `GameResult` is `{ winners: number[] }` (player indexes). See ADR 0015.
 - `migrations?: Record<number, (state: unknown) => unknown>`, keyed by the version a migration starts from. The core applies them in order from the record's `gameVersion` up to `version`.
+- `BoardProps` also gets `players`: the names from the record, in play order. Names are not part of the state (Decision 9), but a board must show them, for example whose turn it is.
 
 ### 3. Record store over an injected `Storage`
 
@@ -45,7 +46,7 @@ Write order makes every crash repairable:
 - Save: write `scorecard:game:<id>` first, then the index. A crash in between leaves a record without an index entry, or a stale summary. Repair adds or refreshes the entry.
 - Remove: remove the record first, then the index entry. A crash leaves an index entry without a record. Repair drops it.
 
-`repair()` runs once at app start. It scans keys with the `scorecard:game:` prefix. Ids come from `crypto.randomUUID()`.
+`repair()` runs once at app start. It scans keys with the `scorecard:game:` prefix. Ids are version 4 UUIDs: `crypto.randomUUID()` where the browser has it, otherwise built from `crypto.getRandomValues()`, because `randomUUID` needs HTTPS or localhost and local testing from a phone uses plain HTTP.
 
 Records that cannot be opened (invalid, too new, unknown game) are returned by `load` as a typed "unreadable" result with a reason. They are never written back.
 

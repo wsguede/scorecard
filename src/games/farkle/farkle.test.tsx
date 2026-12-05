@@ -1,0 +1,76 @@
+import { cleanup, fireEvent, screen } from '@testing-library/preact';
+import { games } from '../registry';
+import { MemoryStorage } from '../../test/memoryStorage';
+import { renderApp } from '../../test/renderApp';
+import { createRecordStore } from '../../core/records/store';
+import { farkle } from '.';
+
+function openFarkle(storage = new MemoryStorage()) {
+  const store = createRecordStore({ storage, games });
+  const record = store.create(farkle, ['Ann', 'Bob', 'Cy']);
+  renderApp(`/farkle?id=${record.id}`, { storage, games });
+  return { storage, record };
+}
+
+const typePoints = (value: string) =>
+  fireEvent.input(screen.getByRole('textbox', { name: 'Points' }), { target: { value } });
+const tap = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+const turnText = () => screen.getByText(/'s turn$/).textContent;
+
+describe('Farkle module', () => {
+  it('is registered and provides the contract (Module provides the contract)', () => {
+    expect(games).toContain(farkle);
+    expect(farkle).toMatchObject({
+      id: 'farkle',
+      name: 'Farkle',
+      version: 1,
+      players: { min: 2, max: 10 },
+    });
+    for (const member of ['initialState', 'reduce', 'score', 'result', 'Board'] as const) {
+      expect(farkle[member]).toEqual(expect.any(Function));
+    }
+  });
+
+  it('keeps the buffer after a reload (Reload keeps the buffer)', () => {
+    const { storage, record } = openFarkle();
+    typePoints('500');
+    tap('Add');
+    cleanup();
+    renderApp(`/farkle?id=${record.id}`, { storage, games });
+    expect(turnText()).toBe("Ann's turn");
+    expect(screen.getByText('500')).toBeInTheDocument();
+  });
+
+  it('undoes a Bank back to the buffer (Undo a Bank)', () => {
+    openFarkle();
+    typePoints('500');
+    tap('Add');
+    typePoints('200');
+    tap('Bank');
+    expect(turnText()).toBe("Bob's turn");
+    tap('Undo');
+    expect(turnText()).toBe("Ann's turn");
+    expect(screen.getByText('500')).toBeInTheDocument();
+  });
+
+  it('saves a bank at once (Action saved at once)', () => {
+    const { storage, record } = openFarkle();
+    typePoints('300');
+    tap('Bank');
+    const stored = JSON.parse(storage.getItem(`scorecard:game:${record.id}`)!);
+    expect(stored.state.turns).toEqual([{ parts: [300], farkled: false }]);
+  });
+
+  it('shows the winner on the game page when the final round ends', () => {
+    openFarkle();
+    for (const points of ['10000', '50', '50']) {
+      typePoints(points);
+      tap('Bank');
+    }
+    expect(screen.getByText('Winner: Ann')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Bank' })).not.toBeInTheDocument();
+    tap('Undo');
+    expect(screen.queryByText(/Winner/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Bank' })).toBeInTheDocument();
+  });
+});

@@ -30,26 +30,30 @@ Paths marked _planned_ do not exist yet. They are added by the change named next
 +-- openspec/                       specs and changes
 +-- index.html                      HTML entry; loads src/main.tsx
 +-- src/
-|   +-- main.tsx                    mounts the app
+|   +-- main.tsx                    starts the app (src/app/start.tsx: repair, then render)
 |   +-- app/
 |   |   +-- App.tsx                 router (preact-iso)
-|   |   +-- pages/                  Home, NotFound, and later the game page
-|   +-- core/                       planned (add-scorecard-core); never game-specific
-|   |   +-- records/                record types, store, migrations
+|   |   +-- pages/                  Home, GamePage (/<game>), NotFound
+|   +-- core/                       shared core; never imports a specific game
+|   |   +-- context.ts              record store and game list for pages
+|   |   +-- text.ts                 shared display text (names, winners, messages)
+|   |   +-- records/                record types, store, migrations, index repair
+|   |   +-- session/                open game: useGameSession and GameView
 |   |   +-- history/                history lists
 |   |   +-- undo/                   undo stack
-|   |   +-- export/                 PNG and JSON export
-|   |   +-- import/                 JSON import and validation
 |   |   +-- setup/                  new-game setup
+|   |   +-- export/                 planned (add-export-import): PNG and JSON export
+|   |   +-- import/                 planned (add-export-import): JSON import and validation
 |   +-- games/
-|   |   +-- types.ts                the GameModule contract
+|   |   +-- types.ts                the GameModule contract and defineGame
 |   |   +-- registry.ts             list of all game modules
-|   |   +-- <game-id>/              planned, one folder per game, for example farkle/
-|   |       +-- index.ts            the module object
+|   |   +-- <game-id>/              one folder per game, for example farkle/
+|   |       +-- index.ts            the module object, made with defineGame
+|   |       +-- rules.ts            state, actions, reduce, score, result
 |   |       +-- Board.tsx           the custom layout
-|   |       +-- *.test.ts           rules and scoring tests
+|   |       +-- *.test.ts(x)        rules, scoring, and board tests
 |   +-- ui/                         planned: shared components
-|   +-- test/setup.ts               test setup (jest-dom matchers, cleanup)
+|   +-- test/                       test setup and helpers: in-memory Storage, a test game, renderApp
 +-- public/                         static files copied as they are
 |   +-- favicon.ico                 16, 32, 48 px
 |   +-- icons/                      icon.svg (source) and PNGs: small 64, medium 192, large 512, x-large 1024
@@ -88,13 +92,17 @@ Use npm, not pnpm or yarn. Commit `package-lock.json`.
 
 ## Game module contract
 
-Defined in `src/games/types.ts`. It is a first outline, finalized in `add-scorecard-core`. A module provides:
+Defined in `src/games/types.ts`. A module is typed `GameModule<State, Action>` and provides:
 
 - `id`: URL-safe, used in routes and records. Never change it after release.
 - `name` and `version`: raise `version` when the state shape changes, and add a migration ([ADR 0008](documentation/decisions/0008-versioned-records.md)).
 - `players`: minimum and maximum player count ([ADR 0011](documentation/decisions/0011-new-game-setup-in-the-core.md)).
 - `initialState(players)`, `reduce(state, action)`, `score(state)`: all pure. `reduce` never mutates `state`, because undo depends on it ([ADR 0010](documentation/decisions/0010-undo-in-the-core.md)).
-- `Board`: the layout component. It receives `state` and `dispatch`.
+- `result(state)` (optional): `null` while the game is played, `{ winners }` (player indexes) once it is over. Without it, a game ends only when the user marks it finished ([ADR 0015](documentation/decisions/0015-game-result-derived-from-state.md)).
+- `migrations` (optional): `migrations[n]` turns a version `n` state into a version `n + 1` state. The core applies them on load.
+- `Board`: the layout component. It receives `state`, `dispatch`, and `players` (the names from the record).
+
+Register a module with `defineGame(module)` in `src/games/registry.ts`. `defineGame` hides the state and action types, so the registry can hold every game without casts.
 
 Store only player inputs in the state. Never store totals ([ADR 0007](documentation/decisions/0007-store-inputs-calculate-scores.md)).
 

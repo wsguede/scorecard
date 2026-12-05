@@ -1,0 +1,212 @@
+import {
+  currentPlayer,
+  finalRoundStart,
+  initialState,
+  isValidPoints,
+  reduce,
+  result,
+  score,
+  WINNING_SCORE,
+} from './rules';
+import type { FarkleAction, FarkleState } from './rules';
+
+const ANN = 0;
+const BOB = 1;
+
+/** Applies actions in order, freezing every state so a mutation would throw. */
+function play(state: FarkleState, ...actions: FarkleAction[]): FarkleState {
+  return actions.reduce((s, action) => reduce(deepFreeze(s), action), state);
+}
+
+function deepFreeze<T>(value: T): T {
+  if (typeof value === 'object' && value !== null) {
+    for (const child of Object.values(value)) deepFreeze(child);
+    Object.freeze(value);
+  }
+  return value;
+}
+
+const bank = (points?: number): FarkleAction =>
+  points === undefined ? { type: 'bank' } : { type: 'bank', points };
+const add = (points: number): FarkleAction => ({ type: 'add', points });
+const farkle: FarkleAction = { type: 'farkle' };
+
+const three = () => initialState(['Ann', 'Bob', 'Cy']);
+
+describe('farkle initialState', () => {
+  it('starts with an empty buffer and the first player (First turn)', () => {
+    const state = three();
+    expect(state).toEqual({ playerCount: 3, turns: [], current: [] });
+    expect(currentPlayer(state)).toBe(ANN);
+  });
+});
+
+describe('farkle turn order', () => {
+  it('wraps back to the first player (Turn order wraps)', () => {
+    const state = play(three(), bank(50), bank(50), bank(50));
+    expect(currentPlayer(state)).toBe(ANN);
+  });
+});
+
+describe('farkle points entry', () => {
+  it.each([50, 100, 350, 1000])('accepts %i', (points) => {
+    expect(isValidPoints(points)).toBe(true);
+  });
+
+  it.each([0, 35, -50, 50.5, NaN, Infinity])('refuses %d', (points) => {
+    expect(isValidPoints(points)).toBe(false);
+  });
+
+  it.each([add(35), add(0), bank(35), bank(0)])(
+    'ignores invalid points (Invalid points): %o',
+    (action) => {
+      const state = three();
+      expect(play(state, action)).toBe(state);
+    },
+  );
+});
+
+describe('farkle add', () => {
+  it('keeps the turn and buffers the points (Hot dice)', () => {
+    const state = play(three(), add(500), add(350));
+    expect(currentPlayer(state)).toBe(ANN);
+    expect(state.current).toEqual([500, 350]);
+    expect(state.turns).toEqual([]);
+  });
+});
+
+describe('farkle bank', () => {
+  it('banks typed points only (Bank typed points only)', () => {
+    const state = play(three(), bank(300));
+    expect(score(state)[ANN]).toBe(300);
+    expect(currentPlayer(state)).toBe(BOB);
+  });
+
+  it('banks the buffer plus typed points (Bank buffer plus typed points)', () => {
+    const state = play(three(), add(500), add(350), bank(200));
+    expect(score(state)[ANN]).toBe(1050);
+    expect(state.turns[0]).toEqual({ parts: [500, 350, 200], farkled: false });
+    expect(state.current).toEqual([]);
+    expect(currentPlayer(state)).toBe(BOB);
+  });
+
+  it('banks the buffer only (Bank buffer only)', () => {
+    const state = play(three(), add(500), bank());
+    expect(score(state)[ANN]).toBe(500);
+    expect(currentPlayer(state)).toBe(BOB);
+  });
+
+  it('does nothing when the buffer and the field are empty', () => {
+    const state = three();
+    expect(play(state, bank())).toBe(state);
+  });
+});
+
+describe('farkle farkle', () => {
+  it('ends the turn with no points and keeps the lost parts (Farkle loses the buffer)', () => {
+    const state = play(three(), add(500), add(350), farkle);
+    expect(score(state)[ANN]).toBe(0);
+    expect(state.turns[0]).toEqual({ parts: [500, 350], farkled: true });
+    expect(state.current).toEqual([]);
+    expect(currentPlayer(state)).toBe(BOB);
+  });
+
+  it('can farkle with an empty buffer', () => {
+    const state = play(three(), farkle);
+    expect(state.turns[0]).toEqual({ parts: [], farkled: true });
+    expect(currentPlayer(state)).toBe(BOB);
+  });
+});
+
+describe('farkle score', () => {
+  it('sums banked turns only (Score from turns)', () => {
+    // Ann banks 300, Bob and Cy pass with 50, Ann farkles 850, then banks 1,050.
+    const state = play(
+      three(),
+      bank(300),
+      bank(50),
+      bank(50),
+      add(500),
+      add(350),
+      farkle,
+      bank(50),
+      bank(50),
+      add(500),
+      add(350),
+      bank(200),
+    );
+    expect(score(state)).toEqual([1350, 100, 100]);
+  });
+
+  it('does not count the buffer', () => {
+    expect(score(play(three(), add(500)))).toEqual([0, 0, 0]);
+  });
+});
+
+/** Gives Ann `annPoints` and the others 50 per turn, in `rounds` full rounds. */
+function rounds(state: FarkleState, count: number, annPoints: number): FarkleState {
+  let s = state;
+  for (let i = 0; i < count; i++) {
+    s = play(s, bank(annPoints));
+    for (let p = 1; p < s.playerCount; p++) s = play(s, bank(50));
+  }
+  return s;
+}
+
+describe('farkle final round', () => {
+  it('uses a winning score of 10,000', () => {
+    expect(WINNING_SCORE).toBe(10_000);
+  });
+
+  it('starts when a player reaches the winning score (Final round starts)', () => {
+    // Ann: 9,700 after the rounds, then banks 400.
+    let state = rounds(three(), 1, 9700);
+    expect(finalRoundStart(state)).toBeNull();
+    state = play(state, bank(400));
+    expect(score(state)[ANN]).toBe(10_100);
+    expect(finalRoundStart(state)).toBe(3);
+    expect(currentPlayer(state)).toBe(BOB);
+    expect(result(state)).toBeNull();
+  });
+
+  it('ends after every other player has one more turn (Final round ends)', () => {
+    let state = play(rounds(three(), 1, 9700), bank(400), bank(50));
+    expect(result(state)).toBeNull();
+    state = play(state, bank(50));
+    expect(result(state)).not.toBeNull();
+  });
+
+  it('counts the first player to reach the score, even later in the order', () => {
+    // Bob reaches 10,000 first; the round ends after Cy and Ann.
+    let state = play(three(), bank(50), bank(10_000));
+    expect(finalRoundStart(state)).toBe(1);
+    state = play(state, bank(50));
+    expect(result(state)).toBeNull();
+    state = play(state, bank(50));
+    expect(result(state)).toEqual({ winners: [BOB] });
+  });
+});
+
+describe('farkle winner', () => {
+  it('is the highest score (Highest score wins)', () => {
+    // Ann 10,100, Bob 10,400, Cy 8,000.
+    const state = play(three(), bank(9700), bank(5000), bank(8000), bank(400), bank(5400), farkle);
+    expect(score(state)).toEqual([10_100, 10_400, 8000]);
+    expect(result(state)).toEqual({ winners: [BOB] });
+  });
+
+  it('gives more than one winner on a tie (Tie)', () => {
+    const two = initialState(['Ann', 'Bob']);
+    const state = play(two, bank(10_100), bank(10_100));
+    expect(result(state)).toEqual({ winners: [ANN, BOB] });
+  });
+
+  it('accepts no action after a result', () => {
+    const two = initialState(['Ann', 'Bob']);
+    const finished = play(two, bank(10_000), bank(50));
+    expect(result(finished)).not.toBeNull();
+    for (const action of [add(50), bank(50), farkle]) {
+      expect(play(finished, action)).toBe(finished);
+    }
+  });
+});

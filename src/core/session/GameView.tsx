@@ -1,0 +1,81 @@
+import { useLocation } from 'preact-iso';
+import { useState } from 'preact/hooks';
+import type { GameEntry } from '../../games/types';
+import { useCore } from '../context';
+import type { RecordStore } from '../records/store';
+import type { GameRecord } from '../records/types';
+import { unreadableMessage, winnersText } from '../text';
+import { useGameSession } from './useGameSession';
+
+/** Loads the record once per id, so undo starts empty each time a game is opened. */
+export function GameView({ entry, id }: { entry: GameEntry; id: string }) {
+  const { store } = useCore();
+  const [loaded] = useState(() => store.load(id, { game: entry.id }));
+
+  if (loaded.status === 'missing') {
+    return (
+      <section>
+        <h2>Game not found</h2>
+        <p>
+          There is no saved game with this address. Go to <a href={`/${entry.id}`}>{entry.name}</a>.
+        </p>
+      </section>
+    );
+  }
+  if (loaded.status === 'unreadable') {
+    return (
+      <section>
+        <h2>Game cannot be opened</h2>
+        <p>{unreadableMessage[loaded.reason]}</p>
+      </section>
+    );
+  }
+  return <OpenGame store={store} entry={entry} record={loaded.record} />;
+}
+
+function OpenGame({
+  store,
+  entry,
+  record: initial,
+}: {
+  store: RecordStore;
+  entry: GameEntry;
+  record: GameRecord;
+}) {
+  const { route } = useLocation();
+  const session = useGameSession(store, entry, initial);
+  const { record, result } = session;
+  const Board = entry.Board;
+
+  const remove = () => {
+    if (!window.confirm('Delete this game? This cannot be undone.')) return;
+    store.remove(record.id);
+    route(`/${entry.id}`);
+  };
+
+  const winners = result
+    ? result.winners.map((index) => record.players[index] ?? `Player ${index + 1}`)
+    : [];
+
+  return (
+    <section>
+      {session.saveError && <p role="alert">{session.saveError.message}</p>}
+      <p>
+        <strong>{session.finished ? 'Finished' : 'In progress'}</strong>
+      </p>
+      {winners.length > 0 && <p>{winnersText(winners)}</p>}
+      <Board state={record.state} dispatch={session.dispatch} players={record.players} />
+      <div>
+        <button type="button" onClick={session.undo} disabled={!session.canUndo}>
+          Undo
+        </button>
+        <button type="button" onClick={() => session.setFinished(!record.finished)}>
+          {record.finished ? 'Mark in progress' : 'Mark finished'}
+        </button>
+        <button type="button" onClick={remove}>
+          Delete game
+        </button>
+      </div>
+    </section>
+  );
+}
