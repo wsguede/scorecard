@@ -22,12 +22,9 @@ export interface FarkleState {
 export type FarkleAction =
   { type: 'add'; points: number } | { type: 'bank'; points?: number } | { type: 'farkle' };
 
-/**
- * Points are a whole number from 50 up to the winning score, in steps of 50.
- * No single roll scores more, so a larger value is a typing mistake.
- */
+/** Points are a whole number greater than 0 and a multiple of 50. There is no upper limit. */
 export function isValidPoints(points: number): boolean {
-  return Number.isInteger(points) && points > 0 && points <= WINNING_SCORE && points % 50 === 0;
+  return Number.isInteger(points) && points > 0 && points % 50 === 0;
 }
 
 const isPoints = (value: unknown): value is number =>

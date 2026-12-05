@@ -12,14 +12,14 @@ function partsText(parts: readonly number[]): string {
 }
 
 /**
- * Up to 6 digits, or `null` for anything else (shown as not valid). An empty
- * field is `undefined`. The field has no `maxLength`: a browser would silently
- * cut `100000` to the valid `10000`.
+ * Up to 15 digits, or `null` for anything else (shown as not valid). An empty
+ * field is `undefined`. Longer numbers can lose digits as a JavaScript number.
+ * The field has no `maxLength`, because a browser would silently cut the input.
  */
 function parsePoints(text: string): number | null | undefined {
   const trimmed = text.trim();
   if (trimmed === '') return undefined;
-  return /^\d{1,6}$/.test(trimmed) ? Number(trimmed) : null;
+  return /^\d{1,15}$/.test(trimmed) ? Number(trimmed) : null;
 }
 
 const name = (players: readonly string[], index: number) => players[index] ?? `Player ${index + 1}`;
@@ -107,11 +107,7 @@ export function Board({ state, dispatch, players }: BoardProps<FarkleState, Fark
             aria-invalid={invalid ? 'true' : undefined}
             aria-describedby={invalid ? `${fieldId}-error` : undefined}
           />
-          {invalid && (
-            <span id={`${fieldId}-error`}>
-              Enter a multiple of 50 from 50 to 10,000, such as 350.
-            </span>
-          )}
+          {invalid && <span id={`${fieldId}-error`}>Enter a multiple of 50, such as 350.</span>}
           <div>
             <button type="submit" disabled={typed.trim() === ''}>
               Add

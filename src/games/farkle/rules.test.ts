@@ -215,13 +215,14 @@ describe('farkle winner', () => {
 });
 
 describe('farkle points limit', () => {
-  it('accepts up to the winning score in one entry', () => {
-    expect(isValidPoints(WINNING_SCORE)).toBe(true);
+  it('has no upper limit (Large points accepted)', () => {
+    expect(isValidPoints(WINNING_SCORE + 50)).toBe(true);
+    expect(isValidPoints(50_000)).toBe(true);
   });
 
-  it('refuses more than the winning score in one entry (Points too high)', () => {
-    expect(isValidPoints(WINNING_SCORE + 50)).toBe(false);
-    expect(isValidPoints(50_000)).toBe(false);
+  it('banks a large entry', () => {
+    const state = play(three(), bank(50_000));
+    expect(score(state)[ANN]).toBe(50_000);
   });
 });
 

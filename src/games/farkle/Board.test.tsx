@@ -45,7 +45,7 @@ describe('Farkle board', () => {
     expect(field()).toHaveAttribute('inputmode', 'numeric');
   });
 
-  it.each(['100000', '1234567890123456789'])(
+  it.each(['1000000000000000', '1234567890123456789'])(
     'does not cut long input but marks %s as not valid (Long input is not shortened)',
     (value) => {
       renderBoard();
@@ -57,13 +57,13 @@ describe('Farkle board', () => {
     },
   );
 
-  it('marks 50000 as not valid (Points too high)', () => {
+  it('banks large points (Large points accepted)', () => {
     renderBoard();
-    typePoints('50000');
+    typePoints('100000');
     tap('Bank');
-    expect(field()).toHaveAttribute('aria-invalid', 'true');
-    expect(field()).toHaveAccessibleDescription(/10,000/);
-    expect(turnText()).toBe("Ann's turn");
+    expect(field()).not.toHaveAttribute('aria-invalid');
+    expect(totalOf('Ann')).toHaveTextContent('100,000');
+    expect(turnText()).toBe("Bob's turn");
   });
 
   it('keeps the turn on Add and shows the buffer (Hot dice)', () => {

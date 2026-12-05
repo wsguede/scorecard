@@ -106,7 +106,7 @@ type FarkleAction =
 - The player of turn `i` is `i % playerCount`. `playerCount` is in the state because `reduce` and `score` see only the state. Names stay in the record.
 - `current` is the hot-dice buffer. The typed points field is component state, not game state, so typed digits that were not yet added are lost on reload. That is acceptable: nothing was entered yet.
 - Nothing about the final round is stored. A pure helper walks `turns` and keeps running totals. The first turn after which a player's total is 10,000 or more starts the final round at turn index `t`. The game has a result once `turns.length >= t + playerCount`.
-- `reduce` validates points (whole, from 50 to `WINNING_SCORE`, a multiple of 50) and returns the same state for an invalid action or any action after a result. The board also prevents these.
+- `reduce` validates points (whole, more than 0, a multiple of 50, no upper limit) and returns the same state for an invalid action or any action after a result. The board also prevents these.
 - The winning score is the constant `WINNING_SCORE = 10_000` in the module, ready to become a game option later.
 
 ## Risks / Trade-offs
