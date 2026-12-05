@@ -1,11 +1,29 @@
 import { useLocation } from 'preact-iso';
-import { useState } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
+import { useErrorBoundary, useState } from 'preact/hooks';
 import type { GameEntry } from '../../games/types';
 import { useCore } from '../context';
 import type { RecordStore } from '../records/store';
 import type { GameRecord } from '../records/types';
 import { unreadableMessage, winnersText } from '../text';
 import { useGameSession } from './useGameSession';
+
+/**
+ * Shows "cannot be opened" instead of a blank page when a board fails to
+ * render, from broken data or a bug in the game. Delete stays available.
+ */
+function BoardBoundary({ children }: { children: ComponentChildren }) {
+  const [error] = useErrorBoundary();
+  if (error) {
+    return (
+      <div>
+        <h2>Game cannot be opened</h2>
+        <p>{unreadableMessage.invalid}</p>
+      </div>
+    );
+  }
+  return <>{children}</>;
+}
 
 /** Loads the record once per id, so undo starts empty each time a game is opened. */
 export function GameView({ entry, id }: { entry: GameEntry; id: string }) {
@@ -59,13 +77,25 @@ function OpenGame({
 
   return (
     <section>
-      {session.saveError && <p role="alert">{session.saveError.message}</p>}
+      {session.saveError && (
+        <div role="alert">
+          <p>{session.saveError.message}</p>
+          {session.conflict && (
+            <button type="button" onClick={() => window.location.reload()}>
+              Reload
+            </button>
+          )}
+        </div>
+      )}
       <p>
         <strong>{session.finished ? 'Finished' : 'In progress'}</strong>
       </p>
       {winners.length > 0 && <p>{winnersText(winners)}</p>}
-      <Board state={record.state} dispatch={session.dispatch} players={record.players} />
-      <div>
+      {/* A disabled fieldset disables every control of the board after a conflict. */}
+      <fieldset disabled={session.conflict}>
+        <BoardBoundary>
+          <Board state={record.state} dispatch={session.dispatch} players={record.players} />
+        </BoardBoundary>
         <button type="button" onClick={session.undo} disabled={!session.canUndo}>
           Undo
         </button>
@@ -75,6 +105,8 @@ function OpenGame({
             {record.finished ? 'Mark in progress' : 'Mark finished'}
           </button>
         )}
+      </fieldset>
+      <div>
         <button type="button" onClick={remove}>
           Delete game
         </button>

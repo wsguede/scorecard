@@ -38,14 +38,25 @@ Every action the board dispatches SHALL be applied with the module's reduce func
 
 ### Requirement: Changes from another tab are not overwritten
 
-A save SHALL NOT overwrite a record that was changed or deleted since the open game loaded it, for example in another tab. The game page SHALL then show that the game was changed elsewhere and that a reload shows the latest version.
+A save SHALL NOT overwrite a record that was changed or deleted since the open game loaded it, for example in another tab. The game page SHALL then show that the game was changed elsewhere, SHALL stop accepting actions, Undo, and the finished mark, and SHALL offer a reload.
 
 #### Scenario: Changed in another tab
 
 - **GIVEN** the same game is open in two tabs
 - **WHEN** the user applies an action in one tab, then an action in the other
-- **THEN** the second tab shows that the game was changed in another tab
+- **THEN** the second tab shows that the game was changed in another tab, and offers Reload
+- **AND** the second tab's board, Undo, and finished mark no longer accept input
 - **AND** the stored record holds the first tab's change
+
+### Requirement: Board failure
+
+When the game's board cannot show the stored state, the game page SHALL show that the game cannot be opened instead of an empty page. Navigation and delete SHALL still work.
+
+#### Scenario: Board cannot show the state
+
+- **GIVEN** a stored game whose board fails while it shows the state
+- **WHEN** the user opens the game
+- **THEN** the game page shows that the game cannot be opened, with its navigation links
 
 ### Requirement: Undo
 

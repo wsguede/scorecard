@@ -119,4 +119,17 @@ describe('useGameSession', () => {
     expect(session().saveError).toBeNull();
     expect(stored().state).toEqual({ counts: [2, 0] });
   });
+
+  it('ignores actions after a change in another tab', () => {
+    const { session, store, stored } = setup();
+    act(() => session().dispatch(inc(0)));
+    store.save(stored());
+    act(() => session().dispatch(inc(0)));
+    expect(session().conflict).toBe(true);
+    const before = session().record;
+    act(() => session().dispatch(inc(1)));
+    act(() => session().undo());
+    act(() => session().setFinished(true));
+    expect(session().record).toBe(before);
+  });
 });

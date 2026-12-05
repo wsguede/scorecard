@@ -1,5 +1,7 @@
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/preact';
-import { counterGame, tallyGame } from '../../test/counterGame';
+import { defineGame } from '../../games/types';
+import { counterGame, counterModule, tallyGame } from '../../test/counterGame';
+import type { CounterAction, CounterState } from '../../test/counterGame';
 import { MemoryStorage } from '../../test/memoryStorage';
 import { currentUrl, renderApp } from '../../test/renderApp';
 import { createRecordStore } from '../records/store';
@@ -162,5 +164,36 @@ describe('GameView', () => {
     addFor(1);
     expect(screen.getByRole('alert')).toHaveTextContent(/another tab/i);
     expect(JSON.parse(storage.getItem(`scorecard:game:${record.id}`)!)).toEqual(fromOtherTab);
+  });
+
+  it('shows that the game cannot be opened when the board fails (Board cannot show the state)', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const throwing = defineGame<CounterState, CounterAction>({
+      ...counterModule,
+      Board: () => {
+        throw new Error('board bug');
+      },
+    });
+    const storage = new MemoryStorage();
+    const store = createRecordStore({ storage, games: [throwing] });
+    const record = store.create(throwing, ['Ann', 'Bob']);
+    renderApp(`/counter?id=${record.id}`, { storage, games: [throwing] });
+    expect(screen.getByRole('heading', { name: 'Game cannot be opened' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Home' })).toBeInTheDocument();
+  });
+
+  it('stops accepting actions after a change in another tab and offers Reload (Changed in another tab)', () => {
+    const { storage, record } = seed();
+    renderApp(`/counter?id=${record.id}`, { storage });
+    addFor(1);
+    createRecordStore({ storage, games: [counterGame, tallyGame] }).save(
+      JSON.parse(storage.getItem(`scorecard:game:${record.id}`)!),
+    );
+    addFor(2);
+    expect(screen.getByRole('alert')).toHaveTextContent(/another tab/i);
+    expect(screen.getByRole('button', { name: 'Add for player 1' })).toBeDisabled();
+    expect(undoButton()).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Mark finished' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument();
   });
 });

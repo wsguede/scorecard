@@ -35,6 +35,16 @@ A module MAY provide a pure result function. It SHALL return nothing while the g
 - **WHEN** the core checks whether its game is over
 - **THEN** the game is treated as not over until the user marks it finished
 
+### Requirement: Optional state check
+
+A module MAY provide a check that tells whether a stored state has the shape the module expects. When the check rejects a stored state, the core SHALL treat the record as one that cannot be read (see `game-records`).
+
+#### Scenario: State check rejects a state
+
+- **GIVEN** a module with a state check, and a stored state that its score and result functions accept but its state check rejects
+- **WHEN** the record is opened
+- **THEN** the app shows that the game cannot be opened
+
 ### Requirement: Optional migrations
 
 A module whose state shape changed SHALL provide a migration for each earlier version, so that records saved with an earlier `gameVersion` can be loaded.

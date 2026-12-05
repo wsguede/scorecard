@@ -224,7 +224,9 @@ describe('record store: repair', () => {
 
 describe('record store: versions on load', () => {
   const v2 = defineGame<{ counts: number[]; v: 2 }, never>({
-    ...counterModule,
+    id: counterModule.id,
+    name: counterModule.name,
+    players: counterModule.players,
     version: 2,
     initialState: (players) => ({ counts: players.map(() => 0), v: 2 }),
     reduce: (state) => state,
@@ -496,5 +498,29 @@ describe('record store: changes from another tab', () => {
   it('a conflict is a save error with its own message', () => {
     expect(new ConflictError()).toBeInstanceOf(SaveError);
     expect(new ConflictError().message).toMatch(/another tab/i);
+  });
+});
+
+describe('record store: module state check', () => {
+  it('does not open a record whose state fails the module isState check (State check rejects a state)', () => {
+    const storage = new MemoryStorage();
+    const strict = defineGame<CounterState, CounterAction>({
+      ...counterModule,
+      isState: (state): state is CounterState =>
+        typeof state === 'object' &&
+        state !== null &&
+        'counts' in state &&
+        Array.isArray(state.counts) &&
+        state.counts.every((count) => typeof count === 'number'),
+    });
+    const store = createRecordStore({ storage, games: [strict] });
+    const record = store.create(strict, ['Ann', 'Bob']);
+    expect(store.load(record.id).status).toBe('ok');
+    // score and result accept this state; only isState rejects it.
+    storage.setItem(
+      `scorecard:game:${record.id}`,
+      JSON.stringify({ ...record, state: { counts: ['a', 'b'] } }),
+    );
+    expect(store.load(record.id)).toEqual({ status: 'unreadable', reason: 'invalid' });
   });
 });

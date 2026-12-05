@@ -3,7 +3,7 @@ import type { GameEntry, GameResult } from '../../games/types';
 import { isFinished } from '../records/finished';
 import type { RecordStore } from '../records/store';
 import type { GameRecord } from '../records/types';
-import { SaveError } from '../records/types';
+import { ConflictError, SaveError } from '../records/types';
 import { emptyStack, pop, push } from '../undo/stack';
 import type { UndoStack } from '../undo/stack';
 
@@ -21,6 +21,11 @@ export interface GameSession {
   result: GameResult | null;
   /** Set when the last save failed. The state is still kept in memory. */
   saveError: SaveError | null;
+  /**
+   * The record changed or was deleted elsewhere (another tab). Every later save
+   * would fail too, so actions, undo, and the mark are ignored until a reload.
+   */
+  conflict: boolean;
   dispatch(action: unknown): void;
   undo(): void;
   setFinished(finished: boolean): void;
@@ -46,7 +51,11 @@ export function useGameSession(
       next = { record: store.save(record), stack, saveError: null };
     } catch (error) {
       if (!(error instanceof SaveError)) throw error;
-      next = { record, stack, saveError: error };
+      // On a conflict the change is not applied: the page keeps showing the last saved state.
+      next =
+        error instanceof ConflictError
+          ? { ...current.current, saveError: error }
+          : { record, stack, saveError: error };
     }
     current.current = next;
     rerender((n) => n + 1);
@@ -54,26 +63,32 @@ export function useGameSession(
 
   const { record, stack, saveError } = current.current;
   const result = entry.result?.(record.state) ?? null;
+  const conflict = saveError instanceof ConflictError;
+  const locked = () => current.current.saveError instanceof ConflictError;
 
   return {
     record,
-    canUndo: stack.length > 0,
+    canUndo: !conflict && stack.length > 0,
     finished: isFinished(record, entry),
     result,
     saveError,
+    conflict,
     dispatch(action) {
+      if (locked()) return;
       const { record, stack } = current.current;
       const state = entry.reduce(record.state, action);
       if (state === record.state) return;
       commit({ ...record, state }, push(stack, record.state));
     },
     undo() {
+      if (locked()) return;
       const { record, stack } = current.current;
       const popped = pop(stack);
       if (!popped) return;
       commit({ ...record, state: popped.state }, popped.stack);
     },
     setFinished(finished) {
+      if (locked()) return;
       const { record, stack } = current.current;
       if (record.finished === finished) return;
       commit({ ...record, finished }, stack);

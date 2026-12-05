@@ -35,6 +35,7 @@ A type-level test (`expectTypeOf` in Vitest, run by `npm run typecheck` too) che
 
 - `result?(state): GameResult | null`, where `GameResult` is `{ winners: number[] }` (player indexes). See ADR 0015.
 - `migrations?: Record<number, (state: unknown) => unknown>`, keyed by the version a migration starts from. The core applies them in order from the record's `gameVersion` up to `version`.
+- `isState?(state): state is State`, optional: checks the shape of a stored state before the core opens it. Added after review, because `score` and `result` alone do not touch every part of a state that `reduce` and `Board` read.
 - `BoardProps` also gets `players`: the names from the record, in play order. Names are not part of the state (Decision 9), but a board must show them, for example whose turn it is.
 
 ### 3. Record store over an injected `Storage`
@@ -54,7 +55,7 @@ Added after review:
 
 - An index write that fails after the record was written is not a save failure. The game is stored, and repair fixes the index at the next start. `SaveError` means the record itself was not written.
 - `save` compares the stored `updatedAt` with the one the open game loaded. If they differ, or the record is gone, another tab changed it, and `save` raises `ConflictError` (a `SaveError`) instead of overwriting.
-- `load` runs the module's `score` and `result` on the state, inside try/catch. If either throws, the record is unreadable (`invalid`), and a migrated state is not saved. This is the only state check the core makes; a module-defined state validator can come with import validation in `add-export-import`.
+- `load` runs the module's `score` and `result` on the state, inside try/catch. If either throws, the record is unreadable (`invalid`), and a migrated state is not saved. It first calls the module's optional `isState`. These are the only state checks the core makes.
 - `load(id, { game })` reports `missing` only when the stored record names another game. Corrupt data is `invalid`.
 
 ### 4. Index summaries are a cache; lists recalculate
@@ -74,6 +75,8 @@ The lists load records with `persist: false`: a record that needs a migration is
 - `setFinished(flag)`: change `record.finished` and save. The stack is not touched.
 
 The stack lives only in component state, so loading a game starts it empty. See ADR 0014.
+
+Added after review: `GameView` wraps the board in an error boundary (`useErrorBoundary`). If a board throws while it renders, from broken data or a bug in a game, the page shows "cannot be opened" instead of going blank, and delete still works. After a `ConflictError`, the session ignores actions, undo, and the mark, the board sits in a disabled `fieldset`, and the page offers Reload.
 
 ### 6. Finished is derived
 

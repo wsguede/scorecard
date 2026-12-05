@@ -51,6 +51,12 @@ export interface GameModule<State, Action> {
    * version 1 state into a version 2 state.
    */
   migrations?: Readonly<Record<number, Migration>>;
+  /**
+   * Optional. Whether a stored state has the shape this module expects. The core
+   * calls it before it opens a record, so a broken state is shown as "cannot be
+   * opened" instead of reaching `reduce`, `score`, or `Board`.
+   */
+  isState?(state: unknown): state is State;
   Board: ComponentType<BoardProps<State, Action>>;
 }
 

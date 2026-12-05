@@ -221,11 +221,13 @@ export function createRecordStore({
 }
 
 /**
- * Whether the game can read `state`: its `score` and `result` run without an
- * error. The core never checks a state's shape itself (design Decision 9).
+ * Whether the game can read `state`: the module's optional `isState` accepts it,
+ * and its `score` and `result` run without an error. The core never checks a
+ * state's shape itself (design Decision 9).
  */
 function canRead(entry: GameEntry, state: unknown): boolean {
   try {
+    if (entry.isState && !entry.isState(state)) return false;
     entry.score(state);
     entry.result?.(state);
     return true;

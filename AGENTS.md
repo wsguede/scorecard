@@ -100,6 +100,7 @@ Defined in `src/games/types.ts`. A module is typed `GameModule<State, Action>` a
 - `initialState(players)`, `reduce(state, action)`, `score(state)`: all pure. `reduce` never mutates `state`, because undo depends on it ([ADR 0010](documentation/decisions/0010-undo-in-the-core.md)).
 - `result(state)` (optional): `null` while the game is played, `{ winners }` (player indexes) once it is over. Without it, a game ends only when the user marks it finished ([ADR 0015](documentation/decisions/0015-game-result-derived-from-state.md)).
 - `migrations` (optional): `migrations[n]` turns a version `n` state into a version `n + 1` state. The core applies them on load.
+- `isState(state)` (optional, recommended): whether a stored state has the shape the module expects. The core calls it before it opens a record. A state it rejects is shown as "cannot be opened" instead of reaching `reduce`, `score`, or `Board`.
 - `Board`: the layout component. It receives `state`, `dispatch`, and `players` (the names from the record).
 
 Register a module with `defineGame(module)` in `src/games/registry.ts`. `defineGame` hides the state and action types, so the registry can hold every game without casts.
