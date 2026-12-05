@@ -59,6 +59,14 @@ The deploy step runs `npx wrangler deploy --tag "$VERSION" --message "<commit su
 
 GitHub keeps at most one pending run per concurrency group. If three pushes arrive while one run is in progress, the middle one is skipped, and the last one deploys the newest `main`. That is acceptable: the newest `main` contains the skipped commit.
 
+### Version in the app from a build-time variable
+
+The release workflow works out the version before `npm run check` and passes it to that step as `VITE_APP_VERSION`. Vite puts variables that start with `VITE_` into `import.meta.env` at build time, so no config change is needed. The app reads it when it renders the footer and falls back to "Development version" when it is missing or empty. `src/vite-env.d.ts` declares the variable's type. The footer sits in `App`, outside the router, so every page shows it.
+
+- Alternative: a `define` constant in `vite.config.ts` (for example `__APP_VERSION__`). It needs a config change and a global type, and tests cannot change it with `vi.stubEnv`.
+- Alternative: fetch the version at run time from a file deployed next to the site. An extra request, and it can disagree with the code that is running if a cached page is used.
+- Alternative: `git describe` at build time. Builds outside CI would show a misleading version, and the release tag does not exist yet when the release build runs.
+
 ### Custom Domain in `wrangler.jsonc`; `workers.dev` off
 
 `wrangler.jsonc` gets `"routes": [{ "pattern": "scorecard.wsguede.com", "custom_domain": true }]` and `"workers_dev": false`. With a Custom Domain, Cloudflare creates the DNS record and the certificate on deploy. Keeping it in the config means every `wrangler deploy` (local or CI) agrees on the address. The decision to keep a single address goes in its own ADR, because changing the address later strands saved games (`localStorage` is per origin).
@@ -77,6 +85,7 @@ GitHub keeps at most one pending run per concurrency group. If three pushes arri
 - [API token scope too wide] → Use a token from the "Edit Cloudflare Workers" template, limited to the one account.
 - [Release step fails after a good deploy] → The live site has no matching release. The next push gets the next number. Re-running the failed job is safe only if no newer run has deployed; the README says so.
 - [A `scorecard` DNS record already exists, or the token lacks zone access] → The deploy fails before release. The README says to remove the record and to keep Workers Routes: Edit on the zone (add Zone DNS: Edit if Cloudflare asks for it).
+- [A deploy by hand shows "Development version"] → Accepted: a deploy by hand is a fallback and has no release.
 - [Clock at a month boundary] → The version uses the runner's UTC time when the version is computed, not the commit time. A commit made on 31 January may be released as February. This is accepted: the version records when it went live.
 - [Skipped middle run under concurrency] → Accepted, see Decisions.
 

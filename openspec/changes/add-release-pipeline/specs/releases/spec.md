@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines how a change merged to `main` is checked, deployed to Cloudflare, and recorded as a numbered GitHub release, how release versions are formed, and at which address the site is served.
+Defines how a change merged to `main` is checked, deployed to Cloudflare, and recorded as a numbered GitHub release, how release versions are formed, how the app shows its version, and at which address the site is served.
 
 ## ADDED Requirements
 
@@ -114,3 +114,17 @@ The deployed site SHALL be served at `https://scorecard.wsguede.com` over HTTPS.
 
 - **WHEN** a release run has deployed
 - **THEN** `https://scorecard.wsguede.workers.dev/` does not return the app
+
+### Requirement: App shows its version
+
+Every page of the app SHALL show a footer with the version it was built as. A build made by a release run SHALL show its release version. A build made any other way (dev server, tests, deploy by hand) SHALL show that it is a development version.
+
+#### Scenario: Released build shows its version
+
+- **WHEN** the site deployed by release `v2026.12.2` is open on any page, including a game page
+- **THEN** the footer shows `Version v2026.12.2`
+
+#### Scenario: Other builds say development
+
+- **WHEN** the app runs from `npm run dev` or a build made outside a release run
+- **THEN** the footer shows `Development version`
