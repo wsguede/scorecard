@@ -37,7 +37,7 @@ A module MAY provide a pure result function. It SHALL return nothing while the g
 
 ### Requirement: Optional state check
 
-A module MAY provide a check that tells whether a stored state has the shape the module expects. When the check rejects a stored state, the core SHALL treat the record as one that cannot be read (see `game-records`).
+A module MAY provide a check that tells whether a stored state has the shape the module expects, given the record's player names. When the check rejects a stored state, the core SHALL treat the record as one that cannot be read (see `game-records`).
 
 #### Scenario: State check rejects a state
 

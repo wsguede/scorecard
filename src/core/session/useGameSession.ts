@@ -1,6 +1,5 @@
 import { useRef, useState } from 'preact/hooks';
 import type { GameEntry, GameResult } from '../../games/types';
-import { isFinished } from '../records/finished';
 import type { RecordStore } from '../records/store';
 import type { GameRecord } from '../records/types';
 import { ConflictError, SaveError } from '../records/types';
@@ -11,6 +10,8 @@ interface SessionState {
   record: GameRecord;
   stack: UndoStack<unknown>;
   saveError: SaveError | null;
+  /** Goes up with every commit, so views can reset per state. */
+  version: number;
 }
 
 export interface GameSession {
@@ -26,6 +27,13 @@ export interface GameSession {
    * would fail too, so actions, undo, and the mark are ignored until a reload.
    */
   conflict: boolean;
+  /**
+   * The game's `result` threw on the current state (a bug in the game). The
+   * page shows that the game cannot be shown; Undo still works.
+   */
+  gameError: boolean;
+  /** Goes up with every commit. Key per-state views on it. */
+  version: number;
   dispatch(action: unknown): void;
   undo(): void;
   setFinished(finished: boolean): void;
@@ -42,37 +50,52 @@ export function useGameSession(
   initial: GameRecord,
 ): GameSession {
   // The ref holds the latest state, so several calls in one event see each other's changes.
-  const current = useRef<SessionState>({ record: initial, stack: emptyStack, saveError: null });
+  const current = useRef<SessionState>({
+    record: initial,
+    stack: emptyStack,
+    saveError: null,
+    version: 0,
+  });
   const [, rerender] = useState(0);
 
   const commit = (record: GameRecord, stack: UndoStack<unknown>) => {
     let next: SessionState;
+    const version = current.current.version + 1;
     try {
-      next = { record: store.save(record), stack, saveError: null };
+      next = { record: store.save(record), stack, saveError: null, version };
     } catch (error) {
       if (!(error instanceof SaveError)) throw error;
       // On a conflict the change is not applied: the page keeps showing the last saved state.
       next =
         error instanceof ConflictError
-          ? { ...current.current, saveError: error }
-          : { record, stack, saveError: error };
+          ? { ...current.current, saveError: error, version }
+          : { record, stack, saveError: error, version };
     }
     current.current = next;
     rerender((n) => n + 1);
   };
 
-  const { record, stack, saveError } = current.current;
-  const result = entry.result?.(record.state) ?? null;
+  const { record, stack, saveError, version } = current.current;
+  // Game code runs during render; a bug in it must not freeze the page.
+  let result: GameResult | null = null;
+  let gameError = false;
+  try {
+    result = entry.result?.(record.state) ?? null;
+  } catch {
+    gameError = true;
+  }
   const conflict = saveError instanceof ConflictError;
   const locked = () => current.current.saveError instanceof ConflictError;
 
   return {
     record,
     canUndo: !conflict && stack.length > 0,
-    finished: isFinished(record, entry),
+    finished: record.finished || result !== null,
     result,
     saveError,
     conflict,
+    gameError,
+    version,
     dispatch(action) {
       if (locked()) return;
       const { record, stack } = current.current;

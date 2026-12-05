@@ -35,7 +35,7 @@ A type-level test (`expectTypeOf` in Vitest, run by `npm run typecheck` too) che
 
 - `result?(state): GameResult | null`, where `GameResult` is `{ winners: number[] }` (player indexes). See ADR 0015.
 - `migrations?: Record<number, (state: unknown) => unknown>`, keyed by the version a migration starts from. The core applies them in order from the record's `gameVersion` up to `version`.
-- `isState?(state): state is State`, optional: checks the shape of a stored state before the core opens it. Added after review, because `score` and `result` alone do not touch every part of a state that `reduce` and `Board` read.
+- `isState?(state, players): state is State`, optional, with the record's player names so a module can check counts against them: checks the shape of a stored state before the core opens it. Added after review, because `score` and `result` alone do not touch every part of a state that `reduce` and `Board` read.
 - `BoardProps` also gets `players`: the names from the record, in play order. Names are not part of the state (Decision 9), but a board must show them, for example whose turn it is.
 
 ### 3. Record store over an injected `Storage`
@@ -76,7 +76,7 @@ The lists load records with `persist: false`: a record that needs a migration is
 
 The stack lives only in component state, so loading a game starts it empty. See ADR 0014.
 
-Added after review: `GameView` wraps the board in an error boundary (`useErrorBoundary`). If a board throws while it renders, from broken data or a bug in a game, the page shows "cannot be opened" instead of going blank, and delete still works. After a `ConflictError`, the session ignores actions, undo, and the mark, the board sits in a disabled `fieldset`, and the page offers Reload.
+Added after review: `GameView` wraps the board in an error boundary (`useErrorBoundary`), keyed on a session version that goes up with every commit. If a board throws while it renders, the page shows "Game cannot be shown" instead of going blank; Undo gives a new state a fresh boundary, so the board comes back. The session also catches errors from `result` during render and shows the same message, with Undo still working. After a `ConflictError`, the session ignores actions, undo, and the mark, the board sits in a disabled `fieldset`, and the page offers Reload.
 
 ### 6. Finished is derived
 

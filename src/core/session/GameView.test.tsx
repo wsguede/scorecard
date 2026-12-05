@@ -166,7 +166,7 @@ describe('GameView', () => {
     expect(JSON.parse(storage.getItem(`scorecard:game:${record.id}`)!)).toEqual(fromOtherTab);
   });
 
-  it('shows that the game cannot be opened when the board fails (Board cannot show the state)', () => {
+  it('shows that the game cannot be shown when the board fails (Board cannot show the state)', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const throwing = defineGame<CounterState, CounterAction>({
       ...counterModule,
@@ -178,8 +178,61 @@ describe('GameView', () => {
     const store = createRecordStore({ storage, games: [throwing] });
     const record = store.create(throwing, ['Ann', 'Bob']);
     renderApp(`/counter?id=${record.id}`, { storage, games: [throwing] });
-    expect(screen.getByRole('heading', { name: 'Game cannot be opened' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Game cannot be shown' })).toBeInTheDocument();
+    expect(screen.getByText(/undo the last step/i)).toBeInTheDocument();
+    expect(screen.queryByText(/saved data is not valid/i)).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Home' })).toBeInTheDocument();
+  });
+
+  it('shows the board again after Undo (Undo after a board failure)', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const failsAtOne = defineGame<CounterState, CounterAction>({
+      ...counterModule,
+      Board: (props) => {
+        if (props.state.counts[0] === 1) throw new Error('board bug');
+        const Base = counterModule.Board;
+        return <Base {...props} />;
+      },
+    });
+    const storage = new MemoryStorage();
+    const record = createRecordStore({ storage, games: [failsAtOne] }).create(failsAtOne, [
+      'Ann',
+      'Bob',
+    ]);
+    renderApp(`/counter?id=${record.id}`, { storage, games: [failsAtOne] });
+    addFor(1);
+    expect(screen.getByRole('heading', { name: 'Game cannot be shown' })).toBeInTheDocument();
+    fireEvent.click(undoButton());
+    expect(screen.queryByRole('heading', { name: 'Game cannot be shown' })).not.toBeInTheDocument();
+    expect(screen.getAllByText(/^Count /)[0]).toHaveTextContent('Count 0');
+  });
+
+  it('keeps Undo working when the result function fails (Undo after a board failure)', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const resultFailsAtOne = defineGame<CounterState, CounterAction>({
+      ...counterModule,
+      result: (state) => {
+        if (state.counts[0] === 1) throw new Error('result bug');
+        return counterModule.result!(state);
+      },
+    });
+    const storage = new MemoryStorage();
+    const record = createRecordStore({ storage, games: [resultFailsAtOne] }).create(
+      resultFailsAtOne,
+      ['Ann', 'Bob'],
+    );
+    renderApp(`/counter?id=${record.id}`, { storage, games: [resultFailsAtOne] });
+    addFor(1);
+    expect(screen.getByRole('heading', { name: 'Game cannot be shown' })).toBeInTheDocument();
+    fireEvent.click(undoButton());
+    expect(screen.getAllByText(/^Count /)[0]).toHaveTextContent('Count 0');
+  });
+
+  it('draws no frame around the game controls', () => {
+    const { storage, record } = seed();
+    renderApp(`/counter?id=${record.id}`, { storage });
+    const group = undoButton().closest('fieldset')!;
+    expect(group).toHaveStyle({ borderWidth: '0px', padding: '0px', margin: '0px' });
   });
 
   it('stops accepting actions after a change in another tab and offers Reload (Changed in another tab)', () => {

@@ -52,11 +52,12 @@ export interface GameModule<State, Action> {
    */
   migrations?: Readonly<Record<number, Migration>>;
   /**
-   * Optional. Whether a stored state has the shape this module expects. The core
-   * calls it before it opens a record, so a broken state is shown as "cannot be
-   * opened" instead of reaching `reduce`, `score`, or `Board`.
+   * Optional. Whether a stored state has the shape this module expects, for the
+   * record's player names. The core calls it before it opens a record, so a
+   * broken state is shown as "cannot be opened" instead of reaching `reduce`,
+   * `score`, or `Board`.
    */
-  isState?(state: unknown): state is State;
+  isState?(state: unknown, players: readonly string[]): state is State;
   Board: ComponentType<BoardProps<State, Action>>;
 }
 

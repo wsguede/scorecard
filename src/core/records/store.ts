@@ -163,7 +163,7 @@ export function createRecordStore({
     if (!entry) return { status: 'unreadable', reason: 'unknown-game' };
     if (value.gameVersion > entry.version) return { status: 'unreadable', reason: 'newer-version' };
     if (value.gameVersion === entry.version) {
-      return canRead(entry, value.state)
+      return canRead(entry, value.state, value.players)
         ? { status: 'ok', record: value, entry }
         : { status: 'unreadable', reason: 'invalid' };
     }
@@ -174,7 +174,7 @@ export function createRecordStore({
     } catch {
       return { status: 'unreadable', reason: 'invalid' };
     }
-    if (!canRead(entry, state)) return { status: 'unreadable', reason: 'invalid' };
+    if (!canRead(entry, state, value.players)) return { status: 'unreadable', reason: 'invalid' };
     const record = { ...value, gameVersion: entry.version, state };
     if (!persist) return { status: 'ok', record, entry };
     try {
@@ -225,9 +225,9 @@ export function createRecordStore({
  * and its `score` and `result` run without an error. The core never checks a
  * state's shape itself (design Decision 9).
  */
-function canRead(entry: GameEntry, state: unknown): boolean {
+function canRead(entry: GameEntry, state: unknown, players: readonly string[]): boolean {
   try {
-    if (entry.isState && !entry.isState(state)) return false;
+    if (entry.isState && !entry.isState(state, players)) return false;
     entry.score(state);
     entry.result?.(state);
     return true;
