@@ -71,41 +71,98 @@ If you change the SVG, render the sizes again and keep the file names.
 
 Tests are written before the code. Test files sit next to the code they test, for example `registry.ts` and `registry.test.ts`. See [AGENTS.md](AGENTS.md#testing-strategy) for the full approach.
 
-## Deploy to Cloudflare
+## Releases and deploys
 
-The site deploys to Cloudflare Workers as static files. The settings are in `wrangler.jsonc`. You need a Cloudflare account.
+The site is live at <https://scorecard.wsguede.com>. It is served as static files from Cloudflare Workers, on the free plan. The settings are in `wrangler.jsonc`.
 
-1. Log in to Cloudflare:
+Every push to `main` is released automatically. The Release workflow (`.github/workflows/release.yml`) does three things, in this order:
+
+1. Runs `npm run check`.
+2. Deploys the site to Cloudflare.
+3. Creates a GitHub release with notes that list the changes since the last release.
+
+If a step fails, the later steps do not run, so every release matches a deploy that went live. Runs wait for each other, so two quick merges cannot get the same version.
+
+### Version numbers
+
+Releases use calendar versioning in the form `vYYYY.MM.MICRO`, for example `v2026.12.0`. `YYYY.MM` is the year and month (UTC) of the release. `MICRO` counts the releases in that month and starts again at 0 each month. The version is stored only as a Git tag. The Cloudflare deploy carries the same version, so you can match a live deploy to its release. See [ADR 0016](documentation/decisions/0016-continuous-deploy-with-calver-releases.md).
+
+To see the next version, run:
+
+```sh
+node scripts/next-version.ts
+```
+
+### Set up the release workflow
+
+You do this once per repository. Do the Cloudflare and GitHub dashboard steps in a browser on your own computer.
+
+1. In the Cloudflare dashboard, open **Workers & Pages**.
+2. Copy the **Account ID**.
+3. Open **My Profile**, then **API Tokens**.
+4. Select **Create Token**.
+5. Select the **Edit Cloudflare Workers** template.
+6. Under **Account Resources**, include your account.
+7. Under **Zone Resources**, include the `wsguede.com` zone.
+8. Create the token and copy it.
+9. In the GitHub repository, open **Settings**, then **Environments**.
+10. Create an environment named `production`.
+11. Under **Deployment branches and tags**, allow only `main`.
+12. Add the environment secret `CLOUDFLARE_API_TOKEN` with the token.
+13. Add the environment secret `CLOUDFLARE_ACCOUNT_ID` with the account ID.
+
+**Caution:** Do not create a `scorecard` DNS record in the `wsguede.com` zone by hand. The deploy creates it. A record that already exists makes the deploy fail.
+
+If a deploy fails with a permission error on the zone, edit the token. Add **Zone → DNS → Edit** for `wsguede.com`.
+
+### Deploy by hand
+
+Use this only if the Release workflow cannot run. A deploy by hand creates no release. These steps work on a server with no browser, because they use the API token instead of `wrangler login`.
+
+1. Go to the project folder.
+2. Read the token into the shell, without saving it in the shell history:
 
    ```sh
-   npx wrangler login
+   read -rs 'CLOUDFLARE_API_TOKEN?API token: '
    ```
 
-2. Deploy the site:
+3. Paste the token, then press Enter.
+4. Export the token:
+
+   ```sh
+   export CLOUDFLARE_API_TOKEN
+   ```
+
+5. Set the account ID:
+
+   ```sh
+   export CLOUDFLARE_ACCOUNT_ID=<account-id>
+   ```
+
+6. Deploy the site:
 
    ```sh
    npm run deploy
    ```
 
-3. Open the `workers.dev` address that Wrangler shows.
+7. Remove the token from the shell:
 
-To check the deploy without uploading anything, run `npm run build` and then `npx wrangler deploy --dry-run`.
+   ```sh
+   unset CLOUDFLARE_API_TOKEN
+   ```
+
+The `read` command in step 2 is for zsh. In bash, use `read -rsp 'API token: ' CLOUDFLARE_API_TOKEN`.
+
+To check a deploy without uploading anything, run `npm run build` and then `npx wrangler deploy --dry-run`.
+
+### Roll back
+
+- To undo a change, revert its commit on `main`. The revert is released like any other change.
+- To go back fast, open the Worker in the Cloudflare dashboard and roll back to an earlier version.
+- To stop automatic deploys, disable the Release workflow in the repository's **Actions** tab.
+
+If the release step fails after a good deploy, the live site has no matching release. Run the failed job again only if no newer run has deployed. Otherwise, the next push to `main` gets the next version.
 
 ## Continuous integration
 
-The GitHub Actions workflow in `.github/workflows/ci.yml` runs `npm run check` on every push and pull request. It runs only after the repository has a GitHub remote.
-
-To add a GitHub remote:
-
-1. Create an empty repository on GitHub.
-2. Add it as the remote:
-
-   ```sh
-   git remote add origin <repository-url>
-   ```
-
-3. Push the main branch:
-
-   ```sh
-   git push -u origin main
-   ```
+The CI workflow (`.github/workflows/ci.yml`) runs `npm run check` on every pull request and on every push to a branch other than `main`. Pushes to `main` are checked by the Release workflow.
