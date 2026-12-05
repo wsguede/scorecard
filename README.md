@@ -85,7 +85,7 @@ If a step fails, the later steps do not run, so every release matches a deploy t
 
 ### Version numbers
 
-Releases use calendar versioning in the form `vYYYY.MM.MICRO`, for example `v2026.12.0`. `YYYY.MM` is the year and month (UTC) of the release. `MICRO` counts the releases in that month and starts again at 0 each month. The version is stored only as a Git tag. The Cloudflare deploy carries the same version, so you can match a live deploy to its release. See [ADR 0016](documentation/decisions/0016-continuous-deploy-with-calver-releases.md).
+Releases use calendar versioning in the form `vYYYY.MM.MICRO`, for example `v2026.12.0`. `YYYY.MM` is the year and month (UTC) of the release. `MICRO` counts the releases in that month and starts again at 0 each month. The version is stored only as a Git tag. The Cloudflare deploy carries the same version, so you can match a live deploy to its release. The footer on every page also shows it, for example `Version v2026.12.0`. The release workflow passes the version to the build as `VITE_APP_VERSION`. Any other build, such as the dev server, shows `Development version`. See [ADR 0016](documentation/decisions/0016-continuous-deploy-with-calver-releases.md).
 
 To see the next version, run:
 
@@ -117,7 +117,7 @@ If a deploy fails with a permission error on the zone, edit the token. Add **Zon
 
 ### Deploy by hand
 
-Use this only if the Release workflow cannot run. A deploy by hand creates no release. These steps work on a server with no browser, because they use the API token instead of `wrangler login`.
+Use this only if the Release workflow cannot run. A deploy by hand creates no release. Its footer shows `Development version`. These steps work on a server with no browser, because they use the API token instead of `wrangler login`.
 
 1. Go to the project folder.
 2. Read the token into the shell, without saving it in the shell history:

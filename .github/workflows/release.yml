@@ -33,12 +33,15 @@ jobs:
 
       - run: npm ci
 
-      - name: Check (lint, typecheck, tests, build)
-        run: npm run check
-
       - name: Work out the version
         id: version
         run: echo "version=$(node scripts/next-version.ts)" >> "$GITHUB_OUTPUT"
+
+      # The build puts the version in the app's footer.
+      - name: Check (lint, typecheck, tests, build)
+        env:
+          VITE_APP_VERSION: ${{ steps.version.outputs.version }}
+        run: npm run check
 
       - name: Deploy to Cloudflare
         env:
