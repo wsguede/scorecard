@@ -74,3 +74,16 @@ describe('Farkle module', () => {
     expect(screen.getByRole('button', { name: 'Bank' })).toBeInTheDocument();
   });
 });
+
+describe('Farkle module with a broken state', () => {
+  it.each([
+    ['a null buffer', { playerCount: 3, turns: [], current: null }],
+    ['a turn without parts', { playerCount: 3, turns: [{ farkled: true }], current: [] }],
+  ])('shows that a game with %s cannot be opened (State the game cannot read)', (_label, state) => {
+    const storage = new MemoryStorage();
+    const record = createRecordStore({ storage, games }).create(farkle, ['Ann', 'Bob', 'Cy']);
+    storage.setItem(`scorecard:game:${record.id}`, JSON.stringify({ ...record, state }));
+    renderApp(`/farkle?id=${record.id}`, { storage, games });
+    expect(screen.getByRole('heading', { name: 'Game cannot be opened' })).toBeInTheDocument();
+  });
+});

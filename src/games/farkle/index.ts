@@ -1,6 +1,6 @@
 import { defineGame } from '../types';
 import { Board } from './Board';
-import { initialState, reduce, result, score } from './rules';
+import { initialState, isState, reduce, result, score } from './rules';
 import type { FarkleAction, FarkleState } from './rules';
 
 export const farkle = defineGame<FarkleState, FarkleAction>({
@@ -12,5 +12,6 @@ export const farkle = defineGame<FarkleState, FarkleAction>({
   reduce,
   score,
   result,
+  isState,
   Board,
 });

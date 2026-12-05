@@ -34,6 +34,11 @@ The board SHALL have one points field for the current player. Points SHALL be ac
 - **WHEN** the user types 50000 and taps Add or Bank
 - **THEN** nothing changes and the field shows that the value is not valid
 
+#### Scenario: Long input is not shortened
+
+- **WHEN** the user types 100000 and taps Add
+- **THEN** the field still shows 100000 and shows that the value is not valid
+
 ### Requirement: Add points to the turn buffer
 
 Add SHALL move the typed points into the current turn's buffer and clear the field. The same player keeps the turn. The board SHALL show the buffered points and their sum. This supports "hot dice", when a player has scored all six dice and rolls again.

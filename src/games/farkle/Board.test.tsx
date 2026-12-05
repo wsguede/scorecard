@@ -45,10 +45,17 @@ describe('Farkle board', () => {
     expect(field()).toHaveAttribute('inputmode', 'numeric');
   });
 
-  it('takes at most 5 digits', () => {
-    renderBoard();
-    expect(field()).toHaveAttribute('maxlength', '5');
-  });
+  it.each(['100000', '1234567890123456789'])(
+    'does not cut long input but marks %s as not valid (Long input is not shortened)',
+    (value) => {
+      renderBoard();
+      expect(field()).not.toHaveAttribute('maxlength');
+      typePoints(value);
+      tap('Add');
+      expect(field()).toHaveValue(value);
+      expect(field()).toHaveAttribute('aria-invalid', 'true');
+    },
+  );
 
   it('marks 50000 as not valid (Points too high)', () => {
     renderBoard();

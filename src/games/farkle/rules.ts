@@ -30,6 +30,31 @@ export function isValidPoints(points: number): boolean {
   return Number.isInteger(points) && points > 0 && points <= WINNING_SCORE && points % 50 === 0;
 }
 
+const isPoints = (value: unknown): value is number =>
+  typeof value === 'number' && isValidPoints(value);
+
+/** Whether a stored state has the shape `reduce`, `score`, and `Board` expect. */
+export function isState(value: unknown): value is FarkleState {
+  if (typeof value !== 'object' || value === null) return false;
+  const { playerCount, turns, current } = value as Record<string, unknown>;
+  return (
+    Number.isInteger(playerCount) &&
+    (playerCount as number) >= 2 &&
+    (playerCount as number) <= 10 &&
+    Array.isArray(turns) &&
+    turns.every(
+      (turn: unknown) =>
+        typeof turn === 'object' &&
+        turn !== null &&
+        typeof (turn as Turn).farkled === 'boolean' &&
+        Array.isArray((turn as Turn).parts) &&
+        (turn as Turn).parts.every(isPoints),
+    ) &&
+    Array.isArray(current) &&
+    current.every(isPoints)
+  );
+}
+
 export function initialState(players: readonly string[]): FarkleState {
   return { playerCount: players.length, turns: [], current: [] };
 }

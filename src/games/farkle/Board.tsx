@@ -11,11 +11,15 @@ function partsText(parts: readonly number[]): string {
   return parts.length === 1 ? format(total) : `${parts.map(format).join(' + ')} = ${format(total)}`;
 }
 
-/** Digits only, or `null` for anything else. An empty field is `undefined`. */
+/**
+ * Up to 6 digits, or `null` for anything else (shown as not valid). An empty
+ * field is `undefined`. The field has no `maxLength`: a browser would silently
+ * cut `100000` to the valid `10000`.
+ */
 function parsePoints(text: string): number | null | undefined {
   const trimmed = text.trim();
   if (trimmed === '') return undefined;
-  return /^\d+$/.test(trimmed) ? Number(trimmed) : null;
+  return /^\d{1,6}$/.test(trimmed) ? Number(trimmed) : null;
 }
 
 const name = (players: readonly string[], index: number) => players[index] ?? `Player ${index + 1}`;
@@ -94,7 +98,6 @@ export function Board({ state, dispatch, players }: BoardProps<FarkleState, Fark
             type="text"
             inputMode="numeric"
             pattern="[0-9]*"
-            maxLength={5}
             autocomplete="off"
             value={typed}
             onInput={(event) => {

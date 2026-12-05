@@ -2,6 +2,7 @@ import {
   currentPlayer,
   finalRoundStart,
   initialState,
+  isState,
   isValidPoints,
   reduce,
   result,
@@ -221,5 +222,24 @@ describe('farkle points limit', () => {
   it('refuses more than the winning score in one entry (Points too high)', () => {
     expect(isValidPoints(WINNING_SCORE + 50)).toBe(false);
     expect(isValidPoints(50_000)).toBe(false);
+  });
+});
+
+describe('farkle isState', () => {
+  it('accepts new and played states', () => {
+    expect(isState(three())).toBe(true);
+    expect(isState(play(three(), add(500), bank(200), farkle))).toBe(true);
+  });
+
+  it.each([
+    ['null', null],
+    ['an empty object', {}],
+    ['a null buffer', { playerCount: 2, turns: [], current: null }],
+    ['a turn without parts', { playerCount: 2, turns: [{ farkled: true }], current: [] }],
+    ['no players', { playerCount: 0, turns: [], current: [] }],
+    ['too many players', { playerCount: 11, turns: [], current: [] }],
+    ['text points', { playerCount: 2, turns: [], current: ['500'] }],
+  ])('rejects %s', (_label, state) => {
+    expect(isState(state)).toBe(false);
   });
 });
