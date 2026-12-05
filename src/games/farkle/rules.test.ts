@@ -227,9 +227,15 @@ describe('farkle points limit', () => {
 });
 
 describe('farkle isState', () => {
+  const names = ['Ann', 'Bob', 'Cy'];
+
   it('accepts new and played states', () => {
-    expect(isState(three())).toBe(true);
-    expect(isState(play(three(), add(500), bank(200), farkle))).toBe(true);
+    expect(isState(three(), names)).toBe(true);
+    expect(isState(play(three(), add(500), bank(200), farkle), names)).toBe(true);
+  });
+
+  it('rejects a player count that does not match the names', () => {
+    expect(isState(three(), ['Ann', 'Bob'])).toBe(false);
   });
 
   it.each([
@@ -241,6 +247,6 @@ describe('farkle isState', () => {
     ['too many players', { playerCount: 11, turns: [], current: [] }],
     ['text points', { playerCount: 2, turns: [], current: ['500'] }],
   ])('rejects %s', (_label, state) => {
-    expect(isState(state)).toBe(false);
+    expect(isState(state, names)).toBe(false);
   });
 });

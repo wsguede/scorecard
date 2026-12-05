@@ -30,11 +30,15 @@ export function isValidPoints(points: number): boolean {
 const isPoints = (value: unknown): value is number =>
   typeof value === 'number' && isValidPoints(value);
 
-/** Whether a stored state has the shape `reduce`, `score`, and `Board` expect. */
-export function isState(value: unknown): value is FarkleState {
+/**
+ * Whether a stored state has the shape `reduce`, `score`, and `Board` expect,
+ * with one player per name.
+ */
+export function isState(value: unknown, players: readonly string[]): value is FarkleState {
   if (typeof value !== 'object' || value === null) return false;
   const { playerCount, turns, current } = value as Record<string, unknown>;
   return (
+    playerCount === players.length &&
     Number.isInteger(playerCount) &&
     (playerCount as number) >= 2 &&
     (playerCount as number) <= 10 &&

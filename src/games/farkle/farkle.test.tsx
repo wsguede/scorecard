@@ -79,6 +79,7 @@ describe('Farkle module with a broken state', () => {
   it.each([
     ['a null buffer', { playerCount: 3, turns: [], current: null }],
     ['a turn without parts', { playerCount: 3, turns: [{ farkled: true }], current: [] }],
+    ['more players than names', { playerCount: 4, turns: [], current: [] }],
   ])('shows that a game with %s cannot be opened (State the game cannot read)', (_label, state) => {
     const storage = new MemoryStorage();
     const record = createRecordStore({ storage, games }).create(farkle, ['Ann', 'Bob', 'Cy']);
