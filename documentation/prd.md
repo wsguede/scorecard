@@ -149,7 +149,22 @@ A game module provides:
 
 The core does everything else. The app is a static site (Vite, Preact, TypeScript) hosted on Cloudflare, with no backend. Tests use Vitest and are written before the code, starting with each game's scoring rules. The first PNG export takes a snapshot of the board as shown on screen. See the [decision records](decisions/README.md) for the reasons behind each choice.
 
-## 9. Left to each game module
+## 9. Open questions
+
+### 9.1 For the core (answer in `add-scorecard-core`)
+
+These questions change the specs of the core, so they must be answered before its proposal is written:
+
+- **Scope:** is the core one change, or several? For example: core with Farkle first, then export and import, then offline support.
+- **Undo after refresh:** does the undo history survive a page refresh, or does it start empty when the page loads? ([ADR 0010](decisions/0010-undo-in-the-core.md) leaves this open.)
+- **Duplicate import:** when an imported record has the same id as a game already in the history, does the import replace it, skip it, or add a copy?
+- **Farkle entry:** does the player type the points for each turn, or tap the dice and let the app calculate the points?
+- **Farkle win:** does the app detect when a player reaches the winning score (10,000 by default) and mark the game as finished?
+- **Delete:** does deleting a game ask for confirmation first, or delete at once and offer "undo delete" for a short time?
+
+Known technical issues are tracked in [TODO.md](../TODO.md).
+
+### 9.2 Left to each game module
 
 These questions are answered when each game is built, not now:
 

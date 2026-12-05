@@ -9,8 +9,11 @@ Working rules for coding agents and contributors. For what the app is, read [REA
 | What should the app do?              | OpenSpec specs in `openspec/specs/`, then the [PRD](documentation/prd.md) |
 | Why is it built this way?            | [Decision records](documentation/decisions/README.md)                     |
 | What work is planned or in progress? | `openspec/changes/` (`openspec list`)                                     |
+| What is known but not yet planned?   | [TODO.md](TODO.md): open questions and known technical issues             |
 
 When a spec and the PRD disagree, the spec wins. Update the PRD in the same change.
+
+Read [TODO.md](TODO.md) before you start a change. When a change resolves an item, remove it from TODO.md in that same change.
 
 Do not go against an accepted ADR without discussing it first. To change a decision, write a new ADR that supersedes the old one (see the [ADR rules](documentation/decisions/README.md#rules)).
 
