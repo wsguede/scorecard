@@ -126,4 +126,41 @@ describe('GameView', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(/could not save/i);
     expect(screen.getAllByText(/^Count /)[0]).toHaveTextContent('Count 1');
   });
+
+  it.each([
+    ['corrupt data', '{not json'],
+    ['a state the game cannot read', null],
+  ])(
+    'shows that a record with %s cannot be opened (Corrupt record at its address, State the game cannot read)',
+    (_label, raw) => {
+      const { storage, record } = seed();
+      const value = raw ?? JSON.stringify({ ...record, state: { counts: null } });
+      storage.setItem(`scorecard:game:${record.id}`, value);
+      renderApp(`/counter?id=${record.id}`, { storage });
+      expect(screen.getByRole('heading', { name: 'Game cannot be opened' })).toBeInTheDocument();
+      expect(storage.getItem(`scorecard:game:${record.id}`)).toBe(value);
+    },
+  );
+
+  it('hides the mark button while the game has a result (No mark while there is a result)', () => {
+    const { storage, record } = seed();
+    renderApp(`/counter?id=${record.id}`, { storage });
+    addFor(1);
+    addFor(1);
+    addFor(1);
+    expect(screen.getByText('Finished')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Mark / })).not.toBeInTheDocument();
+    fireEvent.click(undoButton());
+    expect(screen.getByRole('button', { name: 'Mark finished' })).toBeInTheDocument();
+  });
+
+  it('does not overwrite changes made in another tab (Changed in another tab)', () => {
+    const { storage, record } = seed();
+    renderApp(`/counter?id=${record.id}`, { storage });
+    const otherTab = createRecordStore({ storage, games: [counterGame, tallyGame] });
+    const fromOtherTab = otherTab.save({ ...record, state: { counts: [0, 2] } });
+    addFor(1);
+    expect(screen.getByRole('alert')).toHaveTextContent(/another tab/i);
+    expect(JSON.parse(storage.getItem(`scorecard:game:${record.id}`)!)).toEqual(fromOtherTab);
+  });
 });

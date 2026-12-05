@@ -73,7 +73,7 @@ When a record's `gameVersion` is lower than its module's current version, the re
 
 ### Requirement: Records that cannot be read are kept
 
-A record that is not valid, has a newer `schemaVersion` or `gameVersion` than the app understands, or names a game the app does not know SHALL NOT be opened. It SHALL NOT be changed or removed, except by an explicit delete.
+A record that is not valid, has a `state` its game cannot read, has a newer `schemaVersion` or `gameVersion` than the app understands, or names a game the app does not know SHALL NOT be opened. It SHALL NOT be changed or removed, except by an explicit delete.
 
 #### Scenario: Newer version than the app
 
@@ -88,3 +88,37 @@ A record that is not valid, has a newer `schemaVersion` or `gameVersion` than th
 - **WHEN** the user opens it
 - **THEN** the app shows that the game type is not known
 - **AND** the stored record is unchanged
+
+#### Scenario: State the game cannot read
+
+- **GIVEN** a stored Farkle record whose fields are valid but whose `state` the Farkle module cannot read
+- **WHEN** the app starts and the user opens that record
+- **THEN** the app starts, the history lists the record as one that cannot be opened, and opening it shows that it cannot be opened
+- **AND** the stored record is unchanged
+
+#### Scenario: Corrupt record at its address
+
+- **GIVEN** `scorecard:game:abc` does not hold valid data
+- **WHEN** the user opens `/farkle?id=abc`
+- **THEN** the app shows that the game cannot be opened, not that it was not found
+
+### Requirement: Migrated records are checked before saving
+
+A migrated state SHALL be saved only if its game can read it. If the game cannot read the migrated state, the record SHALL be treated as one that cannot be read, and the stored record SHALL be unchanged.
+
+#### Scenario: Migration gives a state the game cannot read
+
+- **GIVEN** a stored record with `gameVersion` 1 and a migration to version 2 whose output the module cannot read
+- **WHEN** the record is loaded
+- **THEN** the app shows that the game cannot be opened
+- **AND** the stored record still has `gameVersion` 1
+
+### Requirement: Listing does not write
+
+Showing the history SHALL NOT write to storage. A record that needs a migration SHALL be migrated in memory for the list, and saved only when the game is opened.
+
+#### Scenario: Old record in the list
+
+- **GIVEN** a stored record with an older `gameVersion`
+- **WHEN** the home page lists it
+- **THEN** the stored record is unchanged

@@ -41,4 +41,16 @@ describe('startApp', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Scorecard' })).toBeInTheDocument();
   });
+
+  it('starts and lists a game whose state cannot be read (State the game cannot read)', () => {
+    const storage = new MemoryStorage();
+    const record = createRecordStore({ storage, games }).create(farkle, ['Ann', 'Bob']);
+    storage.setItem(`scorecard:game:${record.id}`, JSON.stringify({ ...record, state: {} }));
+    storage.removeItem('scorecard:index');
+
+    startApp(root, storage);
+
+    expect(screen.getByText(/cannot be opened/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /delete/i })).toBeInTheDocument();
+  });
 });

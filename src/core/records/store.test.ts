@@ -4,7 +4,7 @@ import { counterGame, counterModule } from '../../test/counterGame';
 import type { CounterAction, CounterState } from '../../test/counterGame';
 import { MemoryStorage } from '../../test/memoryStorage';
 import { createRecordStore } from './store';
-import { SaveError } from './types';
+import { ConflictError, SaveError } from './types';
 
 function setup() {
   const storage = new MemoryStorage();
@@ -362,5 +362,139 @@ describe('record store: load for one game', () => {
     expect(store.load(record.id, { game: 'qwixx' })).toEqual({ status: 'missing' });
     expect(storage.getItem(`scorecard:game:${record.id}`)).toBe(before);
     expect(store.load(record.id, { game: 'counter' }).status).toBe('ok');
+  });
+});
+
+describe('record store: states the game cannot read', () => {
+  function storeBadState(storage: MemoryStorage, state: unknown = {}) {
+    const store = createRecordStore({ storage, games: [counterGame] });
+    const record = store.create(counterGame, ['Ann', 'Bob']);
+    storage.setItem(`scorecard:game:${record.id}`, JSON.stringify({ ...record, state }));
+    return { store, record };
+  }
+
+  it('repairs the index without running into the bad state', () => {
+    const storage = new MemoryStorage();
+    const { store, record } = storeBadState(storage);
+    storage.setItem('scorecard:index', '[]');
+    expect(() => store.repair()).not.toThrow();
+    expect(store.list()).toEqual([expect.objectContaining({ id: record.id, finished: false })]);
+  });
+
+  it('reports the record as unreadable and does not change it', () => {
+    const storage = new MemoryStorage();
+    const { store, record } = storeBadState(storage, { counts: null });
+    const before = storage.getItem(`scorecard:game:${record.id}`);
+    expect(store.load(record.id)).toEqual({ status: 'unreadable', reason: 'invalid' });
+    expect(store.load(record.id, { game: 'counter' })).toEqual({
+      status: 'unreadable',
+      reason: 'invalid',
+    });
+    expect(storage.getItem(`scorecard:game:${record.id}`)).toBe(before);
+  });
+
+  it('does not save a migration whose output the game cannot read (Migration gives a state the game cannot read)', () => {
+    const storage = new MemoryStorage();
+    const old = createRecordStore({ storage, games: [counterGame] }).create(counterGame, [
+      'Ann',
+      'Bob',
+    ]);
+    const before = storage.getItem(`scorecard:game:${old.id}`);
+    const broken = defineGame<CounterState, CounterAction>({
+      ...counterModule,
+      version: 2,
+      migrations: { 1: () => ({ wrong: true }) },
+    });
+    const store = createRecordStore({ storage, games: [broken] });
+    expect(store.load(old.id)).toEqual({ status: 'unreadable', reason: 'invalid' });
+    expect(storage.getItem(`scorecard:game:${old.id}`)).toBe(before);
+  });
+});
+
+describe('record store: load for one game, corrupt data', () => {
+  it.each([
+    ['not JSON', '{not json'],
+    ['no game field', JSON.stringify({ app: 'scorecard' })],
+  ])('reports %s as unreadable, not missing', (_label, raw) => {
+    const { storage, store } = setup();
+    storage.setItem('scorecard:game:x', raw);
+    expect(store.load('x', { game: 'counter' })).toEqual({
+      status: 'unreadable',
+      reason: 'invalid',
+    });
+  });
+});
+
+describe('record store: read-only load', () => {
+  it('migrates in memory without writing when persist is false', () => {
+    const storage = new MemoryStorage();
+    const old = createRecordStore({ storage, games: [counterGame] }).create(counterGame, [
+      'Ann',
+      'Bob',
+    ]);
+    const before = storage.getItem(`scorecard:game:${old.id}`);
+    const v2 = defineGame<CounterState, CounterAction>({
+      ...counterModule,
+      version: 2,
+      migrations: { 1: (state) => state },
+    });
+    const result = createRecordStore({ storage, games: [v2] }).load(old.id, { persist: false });
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') expect(result.record.gameVersion).toBe(2);
+    expect(storage.getItem(`scorecard:game:${old.id}`)).toBe(before);
+  });
+});
+
+describe('record store: index write failures', () => {
+  function failIndexWrites(storage: MemoryStorage) {
+    const set = storage.setItem.bind(storage);
+    storage.setItem = (key: string, value: string) => {
+      if (key === 'scorecard:index') throw new DOMException('full', 'QuotaExceededError');
+      set(key, value);
+    };
+  }
+
+  it('saves the record even when the index cannot be written', () => {
+    const { storage, store } = setup();
+    const record = store.create(counterGame, ['Ann', 'Bob']);
+    failIndexWrites(storage);
+    const saved = store.save({ ...record, state: { counts: [1, 0] } });
+    expect(JSON.parse(storage.getItem(`scorecard:game:${record.id}`)!)).toEqual(saved);
+  });
+
+  it('removes the record even when the index cannot be written', () => {
+    const { storage, store } = setup();
+    const record = store.create(counterGame, ['Ann', 'Bob']);
+    failIndexWrites(storage);
+    expect(() => store.remove(record.id)).not.toThrow();
+    expect(storage.getItem(`scorecard:game:${record.id}`)).toBeNull();
+  });
+});
+
+describe('record store: changes from another tab', () => {
+  it('refuses to save over a record that changed since it was loaded', () => {
+    const storage = new MemoryStorage();
+    const tabA = createRecordStore({ storage, games: [counterGame] });
+    const tabB = createRecordStore({ storage, games: [counterGame] });
+    const record = tabA.create(counterGame, ['Ann', 'Bob']);
+    const inB = tabB.load(record.id);
+    if (inB.status !== 'ok') throw new Error('expected ok');
+    const fromA = tabA.save({ ...record, state: { counts: [1, 0] } });
+    expect(() => tabB.save({ ...inB.record, state: { counts: [0, 1] } })).toThrow(ConflictError);
+    expect(JSON.parse(storage.getItem(`scorecard:game:${record.id}`)!)).toEqual(fromA);
+  });
+
+  it('refuses to save a record that was deleted in another tab', () => {
+    const storage = new MemoryStorage();
+    const store = createRecordStore({ storage, games: [counterGame] });
+    const record = store.create(counterGame, ['Ann', 'Bob']);
+    store.remove(record.id);
+    expect(() => store.save(record)).toThrow(ConflictError);
+    expect(storage.getItem(`scorecard:game:${record.id}`)).toBeNull();
+  });
+
+  it('a conflict is a save error with its own message', () => {
+    expect(new ConflictError()).toBeInstanceOf(SaveError);
+    expect(new ConflictError().message).toMatch(/another tab/i);
   });
 });

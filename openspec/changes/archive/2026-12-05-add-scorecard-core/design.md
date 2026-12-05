@@ -50,11 +50,20 @@ Write order makes every crash repairable:
 
 Records that cannot be opened (invalid, too new, unknown game) are returned by `load` as a typed "unreadable" result with a reason. They are never written back.
 
+Added after review:
+
+- An index write that fails after the record was written is not a save failure. The game is stored, and repair fixes the index at the next start. `SaveError` means the record itself was not written.
+- `save` compares the stored `updatedAt` with the one the open game loaded. If they differ, or the record is gone, another tab changed it, and `save` raises `ConflictError` (a `SaveError`) instead of overwriting.
+- `load` runs the module's `score` and `result` on the state, inside try/catch. If either throws, the record is unreadable (`invalid`), and a migrated state is not saved. This is the only state check the core makes; a module-defined state validator can come with import validation in `add-export-import`.
+- `load(id, { game })` reports `missing` only when the stored record names another game. Corrupt data is `invalid`.
+
 ### 4. Index summaries are a cache; lists recalculate
 
 An index entry holds id, game, players, `createdAt`, `updatedAt`, and `finished` as calculated at the last save. The history lists use the index to filter and sort. To show scores and winners, they load each listed record and call the module's `score` and `result`. Scores therefore always come from current code (ADR 0007), and a scoring fix also fixes old games in the list.
 
 - Alternative: cache scores in the index. Faster for a long list, but it goes stale when scoring code changes, which ADR 0007 exists to avoid.
+
+The lists load records with `persist: false`: a record that needs a migration is migrated in memory for the list and saved only when it is opened, so rendering a list never writes. Each entry is built inside try/catch, so one broken record is listed as "cannot be opened" and never hides the others.
 
 ### 5. Game session: a hook around a pure undo stack
 
@@ -94,7 +103,7 @@ type FarkleAction =
 - The player of turn `i` is `i % playerCount`. `playerCount` is in the state because `reduce` and `score` see only the state. Names stay in the record.
 - `current` is the hot-dice buffer. The typed points field is component state, not game state, so typed digits that were not yet added are lost on reload. That is acceptable: nothing was entered yet.
 - Nothing about the final round is stored. A pure helper walks `turns` and keeps running totals. The first turn after which a player's total is 10,000 or more starts the final round at turn index `t`. The game has a result once `turns.length >= t + playerCount`.
-- `reduce` validates points (whole, more than 0, a multiple of 50) and returns the same state for an invalid action or any action after a result. The board also prevents these.
+- `reduce` validates points (whole, from 50 to `WINNING_SCORE`, a multiple of 50) and returns the same state for an invalid action or any action after a result. The board also prevents these.
 - The winning score is the constant `WINNING_SCORE = 10_000` in the module, ready to become a game option later.
 
 ## Risks / Trade-offs

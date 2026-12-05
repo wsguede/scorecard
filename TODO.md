@@ -24,14 +24,11 @@ The scorekeeper types points. A later option could let them tap the dice and fil
 
 ## Known technical issues
 
-### Start and delete give no message when storage is full
+### Start gives no message when storage is full
 
-When `localStorage` cannot be written, the open game shows "could not save" and keeps playing. Two other actions do not handle this yet:
+When `localStorage` cannot be written, the open game shows "could not save" and keeps playing. Start on the setup screen does not handle this yet: `store.create` raises `SaveError`, and nothing visible happens. (Delete is fine: a failed index write is left for index repair, and the history skips records that no longer exist.)
 
-- **Start** on the setup screen: `store.create` raises `SaveError`, and nothing visible happens.
-- **Delete** (game page or history): the record is removed, but the index write fails. Index repair drops the stale entry at the next start.
-
-Decide what the user sees (a message on the setup screen, a message in the history), add it to the `game-setup` and `game-history` specs, then handle `SaveError` in both places.
+Decide what the user sees (for example, a message on the setup screen), add it to the `game-setup` spec, then handle `SaveError` in the setup.
 
 ### npm blocks the install scripts of esbuild and workerd
 

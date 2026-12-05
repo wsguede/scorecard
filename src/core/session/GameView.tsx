@@ -69,9 +69,12 @@ function OpenGame({
         <button type="button" onClick={session.undo} disabled={!session.canUndo}>
           Undo
         </button>
-        <button type="button" onClick={() => session.setFinished(!record.finished)}>
-          {record.finished ? 'Mark in progress' : 'Mark finished'}
-        </button>
+        {/* With a result the game is finished either way; Undo is how to reopen it. */}
+        {result === null && (
+          <button type="button" onClick={() => session.setFinished(!record.finished)}>
+            {record.finished ? 'Mark in progress' : 'Mark finished'}
+          </button>
+        )}
         <button type="button" onClick={remove}>
           Delete game
         </button>

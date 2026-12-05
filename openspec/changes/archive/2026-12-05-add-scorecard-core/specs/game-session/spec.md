@@ -36,6 +36,17 @@ Every action the board dispatches SHALL be applied with the module's reduce func
 - **WHEN** the user banks 300 points in Farkle
 - **THEN** the stored record holds the banked turn before the next action is possible
 
+### Requirement: Changes from another tab are not overwritten
+
+A save SHALL NOT overwrite a record that was changed or deleted since the open game loaded it, for example in another tab. The game page SHALL then show that the game was changed elsewhere and that a reload shows the latest version.
+
+#### Scenario: Changed in another tab
+
+- **GIVEN** the same game is open in two tabs
+- **WHEN** the user applies an action in one tab, then an action in the other
+- **THEN** the second tab shows that the game was changed in another tab
+- **AND** the stored record holds the first tab's change
+
 ### Requirement: Undo
 
 The game page SHALL offer Undo. Each Undo SHALL restore the state as it was before the most recent action that is not yet undone, and save it. Undo SHALL be available for as many steps as actions were applied since the game was opened, up to at least 100.
@@ -80,13 +91,19 @@ A game SHALL count as finished when the user has marked it finished, or when its
 
 ### Requirement: Mark finished by hand
 
-The game page SHALL let the user mark a game finished and mark it in progress again. This mark SHALL be saved in the record and SHALL NOT be part of the undo history.
+The game page SHALL let the user mark a game finished and mark it in progress again. This mark SHALL be saved in the record and SHALL NOT be part of the undo history. While the module reports a result, the game is finished either way, so the page SHALL NOT offer the mark.
 
 #### Scenario: Mark and unmark
 
 - **WHEN** the user marks an in-progress game finished
 - **THEN** the history shows it as finished
 - **AND** when the user marks it in progress again, the history shows it as in progress
+
+#### Scenario: No mark while there is a result
+
+- **GIVEN** the module reports a winner
+- **THEN** the game page offers neither "mark finished" nor "mark in progress"
+- **AND** after Undo removes the result, the mark is offered again
 
 #### Scenario: Undo does not change the mark
 

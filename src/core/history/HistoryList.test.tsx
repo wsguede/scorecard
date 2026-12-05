@@ -155,4 +155,29 @@ describe('HistoryList', () => {
     await waitFor(() => expect(currentUrl()).toBe('/counter'));
     expect(entries()).toHaveLength(1);
   });
+
+  it('lists a game whose state cannot be read as one that cannot be opened (Broken state in the list)', () => {
+    const { storage, records } = seed({});
+    storage.setItem(
+      `scorecard:game:${records[0]!.id}`,
+      JSON.stringify({ ...records[0], state: { counts: null } }),
+    );
+    renderApp('/', { storage });
+    const item = entries()[0]!;
+    expect(item).toHaveTextContent(/cannot be opened/i);
+    expect(within(item).getByRole('button', { name: /delete/i })).toBeInTheDocument();
+  });
+
+  it('lists a game whose score function fails as one that cannot be opened', () => {
+    const { storage } = seed({});
+    const failing = {
+      ...counterGame,
+      score: () => [] as number[],
+      result: () => {
+        throw new Error('broken');
+      },
+    };
+    renderApp('/', { storage, games: [failing, tallyGame] });
+    expect(entries()[0]).toHaveTextContent(/cannot be opened/i);
+  });
 });

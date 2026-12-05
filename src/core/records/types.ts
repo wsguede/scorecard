@@ -50,3 +50,16 @@ export class SaveError extends Error {
     this.name = 'SaveError';
   }
 }
+
+/**
+ * Raised when the stored record changed or was deleted since it was loaded,
+ * for example in another tab. Saving would overwrite those changes.
+ */
+export class ConflictError extends SaveError {
+  constructor() {
+    super();
+    this.name = 'ConflictError';
+    this.message =
+      'This game was changed or deleted in another tab or window. Reload the page to see the latest version. Changes made here since then are not saved.';
+  }
+}

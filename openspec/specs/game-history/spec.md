@@ -55,6 +55,12 @@ An entry whose record cannot be opened (see `game-records`) SHALL still be liste
 - **WHEN** the user opens the home page
 - **THEN** the entry is listed as one that cannot be opened, with a delete option
 
+#### Scenario: Broken state in the list
+
+- **GIVEN** a stored Farkle record whose `state` the Farkle module cannot read, next to a valid Farkle record
+- **WHEN** the user opens the home page
+- **THEN** the valid game is listed as usual, and the broken one is listed as one that cannot be opened, with a delete option
+
 ### Requirement: Open from history
 
 Choosing a history entry SHALL open that game at `/<game>?id=<id>`, and the user SHALL be able to keep playing it, finished or not.
