@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Static assets only: no Worker script, no backend.
+  "name": "scorecard",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // Serve index.html for unknown paths, so deep links like /qwixx?id=... load the app.
+    "not_found_handling": "single-page-application",
+  },
+}
