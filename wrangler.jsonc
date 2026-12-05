@@ -3,6 +3,9 @@
   // Static assets only: no Worker script, no backend.
   "name": "scorecard",
   "compatibility_date": "2026-12-01",
+  // One address only: saved games live in localStorage, which belongs to one origin (ADR 0017).
+  "routes": [{ "pattern": "scorecard.wsguede.com", "custom_domain": true }],
+  "workers_dev": false,
   "assets": {
     "directory": "./dist",
     // Serve index.html for unknown paths, so deep links like /qwixx?id=... load the app.

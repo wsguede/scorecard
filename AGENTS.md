@@ -59,30 +59,34 @@ Paths marked _planned_ do not exist yet. They are added by the change named next
 |   +-- icons/                      icon.svg (source) and PNGs: small 64, medium 192, large 512, x-large 1024
 +-- vite.config.ts                  Vite and Vitest config
 +-- wrangler.jsonc                  Cloudflare deploy config
-+-- .github/workflows/ci.yml        CI: npm ci, npm run check
++-- scripts/                        Node scripts for tooling, with tests (next-version.ts: next CalVer tag)
++-- .github/workflows/ci.yml        CI on pull requests and non-main pushes: npm ci, npm run check
++-- .github/workflows/release.yml   on push to main: check, deploy to Cloudflare, create a CalVer release
 ```
 
 ## Commands
 
-| Command              | Use                                                                   |
-| -------------------- | --------------------------------------------------------------------- |
-| `npm install`        | Install dependencies.                                                 |
-| `npm run dev`        | Dev server.                                                           |
-| `npm test`           | Run tests once.                                                       |
-| `npm run test:watch` | Run tests on every file change.                                       |
-| `npm run typecheck`  | TypeScript check.                                                     |
-| `npm run lint`       | ESLint.                                                               |
-| `npm run format`     | Prettier, writes changes.                                             |
-| `npm run build`      | Typecheck and build into `dist/`.                                     |
-| `npm run check`      | Lint, typecheck, tests, and build. **Must pass before every commit.** |
-| `npm run deploy`     | Build and deploy to Cloudflare (needs `npx wrangler login`).          |
+| Command              | Use                                                                                  |
+| -------------------- | ------------------------------------------------------------------------------------ |
+| `npm install`        | Install dependencies.                                                                |
+| `npm run dev`        | Dev server.                                                                          |
+| `npm test`           | Run tests once.                                                                      |
+| `npm run test:watch` | Run tests on every file change.                                                      |
+| `npm run typecheck`  | TypeScript check.                                                                    |
+| `npm run lint`       | ESLint.                                                                              |
+| `npm run format`     | Prettier, writes changes.                                                            |
+| `npm run build`      | Typecheck and build into `dist/`.                                                    |
+| `npm run check`      | Lint, typecheck, tests, and build. **Must pass before every commit.**                |
+| `npm run deploy`     | Build and deploy by hand (needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`). |
 
 Use npm, not pnpm or yarn. Commit `package-lock.json`.
+
+**Merging to `main` deploys to production** at <https://scorecard.wsguede.com> and creates a release ([ADR 0016](documentation/decisions/0016-continuous-deploy-with-calver-releases.md)). Do not merge a change that is not ready to go live. Do not change the site address or turn `workers_dev` back on without a new ADR ([ADR 0017](documentation/decisions/0017-one-site-address.md)).
 
 ## Testing strategy
 
 - **Tests first.** Write a failing test, see it fail for the right reason, then write the code. A bug fix starts with a test that reproduces the bug ([ADR 0013](documentation/decisions/0013-tests-first.md)).
-- **Test files sit next to the code**, named `*.test.ts` or `*.test.tsx`. Vitest only looks in `src/`.
+- **Test files sit next to the code**, named `*.test.ts` or `*.test.tsx`. Vitest looks in `src/` and `scripts/`.
 - **Priorities:**
   1. Each game's `score` and `reduce` functions. These are pure, so test them with plain inputs and outputs.
   2. Core storage, migrations, and import validation. Broken code here loses user data.

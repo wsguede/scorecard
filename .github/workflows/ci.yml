@@ -1,7 +1,9 @@
 name: CI
 
 on:
+  # Pushes to main are checked by the Release workflow.
   push:
+    branches-ignore: [main]
   pull_request:
 
 permissions:

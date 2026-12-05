@@ -1,0 +1,59 @@
+# Every push to main: check, deploy to Cloudflare, then create a CalVer release.
+# See ADR 0016 and openspec/specs/releases.
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+# One run at a time, in push order. Never cancel a run that is deploying.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://scorecard.wsguede.com
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # All tags are needed to work out the next version.
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Work out the version
+        id: version
+        run: echo "version=$(node scripts/next-version.ts)" >> "$GITHUB_OUTPUT"
+
+      # The build puts the version in the app's footer.
+      - name: Check (lint, typecheck, tests, build)
+        env:
+          VITE_APP_VERSION: ${{ steps.version.outputs.version }}
+        run: npm run check
+
+      - name: Deploy to Cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          message="$(git log -1 --format=%s "$GITHUB_SHA")"
+          npx wrangler deploy --tag "$VERSION" --message "$VERSION: $message"
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: gh release create "$VERSION" --target "$GITHUB_SHA" --title "$VERSION" --generate-notes

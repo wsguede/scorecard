@@ -2,6 +2,7 @@ import { LocationProvider, Route, Router } from 'preact-iso';
 import { useState } from 'preact/hooks';
 import { CoreContext, createDefaultServices } from '../core/context';
 import type { CoreServices } from '../core/context';
+import { Footer } from './Footer';
 import { GamePage } from './pages/GamePage';
 import { Home } from './pages/Home';
 import { NotFound } from './pages/NotFound';
@@ -18,6 +19,7 @@ export function App({ services }: { services?: CoreServices }) {
             <Route default component={NotFound} />
           </Router>
         </main>
+        <Footer />
       </LocationProvider>
     </CoreContext.Provider>
   );
