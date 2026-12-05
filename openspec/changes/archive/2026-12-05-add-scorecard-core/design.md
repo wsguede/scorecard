@@ -76,7 +76,7 @@ The lists load records with `persist: false`: a record that needs a migration is
 
 The stack lives only in component state, so loading a game starts it empty. See ADR 0014.
 
-Added after review: `GameView` wraps the board in an error boundary (`useErrorBoundary`), keyed on a session version that goes up with every commit. If a board throws while it renders, the page shows "Game cannot be shown" instead of going blank; Undo gives a new state a fresh boundary, so the board comes back. The session also catches errors from `result` during render and shows the same message, with Undo still working. After a `ConflictError`, the session ignores actions, undo, and the mark, the board sits in a disabled `fieldset`, and the page offers Reload.
+Added after review: `GameView` wraps the board in an error boundary (`useErrorBoundary`). If a board throws while it renders, the page shows "Game cannot be shown" instead of going blank. The board stays mounted between actions, so its fields keep focus; only after a failure does the next commit (the session `version` changes, for example on Undo) reset the boundary and bring the board back. With nothing to undo, the message points to delete. The session also catches errors from `result` during render and shows the same message, with Undo still working. After a `ConflictError`, the session ignores actions, undo, and the mark, the board sits in a disabled `fieldset`, and the page offers Reload.
 
 ### 6. Finished is derived
 

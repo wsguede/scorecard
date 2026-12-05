@@ -53,6 +53,16 @@ describe('Farkle module', () => {
     expect(screen.getByText('500')).toBeInTheDocument();
   });
 
+  it('keeps the same points field, with focus, after Add (Keyboard stays open)', () => {
+    openFarkle();
+    const field = screen.getByRole('textbox', { name: 'Points' });
+    field.focus();
+    typePoints('500');
+    tap('Add');
+    expect(screen.getByRole('textbox', { name: 'Points' })).toBe(field);
+    expect(document.activeElement).toBe(field);
+  });
+
   it('saves a bank at once (Action saved at once)', () => {
     const { storage, record } = openFarkle();
     typePoints('300');

@@ -50,13 +50,14 @@ A save SHALL NOT overwrite a record that was changed or deleted since the open g
 
 ### Requirement: Board failure
 
-When the game's code fails to show the current state, the game page SHALL show that the game cannot be shown instead of an empty page. Undo, navigation, and delete SHALL still work. When Undo restores a state the game can show, the board SHALL come back.
+When the game's code fails to show the current state, the game page SHALL show that the game cannot be shown instead of an empty page. Undo, navigation, and delete SHALL still work. When there is nothing to undo, the page SHALL point to delete instead. When Undo restores a state the game can show, the board SHALL come back.
 
 #### Scenario: Board cannot show the state
 
 - **GIVEN** a stored game whose board fails while it shows the state
 - **WHEN** the user opens the game
 - **THEN** the game page shows that the game cannot be shown, with its navigation links
+- **AND** with nothing to undo, it points to delete instead of Undo
 
 #### Scenario: Undo after a board failure
 

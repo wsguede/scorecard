@@ -1,6 +1,6 @@
 import { useLocation } from 'preact-iso';
 import type { ComponentChildren } from 'preact';
-import { useErrorBoundary, useState } from 'preact/hooks';
+import { useEffect, useErrorBoundary, useRef, useState } from 'preact/hooks';
 import type { GameEntry } from '../../games/types';
 import { useCore } from '../context';
 import type { RecordStore } from '../records/store';
@@ -9,23 +9,44 @@ import { unreadableMessage, winnersText } from '../text';
 import { useGameSession } from './useGameSession';
 
 /** Shown in place of the board when game code fails on the current state. */
-function GameFailed() {
+function GameFailed({ canUndo }: { canUndo: boolean }) {
   return (
     <div>
       <h2>Game cannot be shown</h2>
-      <p>The game could not show this state. Undo the last step, or reload the page.</p>
+      <p>
+        {canUndo
+          ? 'The game could not show this state. Undo the last step, or reload the page.'
+          : 'This version of the app cannot show this game. Delete it below, or go back to the game list.'}
+      </p>
     </div>
   );
 }
 
 /**
  * Catches a board that fails while it renders, so the page shows `GameFailed`
- * instead of going blank. Key it on the session version: a new state gets a
- * fresh boundary, so Undo brings the board back.
+ * instead of going blank. The board stays mounted between actions, so its
+ * fields keep focus. After a failure, the next state (`resetKey` changes, for
+ * example after Undo) clears the error and shows the board again.
  */
-function BoardBoundary({ children }: { children: ComponentChildren }) {
-  const [error] = useErrorBoundary();
-  return error ? <GameFailed /> : <>{children}</>;
+function BoardBoundary({
+  resetKey,
+  canUndo,
+  children,
+}: {
+  resetKey: number;
+  canUndo: boolean;
+  children: ComponentChildren;
+}) {
+  const [error, resetError] = useErrorBoundary();
+  const failedAt = useRef<number | null>(null);
+  if (error && failedAt.current === null) failedAt.current = resetKey;
+  useEffect(() => {
+    if (error && failedAt.current !== resetKey) {
+      failedAt.current = null;
+      resetError();
+    }
+  }, [error, resetKey, resetError]);
+  return error ? <GameFailed canUndo={canUndo} /> : <>{children}</>;
 }
 
 /** No frame or spacing until shared styles exist in `src/ui/`. */
@@ -100,9 +121,9 @@ function OpenGame({
       {/* A disabled fieldset disables every control of the board after a conflict. */}
       <fieldset disabled={session.conflict} style={plainFieldset}>
         {session.gameError ? (
-          <GameFailed />
+          <GameFailed canUndo={session.canUndo} />
         ) : (
-          <BoardBoundary key={session.version}>
+          <BoardBoundary resetKey={session.version} canUndo={session.canUndo}>
             <Board state={record.state} dispatch={session.dispatch} players={record.players} />
           </BoardBoundary>
         )}

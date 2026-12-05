@@ -32,7 +32,7 @@ export interface GameSession {
    * page shows that the game cannot be shown; Undo still works.
    */
   gameError: boolean;
-  /** Goes up with every commit. Key per-state views on it. */
+  /** Goes up with every commit. Views use it to notice a new state. */
   version: number;
   dispatch(action: unknown): void;
   undo(): void;

@@ -41,13 +41,19 @@ The board SHALL have one points field for the current player. Points SHALL be ac
 
 ### Requirement: Add points to the turn buffer
 
-Add SHALL move the typed points into the current turn's buffer and clear the field. The same player keeps the turn. The board SHALL show the buffered points and their sum. This supports "hot dice", when a player has scored all six dice and rolls again.
+Add SHALL move the typed points into the current turn's buffer and clear the field. The field SHALL keep focus, so a phone keyboard stays open for the next roll. The same player keeps the turn. The board SHALL show the buffered points and their sum. This supports "hot dice", when a player has scored all six dice and rolls again.
 
 #### Scenario: Hot dice
 
 - **GIVEN** it is Ann's turn
 - **WHEN** the user types 500 and taps Add, then types 350 and taps Add
 - **THEN** it is still Ann's turn and the board shows 500 + 350 = 850
+
+#### Scenario: Keyboard stays open
+
+- **GIVEN** the points field has focus
+- **WHEN** the user types 500 and taps Add
+- **THEN** the points field still has focus
 
 ### Requirement: Bank ends the turn with points
 

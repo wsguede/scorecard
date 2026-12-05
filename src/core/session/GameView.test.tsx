@@ -179,7 +179,9 @@ describe('GameView', () => {
     const record = store.create(throwing, ['Ann', 'Bob']);
     renderApp(`/counter?id=${record.id}`, { storage, games: [throwing] });
     expect(screen.getByRole('heading', { name: 'Game cannot be shown' })).toBeInTheDocument();
-    expect(screen.getByText(/undo the last step/i)).toBeInTheDocument();
+    // Nothing to undo yet: point to Delete instead.
+    expect(screen.queryByText(/undo the last step/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/delete it below/i)).toBeInTheDocument();
     expect(screen.queryByText(/saved data is not valid/i)).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Home' })).toBeInTheDocument();
   });
@@ -202,6 +204,7 @@ describe('GameView', () => {
     renderApp(`/counter?id=${record.id}`, { storage, games: [failsAtOne] });
     addFor(1);
     expect(screen.getByRole('heading', { name: 'Game cannot be shown' })).toBeInTheDocument();
+    expect(screen.getByText(/undo the last step/i)).toBeInTheDocument();
     fireEvent.click(undoButton());
     expect(screen.queryByRole('heading', { name: 'Game cannot be shown' })).not.toBeInTheDocument();
     expect(screen.getAllByText(/^Count /)[0]).toHaveTextContent('Count 0');
