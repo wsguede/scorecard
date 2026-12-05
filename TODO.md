@@ -2,24 +2,33 @@
 
 Known issues and open questions that are not yet part of an OpenSpec change. When a change picks up an item, remove it here in that same change.
 
-## Open questions for `add-scorecard-core`
+## Open questions for `add-export-import`
 
-Answer these before writing the proposal. They are product questions, so the answers also go into the [PRD](documentation/prd.md#91-for-the-core-answer-in-add-scorecard-core).
+- [ ] Duplicate import: when an imported record has the same id as a game already in the history, does the import replace it, skip it, or add a copy?
 
-- [ ] Scope: one change, or several (core with Farkle, then export and import, then offline)?
-- [ ] Undo after refresh: keep the undo history, or start empty?
-- [ ] Duplicate import: replace, skip, or add a copy?
-- [ ] Farkle entry: type points per turn, or tap dice?
-- [ ] Farkle win: detect the winning score and mark the game finished?
-- [ ] Delete: confirm first, or offer "undo delete"?
+## Deferred ideas
+
+Agreed in the `add-scorecard-core` discovery, but left for later changes.
+
+### Configurable winning score for Farkle
+
+Farkle uses a fixed winning score of 10,000. Players will want to change it. This needs game-specific options on the core setup screen ([ADR 0011](documentation/decisions/0011-new-game-setup-in-the-core.md)), which the module contract does not support yet.
+
+### Changing player order
+
+Players will want to move players around. In Farkle, a turn belongs to the player at `turn index % player count`. If players are reordered after the first turn, past turns would move to other players. Allow reordering only before the first turn, or store a player id on each turn (a state version change with a migration).
+
+### Tap dice to calculate Farkle points
+
+The scorekeeper types points. A later option could let them tap the dice and fill in the points field. The stored state would not change, because it holds points, not dice.
 
 ## Known technical issues
 
-### The game registry does not accept typed game modules
+### Start gives no message when storage is full
 
-`src/games/registry.ts` types the list as `readonly GameModule[]`, which means `GameModule<unknown, unknown>`. A real module, such as `GameModule<FarkleState, FarkleAction>`, cannot be added to it. TypeScript reports that the `Board` property is not assignable: a component that needs `BoardProps<FarkleState, FarkleAction>` cannot accept `BoardProps<unknown, unknown>`. The `exactOptionalPropertyTypes` setting makes the error stricter. Tests do not catch this now, because the list is empty.
+When `localStorage` cannot be written, the open game shows "could not save" and keeps playing. Start on the setup screen does not handle this yet: `store.create` raises `SaveError`, and nothing visible happens. (Delete is fine: a failed index write is left for index repair, and the history skips records that no longer exist.)
 
-Fix this in `add-scorecard-core` when the first game is added. Options: hide the type parameters behind a registry entry type, or have the core load the board through a function that keeps the state and action types together. The fix needs a type-level test (a typed module added to the registry must compile).
+Decide what the user sees (for example, a message on the setup screen), add it to the `game-setup` spec, then handle `SaveError` in the setup.
 
 ### npm blocks the install scripts of esbuild and workerd
 

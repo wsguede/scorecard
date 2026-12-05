@@ -61,3 +61,5 @@ What becomes easier, what becomes harder, and what we must now do.
 | [0011](0011-new-game-setup-in-the-core.md)          | New-game setup in the core                             | Accepted |
 | [0012](0012-qwixx-one-player-sheet.md)              | Qwixx is a one-player sheet                            | Accepted |
 | [0013](0013-tests-first.md)                         | Write tests first                                      | Accepted |
+| [0014](0014-undo-history-in-memory-only.md)         | Undo history is kept in memory only                    | Accepted |
+| [0015](0015-game-result-derived-from-state.md)      | Game result is derived from state                      | Accepted |

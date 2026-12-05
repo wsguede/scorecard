@@ -1,0 +1,120 @@
+import { useRef, useState } from 'preact/hooks';
+import type { GameEntry, GameResult } from '../../games/types';
+import type { RecordStore } from '../records/store';
+import type { GameRecord } from '../records/types';
+import { ConflictError, SaveError } from '../records/types';
+import { emptyStack, pop, push } from '../undo/stack';
+import type { UndoStack } from '../undo/stack';
+
+interface SessionState {
+  record: GameRecord;
+  stack: UndoStack<unknown>;
+  saveError: SaveError | null;
+  /** Goes up with every commit, so views can reset per state. */
+  version: number;
+}
+
+export interface GameSession {
+  record: GameRecord;
+  canUndo: boolean;
+  /** Marked finished by the user, or the module reports a result. */
+  finished: boolean;
+  result: GameResult | null;
+  /** Set when the last save failed. The state is still kept in memory. */
+  saveError: SaveError | null;
+  /**
+   * The record changed or was deleted elsewhere (another tab). Every later save
+   * would fail too, so actions, undo, and the mark are ignored until a reload.
+   */
+  conflict: boolean;
+  /**
+   * The game's `result` threw on the current state (a bug in the game). The
+   * page shows that the game cannot be shown; Undo still works.
+   */
+  gameError: boolean;
+  /** Goes up with every commit. Views use it to notice a new state. */
+  version: number;
+  dispatch(action: unknown): void;
+  undo(): void;
+  setFinished(finished: boolean): void;
+}
+
+/**
+ * An open game (design Decision 5): applies actions with the module's `reduce`,
+ * saves after every change, and keeps an in-memory undo stack that starts
+ * empty each time a game is opened (ADR 0014).
+ */
+export function useGameSession(
+  store: RecordStore,
+  entry: GameEntry,
+  initial: GameRecord,
+): GameSession {
+  // The ref holds the latest state, so several calls in one event see each other's changes.
+  const current = useRef<SessionState>({
+    record: initial,
+    stack: emptyStack,
+    saveError: null,
+    version: 0,
+  });
+  const [, rerender] = useState(0);
+
+  const commit = (record: GameRecord, stack: UndoStack<unknown>) => {
+    let next: SessionState;
+    const version = current.current.version + 1;
+    try {
+      next = { record: store.save(record), stack, saveError: null, version };
+    } catch (error) {
+      if (!(error instanceof SaveError)) throw error;
+      // On a conflict the change is not applied: the page keeps showing the last saved state.
+      next =
+        error instanceof ConflictError
+          ? { ...current.current, saveError: error, version }
+          : { record, stack, saveError: error, version };
+    }
+    current.current = next;
+    rerender((n) => n + 1);
+  };
+
+  const { record, stack, saveError, version } = current.current;
+  // Game code runs during render; a bug in it must not freeze the page.
+  let result: GameResult | null = null;
+  let gameError = false;
+  try {
+    result = entry.result?.(record.state) ?? null;
+  } catch {
+    gameError = true;
+  }
+  const conflict = saveError instanceof ConflictError;
+  const locked = () => current.current.saveError instanceof ConflictError;
+
+  return {
+    record,
+    canUndo: !conflict && stack.length > 0,
+    finished: record.finished || result !== null,
+    result,
+    saveError,
+    conflict,
+    gameError,
+    version,
+    dispatch(action) {
+      if (locked()) return;
+      const { record, stack } = current.current;
+      const state = entry.reduce(record.state, action);
+      if (state === record.state) return;
+      commit({ ...record, state }, push(stack, record.state));
+    },
+    undo() {
+      if (locked()) return;
+      const { record, stack } = current.current;
+      const popped = pop(stack);
+      if (!popped) return;
+      commit({ ...record, state: popped.state }, popped.stack);
+    },
+    setFinished(finished) {
+      if (locked()) return;
+      const { record, stack } = current.current;
+      if (record.finished === finished) return;
+      commit({ ...record, finished }, stack);
+    },
+  };
+}

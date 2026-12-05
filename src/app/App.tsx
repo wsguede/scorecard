@@ -1,16 +1,24 @@
 import { LocationProvider, Route, Router } from 'preact-iso';
+import { useState } from 'preact/hooks';
+import { CoreContext, createDefaultServices } from '../core/context';
+import type { CoreServices } from '../core/context';
+import { GamePage } from './pages/GamePage';
 import { Home } from './pages/Home';
 import { NotFound } from './pages/NotFound';
 
-export function App() {
+export function App({ services }: { services?: CoreServices }) {
+  const [core] = useState(() => services ?? createDefaultServices());
   return (
-    <LocationProvider>
-      <main>
-        <Router>
-          <Route path="/" component={Home} />
-          <Route default component={NotFound} />
-        </Router>
-      </main>
-    </LocationProvider>
+    <CoreContext.Provider value={core}>
+      <LocationProvider>
+        <main>
+          <Router>
+            <Route path="/" component={Home} />
+            <Route path="/:game" component={GamePage} />
+            <Route default component={NotFound} />
+          </Router>
+        </main>
+      </LocationProvider>
+    </CoreContext.Provider>
   );
 }
