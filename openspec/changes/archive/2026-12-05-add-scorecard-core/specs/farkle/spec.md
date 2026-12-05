@@ -22,11 +22,16 @@ Farkle SHALL allow 2 to 10 players. Players SHALL take turns in the order they w
 
 ### Requirement: Points entry
 
-The board SHALL have one points field for the current player. Points SHALL be accepted only as a whole number greater than 0 that is a multiple of 50.
+The board SHALL have one points field for the current player. Points SHALL be accepted only as a whole number from 50 to 10,000 that is a multiple of 50. No single roll scores more than the winning score, so a larger value is a typing mistake.
 
 #### Scenario: Invalid points
 
 - **WHEN** the user types 35 or 0 and taps Add or Bank
+- **THEN** nothing changes and the field shows that the value is not valid
+
+#### Scenario: Points too high
+
+- **WHEN** the user types 50000 and taps Add or Bank
 - **THEN** nothing changes and the field shows that the value is not valid
 
 ### Requirement: Add points to the turn buffer

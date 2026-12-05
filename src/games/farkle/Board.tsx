@@ -94,6 +94,7 @@ export function Board({ state, dispatch, players }: BoardProps<FarkleState, Fark
             type="text"
             inputMode="numeric"
             pattern="[0-9]*"
+            maxLength={5}
             autocomplete="off"
             value={typed}
             onInput={(event) => {
@@ -103,7 +104,11 @@ export function Board({ state, dispatch, players }: BoardProps<FarkleState, Fark
             aria-invalid={invalid ? 'true' : undefined}
             aria-describedby={invalid ? `${fieldId}-error` : undefined}
           />
-          {invalid && <span id={`${fieldId}-error`}>Enter a multiple of 50, such as 350.</span>}
+          {invalid && (
+            <span id={`${fieldId}-error`}>
+              Enter a multiple of 50 from 50 to 10,000, such as 350.
+            </span>
+          )}
           <div>
             <button type="submit" disabled={typed.trim() === ''}>
               Add

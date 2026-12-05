@@ -45,6 +45,20 @@ describe('Farkle board', () => {
     expect(field()).toHaveAttribute('inputmode', 'numeric');
   });
 
+  it('takes at most 5 digits', () => {
+    renderBoard();
+    expect(field()).toHaveAttribute('maxlength', '5');
+  });
+
+  it('marks 50000 as not valid (Points too high)', () => {
+    renderBoard();
+    typePoints('50000');
+    tap('Bank');
+    expect(field()).toHaveAttribute('aria-invalid', 'true');
+    expect(field()).toHaveAccessibleDescription(/10,000/);
+    expect(turnText()).toBe("Ann's turn");
+  });
+
   it('keeps the turn on Add and shows the buffer (Hot dice)', () => {
     renderBoard();
     typePoints('500');

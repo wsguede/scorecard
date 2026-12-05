@@ -197,7 +197,9 @@ describe('farkle winner', () => {
 
   it('gives more than one winner on a tie (Tie)', () => {
     const two = initialState(['Ann', 'Bob']);
-    const state = play(two, bank(10_100), bank(10_100));
+    // Ann 10,100 and Bob 10,100: 100 each, then 10,000 each.
+    const state = play(two, bank(100), bank(100), bank(10_000), bank(10_000));
+    expect(score(state)).toEqual([10_100, 10_100]);
     expect(result(state)).toEqual({ winners: [ANN, BOB] });
   });
 
@@ -208,5 +210,16 @@ describe('farkle winner', () => {
     for (const action of [add(50), bank(50), farkle]) {
       expect(play(finished, action)).toBe(finished);
     }
+  });
+});
+
+describe('farkle points limit', () => {
+  it('accepts up to the winning score in one entry', () => {
+    expect(isValidPoints(WINNING_SCORE)).toBe(true);
+  });
+
+  it('refuses more than the winning score in one entry (Points too high)', () => {
+    expect(isValidPoints(WINNING_SCORE + 50)).toBe(false);
+    expect(isValidPoints(50_000)).toBe(false);
   });
 });
