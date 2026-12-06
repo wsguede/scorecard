@@ -1,0 +1,93 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Header in the game's look: the theme surface with a soft light, like the home tile. */
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--surface));
+  background:
+    radial-gradient(ellipse at 50% 0%, rgb(255 255 255 / 12%), transparent 70%), var(--raised);
+}
+
+.art {
+  display: flex;
+  margin-bottom: 8px;
+}
+
+.title {
+  font-size: 1.3rem;
+}
+
+.range {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.input {
+  grid-column: 1;
+  /* A focused field is scrolled clear of the sticky Start bar (about 76 px). */
+  scroll-margin-bottom: 96px;
+}
+
+.remove {
+  grid-column: 2;
+  padding: 0;
+  font-size: 1.4rem;
+  line-height: 1;
+  border-color: transparent;
+  background: transparent;
+}
+
+.error {
+  grid-column: 1 / -1;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.error::before {
+  content: '! ';
+}
+
+.add {
+  width: 100%;
+  border-style: dashed;
+  border-width: 2px;
+  background: transparent;
+  color: var(--muted);
+}
+
+.startBar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin: 0 -4px;
+  padding: 12px 4px max(12px, env(safe-area-inset-bottom));
+  background: linear-gradient(to bottom, transparent, var(--surface) 30%);
+}
+
+.start {
+  width: 100%;
+  min-height: 52px;
+  font-size: 1.1rem;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 30%);
+}

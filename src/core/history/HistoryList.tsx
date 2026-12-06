@@ -1,78 +1,93 @@
 import { useId, useState } from 'preact/hooks';
+import { Collapsible } from '../../ui/Collapsible';
+import { themeProps } from '../../ui/ThemeScope';
 import { useCore } from '../context';
 import { unreadableMessage, winnersText } from '../text';
 import { historyItems } from './history';
 import type { HistoryItem } from './history';
+import styles from './HistoryList.module.css';
 
-const formatScore = (score: number) => score.toLocaleString('en-US');
+export const formatScore = (score: number) => score.toLocaleString('en-US');
 
-function formatDate(iso: string): string {
+export function formatDate(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return 'Unknown date';
   return date.toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
 }
 
-/** Saved games, newest first. All games, or only those of `game`. */
-export function HistoryList({ game }: { game?: string }) {
+/**
+ * Saved games, newest first. All games, or only those of `game`. `onChange`
+ * runs after a delete, so the page can refresh parts that read the same
+ * records, such as the Continue card.
+ */
+export function HistoryList({ game, onChange }: { game?: string; onChange?: () => void }) {
   const { store } = useCore();
   const [, refresh] = useState(0);
-  const headingId = useId();
+  const titleId = useId();
   const items = historyItems(store, game);
 
   const remove = (item: HistoryItem) => {
     if (!window.confirm('Delete this game? This cannot be undone.')) return;
     store.remove(item.id);
     refresh((n) => n + 1);
+    onChange?.();
   };
 
+  if (items.length === 0) return <p class="muted">No games yet.</p>;
+
   return (
-    <section>
-      <h2 id={headingId}>Saved games</h2>
-      {items.length === 0 ? (
-        <p>No games yet.</p>
-      ) : (
-        <ul aria-labelledby={headingId}>
-          {items.map((item) => (
-            <li key={item.id}>
-              <Entry item={item} />
-              <button type="button" onClick={() => remove(item)}>
-                Delete
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
+    <Collapsible title="Saved games" count={items.length} titleId={titleId}>
+      <ul class={styles.list} aria-labelledby={titleId}>
+        {items.map((item) => (
+          <li
+            key={item.id}
+            class={styles.entry}
+            {...(item.kind === 'game' && themeProps(item.entry.id, item.entry.theme))}
+          >
+            <Entry item={item} />
+            <button type="button" class={`danger ${styles.delete}`} onClick={() => remove(item)}>
+              Delete
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Collapsible>
   );
 }
 
 function Entry({ item }: { item: HistoryItem }) {
-  const date = <time dateTime={item.updatedAt}>{formatDate(item.updatedAt)}</time>;
+  const date = (
+    <time class={styles.date} dateTime={item.updatedAt}>
+      {formatDate(item.updatedAt)}
+    </time>
+  );
   if (item.kind === 'unreadable') {
     return (
-      <div>
-        <p>
+      <div class={styles.body}>
+        <p class={styles.head}>
           <strong>{item.game || 'Unknown game'}</strong> · {date}
         </p>
-        {item.players.length > 0 && <p>{item.players.join(', ')}</p>}
-        <p>Cannot be opened. {unreadableMessage[item.reason]}</p>
+        {item.players.length > 0 && <p class="muted">{item.players.join(', ')}</p>}
+        <p class={styles.broken}>Cannot be opened. {unreadableMessage[item.reason]}</p>
       </div>
     );
   }
   return (
-    <div>
-      <a href={`/${item.entry.id}?id=${encodeURIComponent(item.id)}`}>
+    <div class={styles.body}>
+      <a class={styles.head} href={`/${item.entry.id}?id=${encodeURIComponent(item.id)}`}>
         <strong>{item.entry.name}</strong> · {date}
       </a>
-      <ul>
+      <ul class={styles.scores}>
         {item.players.map((name, index) => (
           <li key={index}>
-            {name} {formatScore(item.scores[index] ?? 0)}
+            <span>{name}</span> <strong>{formatScore(item.scores[index] ?? 0)}</strong>
           </li>
         ))}
       </ul>
-      <p>
-        {item.finished ? 'Finished' : 'In progress'}
+      <p class={styles.status}>
+        <span class={`${styles.pill} ${item.finished ? styles.finished : ''}`}>
+          {item.finished ? 'Finished' : 'In progress'}
+        </span>
         {item.winners.length > 0 && ` · ${winnersText(item.winners)}`}
       </p>
     </div>

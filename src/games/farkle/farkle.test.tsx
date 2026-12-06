@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, screen } from '@testing-library/preact';
+import { cleanup, fireEvent, screen, within } from '@testing-library/preact';
+import { contrastRatio, MIN_CONTRAST } from '../../ui/contrast';
 import { games } from '../registry';
 import { MemoryStorage } from '../../test/memoryStorage';
 import { renderApp } from '../../test/renderApp';
@@ -16,6 +17,29 @@ const typePoints = (value: string) =>
   fireEvent.input(screen.getByRole('textbox', { name: 'Points' }), { target: { value } });
 const tap = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 const turnText = () => screen.getByText(/'s turn$/).textContent;
+
+describe('Farkle theme (Felt theme)', () => {
+  it('has a felt green theme with readable text, and dice art', () => {
+    const theme = farkle.theme!;
+    expect(theme).toBeDefined();
+    expect(contrastRatio(theme.onSurface, theme.surface)).toBeGreaterThanOrEqual(MIN_CONTRAST);
+    expect(contrastRatio(theme.onAccent, theme.accent)).toBeGreaterThanOrEqual(MIN_CONTRAST);
+    expect(farkle.Art).toEqual(expect.any(Function));
+  });
+
+  it('themes the Farkle page in a dark scheme, whatever the device setting', () => {
+    const { container } = renderApp('/farkle', { games });
+    const page = container.querySelector('[data-game="farkle"]');
+    expect(page).toHaveAttribute('data-scheme', 'dark');
+    expect((page as HTMLElement).style.getPropertyValue('--surface')).toBe(farkle.theme!.surface);
+  });
+
+  it('shows the dice in the home tile, hidden from screen readers', () => {
+    renderApp('/', { games });
+    const tile = screen.getByRole('link', { name: 'Farkle' });
+    expect(within(tile).getByTestId('dice').closest('[aria-hidden="true"]')).not.toBeNull();
+  });
+});
 
 describe('Farkle module', () => {
   it('is registered and provides the contract (Module provides the contract)', () => {

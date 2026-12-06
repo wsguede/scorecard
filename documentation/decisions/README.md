@@ -46,22 +46,25 @@ What becomes easier, what becomes harder, and what we must now do.
 
 ## Index
 
-| No.                                                    | Decision                                               | Status   |
-| ------------------------------------------------------ | ------------------------------------------------------ | -------- |
-| [0001](0001-record-decisions-as-adrs.md)               | Record decisions as ADRs                               | Accepted |
-| [0002](0002-static-site-on-cloudflare-workers.md)      | Static site on Cloudflare Workers static assets        | Accepted |
-| [0003](0003-vite-preact-typescript-vitest.md)          | Vite, Preact, and TypeScript, tested with Vitest       | Accepted |
-| [0004](0004-game-modules-and-shared-core.md)           | Games are modules; a shared core does the rest         | Accepted |
-| [0005](0005-every-game-is-a-history-record.md)         | Every game is a history record, autosaved              | Accepted |
-| [0006](0006-localstorage-index-plus-record-keys.md)    | localStorage with an index key plus one key per record | Accepted |
-| [0007](0007-store-inputs-calculate-scores.md)          | Store inputs only; calculate scores                    | Accepted |
-| [0008](0008-versioned-records.md)                      | Versioned records; import migrates                     | Accepted |
-| [0009](0009-png-export-by-dom-snapshot.md)             | PNG export by DOM snapshot first                       | Accepted |
-| [0010](0010-undo-in-the-core.md)                       | Undo in the core, built on actions                     | Accepted |
-| [0011](0011-new-game-setup-in-the-core.md)             | New-game setup in the core                             | Accepted |
-| [0012](0012-qwixx-one-player-sheet.md)                 | Qwixx is a one-player sheet                            | Accepted |
-| [0013](0013-tests-first.md)                            | Write tests first                                      | Accepted |
-| [0014](0014-undo-history-in-memory-only.md)            | Undo history is kept in memory only                    | Accepted |
-| [0015](0015-game-result-derived-from-state.md)         | Game result is derived from state                      | Accepted |
-| [0016](0016-continuous-deploy-with-calver-releases.md) | Continuous deploy from main with CalVer releases       | Accepted |
-| [0017](0017-one-site-address.md)                       | One site address: scorecard.wsguede.com                | Accepted |
+| No.                                                    | Decision                                                         | Status   |
+| ------------------------------------------------------ | ---------------------------------------------------------------- | -------- |
+| [0001](0001-record-decisions-as-adrs.md)               | Record decisions as ADRs                                         | Accepted |
+| [0002](0002-static-site-on-cloudflare-workers.md)      | Static site on Cloudflare Workers static assets                  | Accepted |
+| [0003](0003-vite-preact-typescript-vitest.md)          | Vite, Preact, and TypeScript, tested with Vitest                 | Accepted |
+| [0004](0004-game-modules-and-shared-core.md)           | Games are modules; a shared core does the rest                   | Accepted |
+| [0005](0005-every-game-is-a-history-record.md)         | Every game is a history record, autosaved                        | Accepted |
+| [0006](0006-localstorage-index-plus-record-keys.md)    | localStorage with an index key plus one key per record           | Accepted |
+| [0007](0007-store-inputs-calculate-scores.md)          | Store inputs only; calculate scores                              | Accepted |
+| [0008](0008-versioned-records.md)                      | Versioned records; import migrates                               | Accepted |
+| [0009](0009-png-export-by-dom-snapshot.md)             | PNG export by DOM snapshot first                                 | Accepted |
+| [0010](0010-undo-in-the-core.md)                       | Undo in the core, built on actions                               | Accepted |
+| [0011](0011-new-game-setup-in-the-core.md)             | New-game setup in the core                                       | Accepted |
+| [0012](0012-qwixx-one-player-sheet.md)                 | Qwixx is a one-player sheet                                      | Accepted |
+| [0013](0013-tests-first.md)                            | Write tests first                                                | Accepted |
+| [0014](0014-undo-history-in-memory-only.md)            | Undo history is kept in memory only                              | Accepted |
+| [0015](0015-game-result-derived-from-state.md)         | Game result is derived from state                                | Accepted |
+| [0016](0016-continuous-deploy-with-calver-releases.md) | Continuous deploy from main with CalVer releases                 | Accepted |
+| [0017](0017-one-site-address.md)                       | One site address: scorecard.wsguede.com                          | Accepted |
+| [0018](0018-plain-css-and-game-themes-as-variables.md) | Plain CSS with custom properties; game themes as variables       | Accepted |
+| [0019](0019-agent-files-in-agents-folder.md)           | Agent personas and skills live in .agents/, linked from .claude/ | Accepted |
+| [0020](0020-agents-never-merge-or-deploy.md)           | Agents never merge to main or deploy                             | Accepted |

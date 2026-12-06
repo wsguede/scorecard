@@ -5,14 +5,20 @@ import type { GameEntry } from '../games/types';
 import { createRecordStore } from './records/store';
 import type { RecordStore } from './records/store';
 
-/** What core pages need: the record store and the registered games. Tests inject their own. */
+/** What core pages need: the record store, the registered games, and a clock. Tests inject their own. */
 export interface CoreServices {
   store: RecordStore;
   games: readonly GameEntry[];
+  /** The current time, for rules such as the Continue card's 72 hours. */
+  now: () => Date;
 }
 
 export function createDefaultServices(storage: Storage = window.localStorage): CoreServices {
-  return { store: createRecordStore({ storage, games: registeredGames }), games: registeredGames };
+  return {
+    store: createRecordStore({ storage, games: registeredGames }),
+    games: registeredGames,
+    now: () => new Date(),
+  };
 }
 
 export const CoreContext = createContext<CoreServices | null>(null);

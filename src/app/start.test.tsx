@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/preact';
+import { fireEvent, screen } from '@testing-library/preact';
 import { render } from 'preact';
 import { createRecordStore } from '../core/records/store';
 import { games } from '../games/registry';
@@ -26,6 +26,7 @@ describe('startApp', () => {
     storage.setItem('scorecard:index', '[]');
 
     startApp(root, storage);
+    fireEvent.click(screen.getByRole('button', { name: /^Saved games/ }));
 
     expect(screen.getByRole('link', { name: /Farkle ·/ })).toBeInTheDocument();
     expect(screen.queryByText('No games yet.')).not.toBeInTheDocument();
@@ -49,6 +50,7 @@ describe('startApp', () => {
     storage.removeItem('scorecard:index');
 
     startApp(root, storage);
+    fireEvent.click(screen.getByRole('button', { name: /^Saved games/ }));
 
     expect(screen.getByText(/cannot be opened/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /delete/i })).toBeInTheDocument();

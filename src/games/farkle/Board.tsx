@@ -2,6 +2,9 @@ import { useId, useState } from 'preact/hooks';
 import type { BoardProps } from '../types';
 import { currentPlayer, finalRoundStart, isValidPoints, result, score } from './rules';
 import type { FarkleAction, FarkleState } from './rules';
+import styles from './Board.module.css';
+import { Dice } from './Dice';
+import { ScoreSheet } from './ScoreSheet';
 
 const format = (points: number) => points.toLocaleString('en-US');
 
@@ -70,31 +73,38 @@ export function Board({ state, dispatch, players }: BoardProps<FarkleState, Fark
   };
 
   return (
-    <div>
-      <h2 id={`${fieldId}-scores`}>Scores</h2>
-      <ul aria-labelledby={`${fieldId}-scores`}>
-        {totals.map((total, player) => (
-          <li key={player} aria-current={!over && player === turn ? 'true' : undefined}>
-            <span>{name(players, player)}</span> <strong>{format(total)}</strong>
-          </li>
-        ))}
-      </ul>
+    <div class={styles.table}>
+      <ScoreSheet
+        state={state}
+        players={players}
+        totals={totals}
+        current={over ? null : turn}
+        top={<Dice />}
+      />
 
-      {inFinalRound && <p role="status">Final round: everyone else gets one more turn.</p>}
+      {inFinalRound && (
+        <p class={styles.banner} role="status">
+          Final round: everyone else gets one more turn.
+        </p>
+      )}
 
       {!over && (
         <form
+          class={styles.turn}
           onSubmit={(event) => {
             event.preventDefault();
             add();
           }}
           noValidate
         >
-          <p>{`${name(players, turn)}'s turn`}</p>
-          {state.current.length > 0 && <p>{partsText(state.current)}</p>}
-          <label for={fieldId}>Points</label>
+          <p class={styles.whose}>{`${name(players, turn)}'s turn`}</p>
+          {state.current.length > 0 && <p class={styles.buffer}>{partsText(state.current)}</p>}
+          <label class={styles.label} for={fieldId}>
+            Points
+          </label>
           <input
             id={fieldId}
+            class={styles.points}
             type="text"
             inputMode="numeric"
             pattern="[0-9]*"
@@ -107,44 +117,28 @@ export function Board({ state, dispatch, players }: BoardProps<FarkleState, Fark
             aria-invalid={invalid ? 'true' : undefined}
             aria-describedby={invalid ? `${fieldId}-error` : undefined}
           />
-          {invalid && <span id={`${fieldId}-error`}>Enter a multiple of 50, such as 350.</span>}
-          <div>
+          {invalid && (
+            <span class={styles.error} id={`${fieldId}-error`}>
+              Enter a multiple of 50, such as 350.
+            </span>
+          )}
+          <div class={styles.buttons}>
             <button type="submit" disabled={typed.trim() === ''}>
               Add
             </button>
             <button
               type="button"
+              class="primary"
               onClick={bank}
               disabled={typed.trim() === '' && state.current.length === 0}
             >
               Bank
             </button>
-            <button type="button" onClick={farkle}>
+            <button type="button" class="danger" onClick={farkle}>
               Farkle
             </button>
           </div>
         </form>
-      )}
-
-      <h2 id={`${fieldId}-turns`}>Turns</h2>
-      {state.turns.length === 0 ? (
-        <p>No turns yet.</p>
-      ) : (
-        <ol aria-labelledby={`${fieldId}-turns`} reversed>
-          {state.turns
-            .map((t, index) => ({ ...t, index }))
-            .reverse()
-            .map((t) => (
-              <li key={t.index}>
-                <span>{name(players, t.index % state.playerCount)}</span>{' '}
-                <span>
-                  {t.farkled
-                    ? `Farkle, lost ${format(t.parts.reduce((sum, part) => sum + part, 0))}`
-                    : partsText(t.parts)}
-                </span>
-              </li>
-            ))}
-        </ol>
       )}
     </div>
   );

@@ -21,6 +21,25 @@ export interface GameResult {
   winners: number[];
 }
 
+/**
+ * A game's colors (ADR 0018). On the game's page (setup and its saved games)
+ * and while one of its games is open, the core sets these on the whole page:
+ * top bar, core controls, and footer. On the home page it sets them on the
+ * game's tile, the Continue card, and the saved games entries. Each value is a
+ * `#rrggbb` string. Each text color must reach a 4.5 to 1 contrast ratio on
+ * its background; a registry test checks it.
+ */
+export interface GameTheme {
+  /** Page background. */
+  surface: string;
+  /** Text and icons on `surface`. */
+  onSurface: string;
+  /** Highlights: the current player, primary buttons. */
+  accent: string;
+  /** Text and icons on `accent`. */
+  onAccent: string;
+}
+
 /** Turns a state saved with one game version into the state of the next version. */
 export type Migration = (state: unknown) => unknown;
 
@@ -58,6 +77,19 @@ export interface GameModule<State, Action> {
    * `score`, or `Board`.
    */
   isState?(state: unknown, players: readonly string[]): state is State;
+  /**
+   * Optional. The game's colors, for its page, the open game, and its parts of
+   * the home page (see `GameTheme`). Without it, the game uses the neutral app
+   * look. Anything richer than flat colors (a texture, a gradient) the `Board`
+   * paints itself.
+   */
+  theme?: GameTheme;
+  /**
+   * Optional. A small decoration that shows what the game is, for example dice.
+   * The core shows it in the home tile and the setup header, hidden from screen
+   * readers. Keep it about 40 px tall.
+   */
+  Art?: ComponentType;
   Board: ComponentType<BoardProps<State, Action>>;
 }
 

@@ -1,0 +1,126 @@
+import { readFileSync } from 'node:fs';
+
+// Read from disk: Vitest's CSS handling would turn an import of the module into class names.
+const css = readFileSync(`${import.meta.dirname}/ScoreSheet.module.css`, 'utf8');
+const board = readFileSync(`${import.meta.dirname}/Board.module.css`, 'utf8');
+
+/** The declarations of one rule, `<selector> { ... }`, in a CSS file. */
+function rule(selector: string, source = css): string {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const match = new RegExp(`(?:^|\\n)${escaped} \\{([^}]*)\\}`).exec(source);
+  if (!match) throw new Error(`No ${selector} rule`);
+  return match[1]!;
+}
+
+describe('row window CSS', () => {
+  // jsdom does not scroll, so this checks the cause: a contained window stops
+  // the page from scrolling on once the window reaches its end.
+  it('lets a vertical scroll pass on to the page at the end of the window', () => {
+    const window = rule('.window');
+    expect(window).not.toMatch(/overscroll-behavior:\s*contain/);
+    expect(window).not.toMatch(/overscroll-behavior-y:\s*(contain|none)/);
+  });
+
+  it('shows 3 rows, or 10 once grown (Newest rounds in view, Scrolling up shows more rounds)', () => {
+    expect(rule('.window')).toMatch(/max-height:\s*calc\(3 \* var\(--row\)\)/);
+    expect(rule(".window[data-expanded='true']")).toMatch(
+      /max-height:\s*calc\(10 \* var\(--row\)\)/,
+    );
+  });
+
+  // The scroll to the newest round runs once the window is 3 rows tall. An
+  // animated shrink would leave it scrolled to a position inside the old height.
+  it('shrinks at once, with no animation', () => {
+    expect(rule('.window')).not.toMatch(/transition/);
+  });
+
+  // A scrollbar in the window but not in the strips makes the window's
+  // columns narrower than the names and totals above and below them.
+  it('gives the window and the strips the same scrollbar setup', () => {
+    for (const part of ['.window', '.strip']) {
+      expect(rule(part)).toMatch(/scrollbar-width:\s*none/);
+      expect(rule(part)).not.toMatch(/scrollbar-gutter/);
+      expect(css).toMatch(new RegExp(`\\${part}::-webkit-scrollbar \\{\\s*display: none;`));
+    }
+  });
+});
+
+describe('sticky board top CSS', () => {
+  // jsdom does not paint, so this checks the cause: a sticky element with
+  // rounded corners lets the scrolling sheet show through outside the corners.
+  it('sticks on a square backing in the page color', () => {
+    const wrap = rule('.topWrap');
+    expect(wrap).toMatch(/position:\s*sticky/);
+    expect(wrap).toMatch(/background:\s*var\(--surface\)/);
+    expect(wrap).not.toMatch(/border-radius/);
+    expect(rule('.top')).not.toMatch(/position:\s*sticky/);
+  });
+
+  it('sticks just below the top bar (Names stay in view)', () => {
+    expect(rule('.topWrap')).toMatch(/top:\s*var\(--top-bar-height\)/);
+  });
+
+  // The backing must reach exactly over the board's padding and side rail.
+  it('reaches over the board padding and rail with the values the board sets', () => {
+    expect(rule('.topWrap')).toMatch(
+      /margin:\s*0 calc\(-1 \* \(var\(--board-pad\) \+ var\(--rail-width\)\)\)/,
+    );
+    const table = rule('.table', board);
+    expect(table).toMatch(/--board-pad:/);
+    expect(table).toMatch(/--rail-width:/);
+    expect(table).toMatch(/padding:\s*0 var\(--board-pad\)/);
+    expect(table).toMatch(/border:\s*var\(--rail-width\) solid var\(--rail\)/);
+  });
+});
+
+describe('sheet colors', () => {
+  // Design rule: read colors from the theme tokens. White lines vanish on a light theme.
+  it('does not redefine core tokens or hard-code white', () => {
+    for (const source of [css, board]) {
+      expect(source).not.toMatch(/^\s*--line:/m);
+      expect(source).not.toMatch(/rgb\(255 255 255/);
+      expect(source).not.toMatch(/#fff\b/i);
+    }
+  });
+
+  it('draws the ▶ marker in the text color, not the accent (Current player stands out)', () => {
+    expect(rule('.marker')).not.toMatch(/var\(--accent\)/);
+  });
+
+  it('keeps crossed-out parts readable', () => {
+    const opacity = /opacity:\s*([\d.]+)/.exec(rule('.grid s'))?.[1];
+    expect(Number(opacity ?? 1)).toBeGreaterThanOrEqual(0.75);
+  });
+
+  it('lets hot dice parts wrap instead of cutting them off (Hot dice parts on the sheet)', () => {
+    const parts = rule('.parts');
+    expect(parts).not.toMatch(/text-overflow:\s*ellipsis/);
+    expect(parts).not.toMatch(/white-space:\s*nowrap/);
+  });
+
+  it('pins the round column when the sheet scrolls sideways (Sheet with many players)', () => {
+    const round = rule('.round');
+    expect(round).toMatch(/position:\s*sticky/);
+    expect(round).toMatch(/left:\s*0/);
+    expect(round).toMatch(/background:/);
+  });
+});
+
+describe('board CSS', () => {
+  // The sticky top's square backing is flat page color. An outer shadow around
+  // the board would darken the page beside it, and the backing would show as a
+  // lighter square at the corners.
+  it('casts no shadow on the page around the board', () => {
+    const shadow = /box-shadow:([^;]*);/.exec(rule('.table', board))?.[1] ?? '';
+    for (const part of shadow.split(/,(?![^(]*\))/)) {
+      if (part.trim()) expect(part).toMatch(/inset/);
+    }
+  });
+
+  it('paints its own felt from the theme surface (Felt theme)', () => {
+    const table = rule('.table', board);
+    expect(table).toMatch(/--felt:[^;]*var\(--surface\)/);
+    expect(table).toMatch(/background:[^;]*var\(--felt\)/);
+    expect(rule('.top')).toMatch(/background:\s*var\(--felt\)/);
+  });
+});

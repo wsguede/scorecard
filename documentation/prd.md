@@ -3,7 +3,7 @@
 |              |                                                 |
 | ------------ | ----------------------------------------------- |
 | Status       | Draft                                           |
-| Last updated | 2026-12-05                                      |
+| Last updated | 2026-12-06                                      |
 | Decisions    | [documentation/decisions/](decisions/README.md) |
 
 This document describes the whole product: what it does, for whom, and why. It does not list every rule. The detailed, testable rules live in OpenSpec specs (`openspec/specs/`). When this document and a spec disagree, the spec wins, and this document is updated in the same change.
@@ -65,7 +65,7 @@ More games can be added later. Each game is a separate module (see section 8).
 
 ### 6.2 New-game setup
 
-- The user picks a game, then enters player names.
+- The user picks a game, then enters player names. The setup starts with a header in the game's look that says how many players the game allows. Each player is one row: the name field and a remove button. The fields have no visible titles or numbers, because each placeholder already says which player it is. Start stays at the bottom of the screen while the player list is in view. Each field shows a default name, "Player 1", "Player 2", and so on. A field left empty uses its default, so a game can start without typing any name. Two players cannot have the same name.
 - Each game states how many players it allows. For example, Qwixx allows exactly 1 and Farkle allows 2 or more.
 - Setup is the same screen for every game. Game-specific options, if any, belong to that game's module.
 
@@ -81,9 +81,11 @@ Every game ever started is part of the history. There is no separate "save to hi
 
 - **Home page:** all games of all types, newest first.
 - **Game page:** only the games of that type, newest first.
+- The list sits in a "Saved games" section that starts collapsed each time the page opens and shows how many games it holds. Tapping its title opens and closes it. With no games, the page says there are no games yet.
+- **Continue card:** the home page shows one card, above the games, for the newest game that can be opened, is not finished, and was updated in the last 72 hours. It shows the game and each player's score, and opens that game. With no such game, there is no card.
 - Each entry shows the game, the date, and a short summary: the scores and, for whole-table games, the winner. A Qwixx entry shows only that player's score, because a Qwixx sheet holds one player.
 - Clicking an entry opens that game with its board and state. The user can keep playing it.
-- The user can delete an entry. Delete asks for confirmation first.
+- The user can delete an entry. Delete asks for confirmation first. On an open game, Delete is in the top bar menu, away from the controls used during play.
 - The user can mark a game as finished. Unfinished games are shown as "in progress". A game whose module detects the end (for example, a Farkle win) is finished automatically.
 
 ### 6.5 Undo
@@ -106,6 +108,16 @@ An import that is not a valid scorecard file, or is for a game the app does not 
 
 - After the first visit, the app works with no network connection.
 - The app asks the browser to keep its stored data (persistent storage). Browsers can still delete data, for example in private mode. JSON export is the backup.
+
+### 6.8 Look and navigation
+
+- **Top bar:** every page has a top bar that stays visible while the page scrolls. The home page shows the app name. Other pages show their title and a back control that goes up one level: from an open game to that game's page, and from a game's page or the not-found page to the home page. Back works the same when the page was opened from a bookmark.
+- **Mobile first:** pages are designed for a phone about 360 px wide and work at 320 px with no sideways scroll. Every control is at least 44 by 44 px. Content stays clear of the notch, rounded corners, and home bar.
+- **Color scheme:** home, game pages, and not found follow the phone's light or dark setting. Dark is used when the phone states no preference.
+- **Game themes:** a game module may give four colors: a surface, text on it, an accent, and text on the accent. On the game's page (setup and its saved games) and while one of its games is open, the theme covers the whole page, including the top bar and Undo, and looks the same in light and dark. On the home page, the parts that belong to one game use its theme: its tile, the Continue card for one of its games, and its saved games entries. A module may also give small art, such as Farkle's dice, for its tile and setup header. Each text color must reach a 4.5 to 1 contrast ratio on its background. Farkle looks like a dice table: green felt, decorative dice, and a gold accent with a visible marker on the current player.
+- **Farkle score sheet:** Farkle scores look like the paper sheet the game replaces: one column per player, one row per round filled from the top down, and totals at the bottom. The sheet starts with 3 rows and adds one when a new round starts. The rows sit in a window 3 rows tall that shows the newest rounds; scrolling up inside it grows it to 10 rows. The board's top (rail edge, dice, and names) stays below the top bar while the page scrolls, until the totals reach it. Each player's earlier turns are crossed out. A farkle shows "Farkle" and the points lost. With many players, the sheet scrolls sideways inside its own area and keeps the current player in view.
+
+How it is styled is in [ADR 0018](decisions/0018-plain-css-and-game-themes-as-variables.md).
 
 ## 7. Data
 

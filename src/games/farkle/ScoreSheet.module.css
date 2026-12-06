@@ -1,0 +1,251 @@
+/*
+ * The paper-style score sheet on the felt (design Decision 16). Three parts
+ * share column widths and scroll sideways together: the sticky top, the row
+ * window, and the totals strip.
+ *
+ * Reads --rail, --rail-light, --felt, --board-pad, and --rail-width from the
+ * board's root (.table in Board.module.css).
+ */
+
+.sheet {
+  --round: 2.25rem;
+  --col: 5.5rem;
+  --row: 3rem;
+  /* Lines in the text color, so they show on a dark or a light felt. */
+  --sheet-line: color-mix(in srgb, var(--on-surface) 14%, transparent);
+  --sheet-strong-line: color-mix(in srgb, var(--on-surface) 30%, transparent);
+  /* Shading on the felt, the same for the names strip, the rows, and the totals. */
+  --sheet-tint: rgb(0 0 0 / 24%);
+  /* The tinted felt as one solid color, behind the pinned round column. */
+  --sheet-solid: color-mix(in srgb, var(--surface), black 30%);
+
+  display: flex;
+  flex-direction: column;
+}
+
+/*
+ * The board top: rail edge, dice, and names. It sticks below the top bar until
+ * the totals strip (the end of .sheet) reaches it. The square backing in the
+ * page color hides what scrolls behind the rounded corners and the board's
+ * side rails. It reaches over the board's padding and side rails, so the
+ * rounded top inside it carries the rail's top edge.
+ */
+.topWrap {
+  position: sticky;
+  top: var(--top-bar-height);
+  z-index: 3;
+  margin: 0 calc(-1 * (var(--board-pad) + var(--rail-width)));
+  background: var(--surface);
+}
+
+.top {
+  padding: var(--board-pad) var(--board-pad) 0;
+  border: var(--rail-width) solid var(--rail);
+  border-bottom: 0;
+  border-radius: 22px 22px 0 0;
+  /* The same inner rail line and felt as the board (Board.module.css), so they meet without a seam. */
+  box-shadow:
+    inset 0 2px 0 var(--rail-light),
+    inset 2px 0 0 var(--rail-light),
+    inset -2px 0 0 var(--rail-light);
+  background: var(--felt);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.strip {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.strip::-webkit-scrollbar {
+  display: none;
+}
+
+.top .strip {
+  border-radius: 12px 12px 0 0;
+  background: var(--sheet-tint);
+  border: 1px solid var(--sheet-line);
+  border-bottom: 2px solid var(--sheet-strong-line);
+}
+
+/* The row window: 3 rows, or up to 10 after the user scrolls up inside it. */
+.window {
+  max-height: calc(3 * var(--row));
+  overflow: auto;
+  /* Sideways only: at the top or bottom of the window, a vertical scroll moves on to the page. */
+  overscroll-behavior-x: contain;
+  /* No scrollbar, like the strips, so all three parts have the same column widths. */
+  scrollbar-width: none;
+  background: var(--sheet-tint);
+  border-left: 1px solid var(--sheet-line);
+  border-right: 1px solid var(--sheet-line);
+}
+
+.window::-webkit-scrollbar {
+  display: none;
+}
+
+/* Grows smoothly. It shrinks at once, so the scroll to the newest round lands at the bottom. */
+.window[data-expanded='true'] {
+  max-height: calc(10 * var(--row));
+  transition: max-height 200ms ease;
+}
+
+.window:focus-visible {
+  outline-offset: -3px;
+}
+
+.sheet > .strip:last-child {
+  border-radius: 0 0 12px 12px;
+  background: var(--sheet-tint);
+  border: 1px solid var(--sheet-line);
+  border-top: 2px solid var(--sheet-strong-line);
+}
+
+.grid {
+  table-layout: fixed;
+  width: max(100%, calc(var(--round) + var(--cols) * var(--col)));
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.roundCol {
+  width: var(--round);
+}
+
+.grid th,
+.grid td {
+  padding: 6px 10px;
+  text-align: right;
+  vertical-align: top;
+  overflow: hidden;
+}
+
+.grid td + td,
+.grid th + td,
+.grid th + th {
+  border-left: 1px solid var(--sheet-line);
+}
+
+.grid thead th {
+  padding-top: 10px;
+  padding-bottom: 10px;
+  white-space: nowrap;
+}
+
+.grid tbody td,
+.grid tbody th {
+  height: var(--row);
+  border-bottom: 1px solid var(--sheet-line);
+}
+
+/* The semantic header and totals rows in the window: read, not seen. */
+.hiddenRow th,
+.hiddenRow td {
+  height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+
+.round {
+  /* Pinned, so the round numbers stay in view when the sheet scrolls sideways. */
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--sheet-solid);
+  padding-left: 4px !important;
+  padding-right: 4px !important;
+  text-align: center !important;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+/* A name cell: the ▶ marker and the name, which ends in an ellipsis when it is too long. */
+.head {
+  display: flex;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The text color: the accent outline already marks the column (design rule: no accent text). */
+.marker {
+  flex: none;
+  font-size: 0.8rem;
+}
+
+.current {
+  box-shadow:
+    inset 2px 0 0 var(--accent),
+    inset -2px 0 0 var(--accent);
+}
+
+.top .current {
+  box-shadow:
+    inset 0 2px 0 var(--accent),
+    inset 2px 0 0 var(--accent),
+    inset -2px 0 0 var(--accent);
+}
+
+.totals .current {
+  box-shadow:
+    inset 0 -2px 0 var(--accent),
+    inset 2px 0 0 var(--accent),
+    inset -2px 0 0 var(--accent);
+}
+
+.next {
+  box-shadow: inset 0 0 0 2px var(--accent);
+  background: rgb(0 0 0 / 18%);
+}
+
+.points {
+  display: block;
+  font-weight: 600;
+}
+
+.parts {
+  display: block;
+  font-size: 0.75rem;
+  line-height: 1.25;
+  color: var(--muted);
+  /* Wraps at the + signs: a row grows rather than cut off a part. */
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.grid s {
+  text-decoration-thickness: 2px;
+  opacity: 0.8;
+}
+
+.grid s .parts {
+  text-decoration: line-through;
+}
+
+.totals th,
+.totals td {
+  padding-top: 10px;
+  padding-bottom: 10px;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.totals .round {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}

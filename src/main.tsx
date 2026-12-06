@@ -1,3 +1,4 @@
+import './ui/global.css';
 import { startApp } from './app/start';
 
 const root = document.getElementById('app');
