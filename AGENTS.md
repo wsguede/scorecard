@@ -24,6 +24,10 @@ Paths marked _planned_ do not exist yet. They are added by the change named next
 ```
 .
 +-- AGENTS.md, README.md
++-- .agents/
+|   +-- agents/                     reviewer personas: engineer, architect, uat, designer
+|   +-- skills/                     create-pr, review-pr, whats-next, write-adr
++-- .claude/                        agents and skills link to .agents/; settings.json
 +-- documentation/
 |   +-- prd.md                      product requirements
 |   +-- decisions/                  ADRs (README.md has the index and template)
@@ -66,6 +70,8 @@ Paths marked _planned_ do not exist yet. They are added by the change named next
 +-- vite.config.ts                  Vite and Vitest config
 +-- wrangler.jsonc                  Cloudflare deploy config
 +-- scripts/                        Node scripts for tooling, with tests (next-version.ts: next CalVer tag)
++-- .github/ISSUE_TEMPLATE/        bug report and feature request
++-- .github/PULL_REQUEST_TEMPLATE.md  PR body sections (the create-pr skill fills them)
 +-- .github/workflows/ci.yml        CI on pull requests and non-main pushes: npm ci, npm run check
 +-- .github/workflows/release.yml   on push to main: check, deploy to Cloudflare, create a CalVer release
 ```
@@ -172,6 +178,21 @@ The core then shows the game in its theme everywhere the game appears: its home 
 - When implementing, tick each task in `tasks.md` only when its stated check passes.
 - Run `openspec validate <change>` before finishing a change.
 - A change that makes a lasting decision also adds an ADR and updates the ADR index.
+
+## Agent personas and skills
+
+Project personas and skills live in `.agents/` and are linked from `.claude/` ([ADR 0019](documentation/decisions/0019-agent-files-in-agents-folder.md)). Agents never merge to `main` or deploy. A person does those steps ([ADR 0020](documentation/decisions/0020-agents-never-merge-or-deploy.md)).
+
+| Skill        | Use it when                                                                                               |
+| ------------ | --------------------------------------------------------------------------------------------------------- |
+| `whats-next` | You want to know what to work on next.                                                                    |
+| `write-adr`  | A change makes a lasting decision: a library, a data format, or a choice that affects more than one game. |
+| `review-pr`  | Before you open a PR, and before a PR is merged. It runs the four reviewer personas in parallel.          |
+| `create-pr`  | The work is committed and `npm run check` passes.                                                         |
+
+The reviewer personas are `engineer` (code), `architect` (structure, stored data, ADRs), `uat` (tests and spec scenarios), and `designer` (the design rules above).
+
+The OpenSpec skills (`openspec-propose`, `openspec-apply-change`, and others) are installed on each machine with `openspec init --tools claude`. They are not in the repository.
 
 ## Conventions
 
