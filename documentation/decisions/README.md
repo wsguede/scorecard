@@ -66,5 +66,5 @@ What becomes easier, what becomes harder, and what we must now do.
 | [0016](0016-continuous-deploy-with-calver-releases.md) | Continuous deploy from main with CalVer releases                 | Accepted |
 | [0017](0017-one-site-address.md)                       | One site address: scorecard.wsguede.com                          | Accepted |
 | [0018](0018-plain-css-and-game-themes-as-variables.md) | Plain CSS with custom properties; game themes as variables       | Accepted |
-| [0019](0019-agent-files-in-agents-folder.md)           | Agent personas and skills live in .agents/, linked from .claude/ | Proposed |
-| [0020](0020-agents-never-merge-or-deploy.md)           | Agents never merge to main or deploy                             | Proposed |
+| [0019](0019-agent-files-in-agents-folder.md)           | Agent personas and skills live in .agents/, linked from .claude/ | Accepted |
+| [0020](0020-agents-never-merge-or-deploy.md)           | Agents never merge to main or deploy                             | Accepted |

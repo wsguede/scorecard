@@ -1,6 +1,6 @@
 # 0020. Agents never merge to main or deploy
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-06
 
 ## Context

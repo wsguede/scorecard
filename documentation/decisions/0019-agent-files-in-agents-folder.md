@@ -1,6 +1,6 @@
 # 0019. Agent personas and skills live in .agents/, linked from .claude/
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-06
 
 ## Context
