@@ -1,0 +1,128 @@
+# Design
+
+## Context
+
+The app has no CSS. The only style is an inline `plainFieldset` object in `src/core/session/GameView.tsx`, whose comment points to a future `src/ui/`. Pages render plain HTML: `Home.tsx` lists game links and `HistoryList`, `GamePage.tsx` has a `<nav>` with text links, and `GameView.tsx` puts Undo, the finished mark, and Delete under the board. The app is Preact on Vite ([ADR 0003](../../../documentation/decisions/0003-vite-preact-typescript-vitest.md)). Core code never imports a specific game ([ADR 0004](../../../documentation/decisions/0004-game-modules-and-shared-core.md)). The planned PNG export snapshots the board's DOM ([ADR 0009](../../../documentation/decisions/0009-png-export-by-dom-snapshot.md)), so web fonts and some CSS effects may not show in the picture.
+
+The visual direction was agreed from mockups during discovery: Option 2 (the theme covers the whole open-game page), a collapsed saved games section, and a Continue card.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- One styling approach that every later game follows, with no new dependency.
+- Core parts that read their colors only from variables, so they fit any game theme without changes.
+- Behavior that tests can check (navigation, collapse, Continue rule, theme applied, theme contrast), apart from the look itself.
+
+**Non-Goals:**
+
+- A component library or design system beyond what these pages need.
+- Animations beyond the toggle's arrow turning.
+- Changing the status bar color (`theme-color`) to match a game while it is open.
+
+## Decisions
+
+### 1. Plain CSS with custom properties and CSS Modules
+
+Global CSS (`src/ui/global.css`, imported once in `src/main.tsx`) holds a small reset, the system font stack, the color tokens, and base element styles (buttons, fields, links). Each component that needs more has a `*.module.css` file next to it. Vite supports CSS Modules with no setup.
+
+- Alternative: Tailwind. A new build dependency and a second styling language in every component. Long class lists make game boards harder to read. Not worth it for a handful of pages.
+- Alternative: CSS-in-JS (for example styled-components or vanilla-extract). Adds runtime or build cost and a dependency. Custom properties already give runtime theming.
+- Alternative: one global stylesheet only. Class names from different games and core parts would clash as games are added.
+
+This is recorded in ADR 0018.
+
+### 2. Color tokens: four theme roles plus derived shades
+
+Every core part uses four roles: `--surface`, `--on-surface`, `--accent`, and `--on-accent`. Lines, muted text, and raised cards are derived with `color-mix()` (for example `color-mix(in srgb, var(--on-surface) 60%, var(--surface))`). A game theme then sets only four values, and the core still has the shades it needs. A `--danger` token for Delete and Farkle's farkle button stays in the core and is the same in every theme.
+
+`:root` holds the dark neutral values. `@media (prefers-color-scheme: light)` overrides them with light values. Dark is the base, so an old browser or an unusual setup gets dark (`app-shell` spec). `index.html` gets `<meta name="color-scheme" content="dark light">` and two `theme-color` tags, one for each scheme.
+
+- Alternative: a token per component (button background, bar background, and so on). More flexible, but each game would have to set dozens of values.
+
+### 3. Game theme in the module contract
+
+`GameModule` gets an optional `theme?: GameTheme`, where `GameTheme` is `{ surface, onSurface, accent, onAccent }`, each a `#rrggbb` string. Hex only keeps the contrast check a small pure function.
+
+`GameView` wraps the open game, including the top bar, in an element with `data-game={entry.id}` and the four values set as inline custom properties. That element sets `color-scheme: only light` or `only dark` from the surface brightness, so form controls match. Setup and history pages do not get the wrapper. The core reads the theme from the registry entry. It never imports game CSS (ADR 0004).
+
+The board paints anything richer than flat colors itself, in its own CSS Module. For Farkle that is the felt gradient and the wood rail. The board also sets its own background, so the PNG snapshot of the board shows the table (`farkle` spec).
+
+- Alternative: the module gives a CSS class or stylesheet that the core loads. Then the core cannot check contrast, and a game could restyle core parts by accident.
+
+### 4. Theme contrast check
+
+`src/ui/contrast.ts` exports `contrastRatio(a, b)` using the WCAG 2 relative luminance formula. A test in `src/games/registry.test.ts` checks every registered theme's two pairs against 4.5 to 1 (`game-modules` spec). A low-contrast test theme proves the check fails.
+
+### 5. Top bar: one component, a link for back
+
+`src/ui/TopBar.tsx` takes `title`, an optional `back` (`{ href, label }`), and optional menu items. Back is an `<a href>` that preact-iso routes, not `history.back()`. A user who opened a bookmark has no history entry to go back to, so "up one level" is the only predictable target (`app-shell` spec). The label names the target, for example "Back to Farkle" or "Back to home".
+
+The bar is `position: sticky` with `padding-top: env(safe-area-inset-top)`. `index.html` adds `viewport-fit=cover`, so the safe-area insets are set. The page body uses left and right safe-area insets too.
+
+Each page renders its own `TopBar`. `App.tsx` does not hold it, because the open game's bar must sit inside the theme wrapper.
+
+- Alternative: a breadcrumb ("Home / Farkle / Game"). Too wide for a 320 px bar with a long game name.
+
+### 6. The `···` menu as `<details>`
+
+The open game's menu is a `<details>` element with a `<summary>` button ("Game menu") and a list of actions. It holds Delete for now. Escape and a tap outside close it, with one small effect.
+
+- Alternative: the Popover API. Fine in current browsers, but jsdom does not implement it, so tests could not open the menu.
+- Alternative: a hand-made menu with ARIA roles. More code and more ways to get keyboard handling wrong.
+
+### 7. Collapsible saved games as `<details>`
+
+`src/ui/Collapsible.tsx` renders `<details>` with a `<summary>` that holds the title and a count. It never sets `open` from props, so each page load starts collapsed (`game-history` spec). Leaving and returning to a page remounts it, so it starts collapsed again. With zero items, `HistoryList` renders "No games yet." with no section.
+
+- Alternative: a button with `aria-expanded` and state. Native `<details>` gives the same accessibility with no state, and works before JavaScript loads.
+
+### 8. Continue card: a pure selector with an injected clock
+
+`history.ts` adds `continueItem(items, now)`. It takes the result of `historyItems` and returns the first item that has `kind: 'game'`, is not finished, and has `now - updatedAt <= 72 hours`. Items are already newest first, so the first match is the newest. An `updatedAt` in the future (a changed device clock) counts as recent. An `updatedAt` that is not a valid date is skipped.
+
+`CoreServices` gets `now: () => Date`, which defaults to `() => new Date()`. Tests pass a fixed clock, so the 72-hour edge can be checked exactly. `Home` renders `ContinueCard` above the game tiles only when `continueItem` returns an item.
+
+### 9. Mobile first
+
+Base styles target a 360 px screen. `min-width` media queries widen the content for larger screens, which is capped at about 40rem and centered. Controls have `min-height: 44px` and `min-width: 44px`. Scores use `font-variant-numeric: tabular-nums`, so digits line up.
+
+The Farkle points form stays in the page flow, not stuck to the bottom. A bottom-stuck bar jumps around when the phone keyboard opens, and the field keeps focus after Add (`farkle` spec), so the keyboard is open most of a turn.
+
+### 10. Fonts
+
+System font stack only. No web fonts: they cost a download, may be unavailable offline, and may not appear in the PNG snapshot (ADR 0009).
+
+### 11. File layout
+
+```
+src/ui/
+  global.css            reset, tokens, light override, base elements
+  contrast.ts(+test)    WCAG contrast ratio
+  TopBar.tsx + .module.css (+test)
+  Menu.tsx + .module.css (+test)        the top bar's details menu
+  Collapsible.tsx + .module.css (+test)
+src/core/history/ContinueCard.tsx + .module.css (+test)
+src/app/pages/*.module.css               page layouts and home tiles
+src/games/farkle/Board.module.css        felt, rail, dice, score rows
+src/games/farkle/index.ts                adds `theme`
+```
+
+`AGENTS.md` drops "planned" from `src/ui/`.
+
+## Risks / Trade-offs
+
+- [jsdom does not lay out or paint, so tests cannot see colors, sizes, or the notch] → The specs' look scenarios are checked by hand. `tasks.md` has a manual check on a real phone at 320 px and 375 px, in light and dark, portrait and landscape.
+- [Vitest does not process CSS Modules by default, so class names may be empty in tests] → Tests query by role and visible text (AGENTS.md), never by class. Set `test.css.modules.classNameStrategy` only if a test needs a class.
+- [jsdom's support for opening `<details>` by clicking `<summary>` may differ from browsers] → Tests check the `open` state after a click. If jsdom does not toggle it, test through the element's `open` property and keep one manual check.
+- [`color-mix()` needs a 2023 or later browser] → All target phone browsers support it. An older browser falls back to the base color with no derived shade, which is still readable.
+- [A theme's four colors pass contrast, but derived shades may not] → Derived shades are used only for lines and secondary text. The manual check covers them for each theme.
+- [The theme wrapper sets colors inline, so a board can override core colors only through the same four variables] → This is intended. It keeps core parts readable on every theme.
+
+## Migration Plan
+
+No data changes. Records, routes, and the module contract stay compatible: `theme` is optional. Deploy is the normal merge to `main`. Rollback is a revert.
+
+## Open Questions
+
+- Should the phone's status bar take the game's surface color while a game is open? It needs a small effect that changes `theme-color`. It can be added later without changing the specs.
