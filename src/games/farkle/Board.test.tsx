@@ -6,37 +6,51 @@ import type { FarkleAction, FarkleState } from './rules';
 
 const PLAYERS = ['Ann', 'Bob', 'Cy'];
 
-function Harness({ start }: { start: FarkleState }) {
+function Harness({ start, players }: { start: FarkleState; players: string[] }) {
   const [state, setState] = useState(start);
   return (
     <Board
       state={state}
-      players={PLAYERS}
+      players={players}
       dispatch={(action: FarkleAction) => setState((s) => reduce(s, action))}
     />
   );
 }
 
-function renderBoard(actions: FarkleAction[] = []) {
-  const start = actions.reduce(reduce, initialState(PLAYERS));
-  return render(<Harness start={start} />);
+function renderBoard(actions: FarkleAction[] = [], players = PLAYERS) {
+  const start = actions.reduce(reduce, initialState(players));
+  return render(<Harness start={start} players={players} />);
 }
+
+const bank = (points: number): FarkleAction => ({ type: 'bank', points });
+const FARKLE: FarkleAction = { type: 'farkle' };
 
 const field = () => screen.getByRole('textbox', { name: 'Points' });
 const typePoints = (value: string) => fireEvent.input(field(), { target: { value } });
 const tap = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 const turnText = () => screen.getByText(/'s turn$/).textContent;
-const totalOf = (name: string) =>
-  within(screen.getByRole('list', { name: 'Scores' }))
-    .getByText(name)
-    .closest('li')!;
+const sheet = () => screen.getByRole('table', { name: 'Score sheet' });
+const rows = () => within(sheet()).getAllByRole('row');
+/** Round rows only: no header row and no total row. */
+const roundRows = () => rows().slice(1, -1);
+const playerIndex = (name: string) =>
+  within(sheet())
+    .getAllByRole('columnheader')
+    .findIndex((th) => th.textContent?.includes(name)) - 1;
+const header = (name: string) =>
+  within(sheet()).getAllByRole('columnheader')[playerIndex(name) + 1]!;
+/** The cell of player `name` in round `round` (1-based). */
+const cell = (round: number, name: string) =>
+  within(roundRows()[round - 1]!).getAllByRole('cell')[playerIndex(name)]!;
+const totalOf = (name: string) => within(rows().at(-1)!).getAllByRole('cell')[playerIndex(name)]!;
+const isCrossedOut = (element: HTMLElement) => element.querySelector('s') !== null;
 
 describe('Farkle board', () => {
   it("shows each player's total and whose turn it is", () => {
     renderBoard([{ type: 'bank', points: 300 }]);
     expect(totalOf('Ann')).toHaveTextContent('300');
     expect(totalOf('Bob')).toHaveTextContent('0');
-    expect(totalOf('Bob')).toHaveAttribute('aria-current', 'true');
+    expect(header('Bob')).toHaveAttribute('aria-current', 'true');
     expect(turnText()).toBe("Bob's turn");
   });
 
@@ -86,8 +100,8 @@ describe('Farkle board', () => {
     tap('Bank');
     expect(totalOf('Ann')).toHaveTextContent('1,050');
     expect(turnText()).toBe("Bob's turn");
-    const turns = screen.getByRole('list', { name: 'Turns' });
-    expect(within(turns).getByText('500 + 350 + 200 = 1,050')).toBeInTheDocument();
+    expect(cell(1, 'Ann')).toHaveTextContent('1,050');
+    expect(cell(1, 'Ann')).toHaveTextContent('500 + 350 + 200');
     expect(field()).toHaveValue('');
   });
 
@@ -123,9 +137,8 @@ describe('Farkle board', () => {
     tap('Farkle');
     expect(totalOf('Ann')).toHaveTextContent('0');
     expect(turnText()).toBe("Bob's turn");
-    expect(
-      within(screen.getByRole('list', { name: 'Turns' })).getByText('Farkle, lost 850'),
-    ).toBeInTheDocument();
+    expect(cell(1, 'Ann')).toHaveTextContent('Farkle');
+    expect(cell(1, 'Ann')).toHaveTextContent('lost 850');
     expect(field()).toHaveValue('');
   });
 
@@ -153,5 +166,177 @@ describe('Farkle board', () => {
       expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
     }
     expect(screen.queryByText(/'s turn$/)).not.toBeInTheDocument();
+  });
+
+  it('shows dice as decoration only (Dice are decoration only)', () => {
+    renderBoard();
+    const dice = screen.getByTestId('dice');
+    expect(dice).toHaveAttribute('aria-hidden', 'true');
+    expect(dice.children.length).toBeGreaterThan(0);
+  });
+
+  it('marks the current column with a visible marker and as the current item (Current player marked)', () => {
+    renderBoard([bank(300)]);
+    expect(header('Bob')).toHaveAttribute('aria-current', 'true');
+    expect(within(header('Bob')).getByText('▶')).toBeInTheDocument();
+    expect(header('Ann')).not.toHaveAttribute('aria-current');
+    expect(within(header('Ann')).queryByText('▶')).not.toBeInTheDocument();
+  });
+
+  it('marks no column after the result (No mark after the game ends)', () => {
+    renderBoard([bank(10_000), bank(50), bank(50)]);
+    for (const name of PLAYERS) {
+      expect(header(name)).not.toHaveAttribute('aria-current');
+      expect(within(header(name)).queryByText('▶')).not.toBeInTheDocument();
+    }
+  });
+});
+
+describe('Farkle score sheet', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('fills turns from the top, one row per round (Turns fill the sheet from the top)', () => {
+    renderBoard([bank(500), FARKLE, bank(100), bank(750)], ['Ann', 'Bob']);
+    expect(cell(1, 'Ann')).toHaveTextContent('500');
+    expect(cell(1, 'Bob')).toHaveTextContent('Farkle');
+    expect(cell(2, 'Ann')).toHaveTextContent('100');
+    expect(cell(2, 'Bob')).toHaveTextContent('750');
+    expect(totalOf('Ann')).toHaveTextContent('600');
+    expect(totalOf('Bob')).toHaveTextContent('750');
+  });
+
+  it('replaces the separate score list and turn log', () => {
+    renderBoard([bank(500)]);
+    expect(screen.queryByRole('list', { name: 'Scores' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Turns' })).not.toBeInTheDocument();
+  });
+
+  it("crosses out a player's earlier turns only (Earlier turns are crossed out)", () => {
+    renderBoard([bank(500), FARKLE, bank(100)], ['Ann', 'Bob']);
+    expect(isCrossedOut(cell(1, 'Ann'))).toBe(true);
+    expect(isCrossedOut(cell(2, 'Ann'))).toBe(false);
+    // Bob's only turn is his latest.
+    expect(isCrossedOut(cell(1, 'Bob'))).toBe(false);
+  });
+
+  it('shows the parts of a hot-dice turn (Hot dice parts on the sheet)', () => {
+    renderBoard([{ type: 'add', points: 500 }, { type: 'add', points: 350 }, bank(200)]);
+    expect(cell(1, 'Ann')).toHaveTextContent('1,050');
+    expect(cell(1, 'Ann')).toHaveTextContent('500 + 350 + 200');
+  });
+
+  it('shows a single-part turn without parts', () => {
+    renderBoard([bank(300)]);
+    expect(cell(1, 'Ann').textContent).toBe('300');
+  });
+
+  it('shows a farkle and the points lost (Farkle cell)', () => {
+    renderBoard([{ type: 'add', points: 500 }, { type: 'add', points: 350 }, FARKLE]);
+    expect(cell(1, 'Ann')).toHaveTextContent('Farkle');
+    expect(cell(1, 'Ann')).toHaveTextContent('lost 850');
+  });
+
+  it('shows no lost points for a farkle with an empty buffer', () => {
+    renderBoard([FARKLE]);
+    expect(cell(1, 'Ann').textContent).toBe('Farkle');
+  });
+
+  it('starts with 3 empty rows and zero totals (Three rows at the start)', () => {
+    renderBoard();
+    expect(roundRows()).toHaveLength(3);
+    for (const row of roundRows()) {
+      for (const td of within(row).getAllByRole('cell')) expect(td).toHaveTextContent('');
+    }
+    for (const name of PLAYERS) expect(totalOf(name)).toHaveTextContent('0');
+  });
+
+  it('adds a row when a new round starts (Row added for a new round)', () => {
+    renderBoard(
+      Array.from({ length: 5 }, () => bank(50)),
+      ['Ann', 'Bob'],
+    );
+    expect(roundRows()).toHaveLength(3);
+    typePoints('50');
+    tap('Bank');
+    expect(roundRows()).toHaveLength(4);
+    expect(cell(4, 'Ann')).toHaveTextContent('');
+    expect(cell(4, 'Bob')).toHaveTextContent('');
+  });
+
+  it('adds no row after the result (No new row after the result)', () => {
+    renderBoard([bank(50), bank(50), bank(50), bank(50), bank(10_000), bank(50)], ['Ann', 'Bob']);
+    expect(screen.queryByRole('textbox', { name: 'Points' })).not.toBeInTheDocument();
+    expect(roundRows()).toHaveLength(3);
+  });
+
+  it('scrolls inside its own focusable area and brings the current column into view (Many players)', () => {
+    // jsdom does no layout: give each column 100 px and the area 300 px.
+    vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this instanceof HTMLTableCellElement ? this.cellIndex * 100 : 0;
+    });
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(100);
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(300);
+
+    const ten = Array.from({ length: 10 }, (_, i) => `P${i + 1}`);
+    renderBoard(
+      Array.from({ length: 6 }, () => bank(50)),
+      ten,
+    );
+    const area = screen.getByRole('region', { name: 'Score sheet' });
+    expect(area).toHaveAttribute('tabindex', '0');
+    expect(area).toContainElement(sheet());
+    // P7 (cell index 7, after the round column) spans 700 to 800 px.
+    expect(area.scrollLeft).toBeGreaterThanOrEqual(500);
+    expect(area.scrollLeft).toBeLessThanOrEqual(700);
+
+    typePoints('50');
+    tap('Bank');
+    expect(turnText()).toBe("P8's turn");
+    // P8 spans 800 to 900 px.
+    expect(area.scrollLeft).toBeGreaterThanOrEqual(600);
+    expect(area.scrollLeft).toBeLessThanOrEqual(800);
+  });
+});
+
+describe('Farkle row window', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  /** jsdom does no layout: the rows are 500 px tall and the window shows 132 px. */
+  function mockHeights() {
+    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(500);
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(132);
+  }
+  const rowWindow = () => screen.getByRole('region', { name: 'Score sheet' });
+  const atBottom = () => rowWindow().scrollTop >= 500 - 132;
+
+  it('shows the newest rounds (Newest rounds in view)', () => {
+    mockHeights();
+    renderBoard(Array.from({ length: 15 }, () => bank(50)));
+    expect(rowWindow()).toHaveAttribute('data-expanded', 'false');
+    expect(atBottom()).toBe(true);
+    // Its own scroll to the newest rounds does not grow it.
+    fireEvent.scroll(rowWindow());
+    expect(rowWindow()).toHaveAttribute('data-expanded', 'false');
+  });
+
+  it('grows when the user scrolls up inside it (Scrolling up shows more rounds)', () => {
+    mockHeights();
+    renderBoard(Array.from({ length: 15 }, () => bank(50)));
+    rowWindow().scrollTop = 100;
+    fireEvent.scroll(rowWindow());
+    expect(rowWindow()).toHaveAttribute('data-expanded', 'true');
+  });
+
+  it('returns to 3 rows at the newest rounds after a turn (Back to the newest rounds after a turn)', () => {
+    mockHeights();
+    renderBoard(Array.from({ length: 15 }, () => bank(50)));
+    rowWindow().scrollTop = 100;
+    fireEvent.scroll(rowWindow());
+    typePoints('50');
+    tap('Bank');
+    expect(rowWindow()).toHaveAttribute('data-expanded', 'false');
+    expect(atBottom()).toBe(true);
   });
 });

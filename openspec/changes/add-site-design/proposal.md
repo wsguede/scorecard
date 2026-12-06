@@ -11,6 +11,8 @@ The app has no styles. Every page is plain browser HTML, so a game does not look
 - Make the neutral app look (home, setup, history) follow the phone's light or dark setting, with dark as the base when no setting applies.
 - Let a game module give a theme. When a game is open, its theme covers the whole page, including the top bar and the core's Undo and finished controls. Setup and history pages keep the neutral look.
 - Give Farkle a dice-table theme: a green felt surface, dice, and a gold accent on the current player.
+- Show Farkle scores as a score sheet (added after the phone check).
+- Give player name fields default names (added after the phone check).
 - Show the saved games list inside a section that starts collapsed and shows how many games it holds.
 - Add a Continue card to the home page for the newest unfinished game updated in the last 72 hours.
 - Move Delete on the open game into a menu in the top bar, so it is not next to the controls used during play.
@@ -28,7 +30,8 @@ Out of scope: an in-app light or dark switch (added to TODO.md as a deferred ide
 
 - `game-history`: the saved games list starts collapsed, and the home page gains a Continue card.
 - `game-modules`: a module may give a theme, which the core applies to the open game's page.
-- `farkle`: the Farkle board looks like a dice table.
+- `farkle`: the Farkle board looks like a dice table, and shows scores as a paper-style sheet: a column per player, turns from the top down, totals at the bottom.
+- `game-setup`: each name field has a default name, "Player N", so a game can start without typing names.
 - `game-session`: Delete on the open game moves into the top bar menu.
 
 ## Impact

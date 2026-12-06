@@ -18,6 +18,10 @@ Farkle uses a fixed winning score of 10,000. Players will want to change it. Thi
 
 Players will want to move players around. In Farkle, a turn belongs to the player at `turn index % player count`. If players are reordered after the first turn, past turns would move to other players. Allow reordering only before the first turn, or store a player id on each turn (a state version change with a migration).
 
+### In-app light and dark switch
+
+The neutral app look follows the device's light or dark setting (`app-shell` spec). Some users will want to choose it in the app. This needs a stored setting outside the game records and a way to override `prefers-color-scheme`. Left out of `add-site-design`.
+
 ### Tap dice to calculate Farkle points
 
 The scorekeeper types points. A later option could let them tap the dice and fill in the points field. The stored state would not change, because it holds points, not dice.

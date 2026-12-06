@@ -29,6 +29,56 @@ const entries = () =>
     .getAllByRole('listitem')
     .filter((li) => li.parentElement === history());
 
+const sectionTitle = () => screen.getByText('Saved games', { selector: 'h2' });
+const toggleSection = () => fireEvent.click(sectionTitle());
+const countText = () => sectionTitle().closest('summary')!.textContent!.replace('Saved games', '');
+
+describe('saved games section', () => {
+  it('starts collapsed and shows the count (Collapsed on open)', () => {
+    const { storage } = seed({}, {}, {}, {});
+    renderApp('/', { storage });
+    expect(countText()).toContain('4');
+    expect(history()).not.toBeVisible();
+    for (const entry of entries()) expect(entry).not.toBeVisible();
+  });
+
+  it('opens and closes when the title is tapped (Open and close)', () => {
+    const { storage } = seed({}, {});
+    renderApp('/', { storage });
+    toggleSection();
+    expect(history()).toBeVisible();
+    expect(entries()[0]).toBeVisible();
+    toggleSection();
+    expect(history()).not.toBeVisible();
+  });
+
+  it('counts only the games of the page (Count on a game page)', () => {
+    const { storage } = seed({}, {}, {}, { game: tallyGame, players: ['Solo'] });
+    renderApp('/counter', { storage });
+    expect(countText()).toContain('3');
+    expect(countText()).not.toContain('4');
+    expect(history()).not.toBeVisible();
+  });
+
+  it('is collapsed again after leaving the page (Collapsed again after leaving)', async () => {
+    const { storage } = seed({});
+    renderApp('/', { storage });
+    toggleSection();
+    expect(history()).toBeVisible();
+    fireEvent.click(screen.getByRole('link', { name: 'Counter' }));
+    await waitFor(() => expect(currentUrl()).toBe('/counter'));
+    fireEvent.click(await screen.findByRole('link', { name: 'Back to home' }));
+    await waitFor(() => expect(currentUrl()).toBe('/'));
+    expect(history()).not.toBeVisible();
+  });
+
+  it('shows no section without games (No games yet)', () => {
+    renderApp('/');
+    expect(screen.getByText('No games yet.')).toBeVisible();
+    expect(screen.queryByText('Saved games', { selector: 'summary *' })).not.toBeInTheDocument();
+  });
+});
+
 describe('HistoryList', () => {
   afterEach(() => vi.restoreAllMocks());
 
@@ -151,7 +201,7 @@ describe('HistoryList', () => {
     fireEvent.input(a!, { target: { value: 'Ann' } });
     fireEvent.input(b!, { target: { value: 'Bob' } });
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
-    fireEvent.click(await screen.findByRole('link', { name: 'All Counter games' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'Back to Counter' }));
     await waitFor(() => expect(currentUrl()).toBe('/counter'));
     expect(entries()).toHaveLength(1);
   });

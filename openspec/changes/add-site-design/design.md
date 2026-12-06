@@ -93,7 +93,51 @@ The Farkle points form stays in the page flow, not stuck to the bottom. A bottom
 
 System font stack only. No web fonts: they cost a download, may be unavailable offline, and may not appear in the PNG snapshot (ADR 0009).
 
-### 11. File layout
+### 11. Farkle score sheet
+
+Feedback from the phone check: a Farkle table keeps score on a paper sheet, one column per player, turns written from the top down, older entries crossed out, totals at the bottom. The board now draws that sheet as a `<table>` and drops the separate Scores list and Turns log.
+
+- Rows are rounds: turn `i` sits in row `floor(i / playerCount)`, column `i % playerCount`. This is derived from the state, so the state does not change (ADR 0007).
+- A cell shows the banked sum, with the parts in small text when there is more than one. A farkle cell shows "Farkle" and "lost N". Every turn except a player's latest is crossed out with `text-decoration: line-through`. It is only visual, so screen readers still read the value.
+- Rows: 3 at the start, plus one when a new round starts (third phone check). Totals are in `<tfoot>`.
+- The current player's `<th>` gets `aria-current="true"`, the ▶ marker, and the accent outline. The same column's next empty cell is outlined too.
+- With many players the table keeps a readable column width and scrolls sideways inside a focusable region (`role="region"`, named "Score sheet", `tabindex="0"`), so the page never scrolls sideways. On each turn change an effect sets the region's `scrollLeft` so the current column is visible. It sets `scrollLeft` instead of calling `scrollIntoView`, so the page does not jump up or down.
+
+### 12. Default player names
+
+Each setup field shows "Player N" as its placeholder, where N is the field's position. At Start, an empty or blank field takes that name. Defaults are filled in before `validateNames`, so a typed "Player 2" next to an empty second field is a duplicate. A placeholder keeps typing a real name to one step: the user does not have to delete text first. The "Enter a name." error no longer appears.
+
+### 13. Game page themed; module art
+
+Feedback from the phone check: the setup page looked plain, and the Farkle tile did not look like Farkle. This reverses part of Decision 3: the theme now covers the game's page at `/<game>` (setup and its saved games) as well as the open game. The home page stays neutral, apart from each game's tile.
+
+- The theme wrapper moves out of `GameView` into `src/ui/ThemeScope.tsx`. It takes an id and an optional `GameTheme` and sets `data-game`, `data-scheme`, and the four custom properties. `GamePage` (setup) and `GameView` (open game) wrap their whole page in it. The home tile uses the same props on the tile itself.
+- `GameModule` gets an optional `Art: ComponentType`, a small decoration. The core renders it inside an `aria-hidden` wrapper, in the home tile and in the setup header. Without art, the tile shows the game's first letter. Farkle's art is its dice, moved from `Board.tsx` into `src/games/farkle/Dice.tsx`, so the board and the art share one component.
+- Tile and setup header paint the theme surface with a soft light gradient, so they suggest the felt without game CSS in the core.
+
+### 14. Setup layout
+
+- Name fields lose their visible `<label>`. Each input gets `aria-label="Player N"` instead, so the accessible name stays the same and no duplicate text is shown. Rows have no number badge either: the placeholder already names the player (second phone check).
+- The header is a card in the theme's accent area: art, "New game", and "For {min} to {max} players" ("For N player(s)" when min equals max).
+- Add player is a dashed, full-width row button below the list.
+- Start sits in a `position: sticky; bottom: 0` bar inside the form, with `padding-bottom: env(safe-area-inset-bottom)`. Sticky, not fixed: it stays in reach while the player list is on screen and moves away when the user scrolls down to the saved games, so it never covers them.
+
+### 15. Everything that belongs to one game wears its theme
+
+Second phone check: the Continue card and the saved games entries on the home page looked neutral next to a themed tile. Rule: a part that belongs to exactly one game takes that game's theme through `themeProps` (tile, Continue card, saved games entry, the game's page, the open game). Parts that belong to no game or to many (top bar on home, the saved games section frame) stay neutral. These parts paint `--surface` with the soft light gradient the tile uses, and use the accent only for borders and small highlights, with `--on-accent` text on accent backgrounds.
+
+The rules for new games are written down in AGENTS.md ("Design rules for games"), so each new game follows them without reading this design.
+
+### 16. Farkle board top and row window
+
+Third phone check: the player names scroll away while the scorekeeper types points, and 8 empty rows waste space.
+
+- **Three parts that scroll sideways together.** A sticky header must not sit inside a box that scrolls sideways: that box becomes the sticky's scroll container, so the header would stick to the box, not to the page. So the sheet has three parts: a sticky top (rail edge, dice, names strip), the row window, and a totals strip. All three use the same column widths (`table-layout: fixed`, width `max(100%, 2.25rem + players × 5.5rem)`). A scroll on any one of them sets the same `scrollLeft` on the other two.
+- **One table for screen readers.** The row window holds the only semantic `<table>`: its `<thead>` and `<tfoot>` cells keep their text in visually hidden spans, at zero height. The visible names strip and totals strip are `aria-hidden`. Screen readers read one table with headers, rows, and totals.
+- **Sticky top.** The top is `position: sticky` at `top: var(--top-bar-height)` inside a wrapper that ends with the totals strip. When the totals reach it, it scrolls away with them. The board's rail top edge moves onto the sticky top. No ancestor has `overflow` set.
+- **Row window.** The window's height is 3 rows (`--rows: 3`), or 10 when expanded. An effect scrolls it to the bottom (newest) after every turn and collapses it. A scroll event that moves up while not at the bottom, and that the effect did not cause, expands it. The state is on the region as `data-expanded`, which tests read.
+
+### 17. File layout
 
 ```
 src/ui/

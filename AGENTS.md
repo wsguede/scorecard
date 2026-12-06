@@ -39,7 +39,7 @@ Paths marked _planned_ do not exist yet. They are added by the change named next
 |   |   +-- text.ts                 shared display text (names, winners, messages)
 |   |   +-- records/                record types, store, migrations, index repair
 |   |   +-- session/                open game: useGameSession and GameView
-|   |   +-- history/                history lists
+|   |   +-- history/                history lists and the home page Continue card
 |   |   +-- undo/                   undo stack
 |   |   +-- setup/                  new-game setup
 |   |   +-- export/                 planned (add-export-import): PNG and JSON export
@@ -50,9 +50,15 @@ Paths marked _planned_ do not exist yet. They are added by the change named next
 |   |   +-- <game-id>/              one folder per game, for example farkle/
 |   |       +-- index.ts            the module object, made with defineGame
 |   |       +-- rules.ts            state, actions, reduce, score, result
-|   |       +-- Board.tsx           the custom layout
+|   |       +-- Board.tsx           the custom layout, styled by Board.module.css
 |   |       +-- *.test.ts(x)        rules, scoring, and board tests
-|   +-- ui/                         planned: shared components
+|   +-- ui/                         shared styles and components (ADR 0018)
+|   |   +-- global.css              reset, color tokens, light override, base elements
+|   |   +-- contrast.ts             WCAG contrast ratio, used to check game themes
+|   |   +-- TopBar.tsx              top bar with the back link and the game menu
+|   |   +-- Menu.tsx                the top bar's <details> menu
+|   |   +-- Collapsible.tsx         <details> section with a title and a count
+|   |   +-- ThemeScope.tsx          applies a game theme to a page or a tile
 |   +-- test/                       test setup and helpers: in-memory Storage, a test game, renderApp
 +-- public/                         static files copied as they are
 |   +-- favicon.ico                 16, 32, 48 px
@@ -105,6 +111,8 @@ Defined in `src/games/types.ts`. A module is typed `GameModule<State, Action>` a
 - `result(state)` (optional): `null` while the game is played, `{ winners }` (player indexes) once it is over. Without it, a game ends only when the user marks it finished ([ADR 0015](documentation/decisions/0015-game-result-derived-from-state.md)).
 - `migrations` (optional): `migrations[n]` turns a version `n` state into a version `n + 1` state. The core applies them on load.
 - `isState(state, players)` (optional, recommended): whether a stored state has the shape the module expects for these player names. The core calls it before it opens a record. A state it rejects is shown as "cannot be opened" instead of reaching `reduce`, `score`, or `Board`.
+- `theme` (optional): four `#rrggbb` colors, `{ surface, onSurface, accent, onAccent }`. On the game's page (`/<game>`: setup and its saved games) and while one of its games is open, the core sets them on the whole page, top bar and core controls included. On the home page only the game's tile is themed. Each text color must reach a 4.5 to 1 contrast ratio on its background; `src/games/registry.test.ts` checks it. Anything richer than flat colors (a texture, a gradient) the `Board` paints in its own CSS Module ([ADR 0018](documentation/decisions/0018-plain-css-and-game-themes-as-variables.md)).
+- `Art` (optional): a small decoration component (about 40 px tall), for example dice. The core shows it in the game's home tile and setup header and hides it from screen readers. Without it, the tile shows the game's first letter.
 - `Board`: the layout component. It receives `state`, `dispatch`, and `players` (the names from the record).
 
 Register a module with `defineGame(module)` in `src/games/registry.ts`. `defineGame` hides the state and action types, so the registry can hold every game without casts.
@@ -112,6 +120,50 @@ Register a module with `defineGame(module)` in `src/games/registry.ts`. `defineG
 Store only player inputs in the state. Never store totals ([ADR 0007](documentation/decisions/0007-store-inputs-calculate-scores.md)).
 
 Game code stays in `src/games/<id>/`. Core code never imports a specific game. It uses the registry.
+
+## Design rules for games
+
+Every game must look like the table or sheet it replaces, and must work on a phone held in one hand. The styling approach is in [ADR 0018](documentation/decisions/0018-plain-css-and-game-themes-as-variables.md). The core applies these rules to its own parts. A new game follows them in its module and its `Board`.
+
+### Theme and art
+
+1. Give the module a `theme`. Use four `#rrggbb` colors that match the real game.
+2. Make each text color reach a 4.5 to 1 contrast ratio on its background. The registry test checks this.
+3. Use the accent for highlights only: outlines, markers, and backgrounds that carry `--on-accent` text. Do not put accent-colored text on the surface.
+4. Give the module `Art`: a small decoration, about 40 px tall and at most about 120 px wide, so it fits a home tile at 320 px.
+
+The core then shows the game in its theme everywhere the game appears: its home tile, the Continue card, its saved games entries, its page at `/<game>`, and the open game. Do not theme these parts yourself.
+
+### Board
+
+1. Read colors only from `--surface`, `--on-surface`, `--accent`, `--on-accent`, `--danger`, and the derived `--raised`, `--line`, and `--muted`. Do not hard-code text colors.
+2. Paint any texture (felt, paper, wood) in the board's own CSS Module, on the board's root element. The PNG export captures only the board.
+   Do not give the board an outer shadow: a sticky part of the board sits on a flat backing in the page color, and a shadow on the page would not match it.
+3. Put styles in a `*.module.css` file next to the component. Do not add global CSS.
+4. Use the system font. Do not add web fonts.
+
+### Layout
+
+1. Design for a screen 360 px wide. Check that nothing breaks at 320 px.
+2. Make every control at least 44 by 44 px.
+3. Do not let the page scroll sideways. When content is wider than the screen, such as a sheet with many players, scroll it inside its own area. Give that area `role="region"`, a name, and `tabindex="0"`.
+4. Keep the points field and its buttons in the page flow. Do not fix them to the bottom: the phone keyboard moves them.
+5. Keep the board's header (player names and the board's top edge) in view while the user scrolls through the board. Make it `position: sticky` at `top: var(--top-bar-height)`, inside a wrapper that ends with the totals, so both scroll away together.
+6. Do not put a sticky header inside a box that scrolls sideways: it sticks to that box, not to the page. Put the header in its own strip and sync `scrollLeft` with the rows. See `src/games/farkle/ScoreSheet.tsx`.
+7. Show a long list of rounds in a short window that shows the newest rounds. Let the user scroll up inside it for older rounds. Do not set `overscroll-behavior: contain` on that window: at its end, a vertical scroll must move on to the page.
+8. Show scores with `font-variant-numeric: tabular-nums`.
+
+### Labels and decoration
+
+1. Do not show a visible title when a placeholder or the content already says the same thing. Give the control an `aria-label` instead.
+2. Mark the current player with the accent and with a visible marker that does not depend on color, such as ▶. Set `aria-current="true"` on that player's element. Remove the mark when the game has a result.
+3. Hide decoration (dice, ornaments, markers) from screen readers with `aria-hidden="true"`.
+4. Use `--danger` only for actions that lose data or points, such as Delete or Farkle.
+
+### Check
+
+1. Test behavior by role and visible text. jsdom does not paint, so tests cannot check colors or sizes.
+2. Check the look by hand on a phone: 320 px and 375 px wide, light and dark, portrait and landscape.
 
 ## Working with OpenSpec
 

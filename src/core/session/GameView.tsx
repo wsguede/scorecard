@@ -5,18 +5,48 @@ import type { GameEntry } from '../../games/types';
 import { useCore } from '../context';
 import type { RecordStore } from '../records/store';
 import type { GameRecord } from '../records/types';
+import { Menu } from '../../ui/Menu';
+import { ThemeScope } from '../../ui/ThemeScope';
+import { TopBar } from '../../ui/TopBar';
 import { unreadableMessage, winnersText } from '../text';
+import styles from './GameView.module.css';
 import { useGameSession } from './useGameSession';
+
+/**
+ * The open game's page: top bar and content, inside the game's theme. Back goes
+ * up to the game's page.
+ */
+function GameFrame({
+  entry,
+  menu,
+  children,
+}: {
+  entry: GameEntry;
+  /** Items of the top bar's game menu. */
+  menu?: ComponentChildren;
+  children: ComponentChildren;
+}) {
+  return (
+    <ThemeScope id={entry.id} theme={entry.theme}>
+      <TopBar
+        title={entry.name}
+        back={{ href: `/${entry.id}`, label: entry.name }}
+        actions={menu && <Menu label="Game menu">{menu}</Menu>}
+      />
+      <main class="page">{children}</main>
+    </ThemeScope>
+  );
+}
 
 /** Shown in place of the board when game code fails on the current state. */
 function GameFailed({ canUndo }: { canUndo: boolean }) {
   return (
-    <div>
+    <div class={styles.failed}>
       <h2>Game cannot be shown</h2>
       <p>
         {canUndo
           ? 'The game could not show this state. Undo the last step, or reload the page.'
-          : 'This version of the app cannot show this game. Delete it below, or go back to the game list.'}
+          : 'This version of the app cannot show this game. Delete it from the game menu, or go back to the game list.'}
       </p>
     </div>
   );
@@ -49,9 +79,6 @@ function BoardBoundary({
   return error ? <GameFailed canUndo={canUndo} /> : <>{children}</>;
 }
 
-/** No frame or spacing until shared styles exist in `src/ui/`. */
-const plainFieldset = { border: 0, padding: 0, margin: 0, minWidth: 0 };
-
 /** Loads the record once per id, so undo starts empty each time a game is opened. */
 export function GameView({ entry, id }: { entry: GameEntry; id: string }) {
   const { store } = useCore();
@@ -59,20 +86,25 @@ export function GameView({ entry, id }: { entry: GameEntry; id: string }) {
 
   if (loaded.status === 'missing') {
     return (
-      <section>
-        <h2>Game not found</h2>
-        <p>
-          There is no saved game with this address. Go to <a href={`/${entry.id}`}>{entry.name}</a>.
-        </p>
-      </section>
+      <GameFrame entry={entry}>
+        <section>
+          <h2>Game not found</h2>
+          <p>
+            There is no saved game with this address. Go to{' '}
+            <a href={`/${entry.id}`}>{entry.name}</a>.
+          </p>
+        </section>
+      </GameFrame>
     );
   }
   if (loaded.status === 'unreadable') {
     return (
-      <section>
-        <h2>Game cannot be opened</h2>
-        <p>{unreadableMessage[loaded.reason]}</p>
-      </section>
+      <GameFrame entry={entry}>
+        <section>
+          <h2>Game cannot be opened</h2>
+          <p>{unreadableMessage[loaded.reason]}</p>
+        </section>
+      </GameFrame>
     );
   }
   return <OpenGame store={store} entry={entry} record={loaded.record} />;
@@ -103,9 +135,16 @@ function OpenGame({
     : [];
 
   return (
-    <section>
+    <GameFrame
+      entry={entry}
+      menu={
+        <button type="button" class="danger" onClick={remove}>
+          Delete game
+        </button>
+      }
+    >
       {session.saveError && (
-        <div role="alert">
+        <div role="alert" class={styles.alert}>
           <p>{session.saveError.message}</p>
           {session.conflict && (
             <button type="button" onClick={() => window.location.reload()}>
@@ -114,12 +153,14 @@ function OpenGame({
           )}
         </div>
       )}
-      <p>
-        <strong>{session.finished ? 'Finished' : 'In progress'}</strong>
-      </p>
-      {winners.length > 0 && <p>{winnersText(winners)}</p>}
+      <div class={styles.status}>
+        <p>
+          <strong class={styles.pill}>{session.finished ? 'Finished' : 'In progress'}</strong>
+        </p>
+        {winners.length > 0 && <p class={styles.winners}>{winnersText(winners)}</p>}
+      </div>
       {/* A disabled fieldset disables every control of the board after a conflict. */}
-      <fieldset disabled={session.conflict} style={plainFieldset}>
+      <fieldset class={styles.play} disabled={session.conflict}>
         {session.gameError ? (
           <GameFailed canUndo={session.canUndo} />
         ) : (
@@ -127,21 +168,18 @@ function OpenGame({
             <Board state={record.state} dispatch={session.dispatch} players={record.players} />
           </BoardBoundary>
         )}
-        <button type="button" onClick={session.undo} disabled={!session.canUndo}>
-          Undo
-        </button>
-        {/* With a result the game is finished either way; Undo is how to reopen it. */}
-        {result === null && (
-          <button type="button" onClick={() => session.setFinished(!record.finished)}>
-            {record.finished ? 'Mark in progress' : 'Mark finished'}
+        <div class={styles.controls}>
+          <button type="button" onClick={session.undo} disabled={!session.canUndo}>
+            Undo
           </button>
-        )}
+          {/* With a result the game is finished either way; Undo is how to reopen it. */}
+          {result === null && (
+            <button type="button" onClick={() => session.setFinished(!record.finished)}>
+              {record.finished ? 'Mark in progress' : 'Mark finished'}
+            </button>
+          )}
+        </div>
       </fieldset>
-      <div>
-        <button type="button" onClick={remove}>
-          Delete game
-        </button>
-      </div>
-    </section>
+    </GameFrame>
   );
 }

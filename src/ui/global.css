@@ -1,0 +1,238 @@
+/*
+ * Global styles (ADR 0018): reset, color tokens, and base elements.
+ * Core parts read colors only from the four theme roles below and shades
+ * derived from them, so a game theme (four values) restyles them all.
+ */
+
+:root {
+  /* Dark is the base: a browser with no preference gets dark. */
+  --surface: #15181d;
+  --on-surface: #e8eaed;
+  --accent: #5cc8a8;
+  --on-accent: #0b1f1a;
+
+  --danger: #c62828;
+  --on-danger: #ffffff;
+
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --radius: 10px;
+  --gap: 12px;
+  --tap: 44px;
+  --content: 40rem;
+  /* The sticky top bar (TopBar.module.css: 56px row plus a 1px line), for things that stick below it. */
+  --top-bar-height: calc(57px + env(safe-area-inset-top));
+
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --surface: #f6f7f9;
+    --on-surface: #1a1d21;
+    --accent: #145244;
+    --on-accent: #ffffff;
+
+    color-scheme: light;
+  }
+}
+
+/* Derived shades. Set on every element that sets the four roles, so they follow a theme. */
+:root,
+[data-game] {
+  --raised: color-mix(in srgb, var(--on-surface) 7%, var(--surface));
+  --line: color-mix(in srgb, var(--on-surface) 22%, var(--surface));
+  --muted: color-mix(in srgb, var(--on-surface) 70%, var(--surface));
+}
+
+/* An element in a game's theme (ThemeScope.tsx). A theme looks the same in light and dark. */
+[data-scheme] {
+  background: var(--surface);
+  color: var(--on-surface);
+}
+
+[data-scheme='dark'] {
+  color-scheme: only dark;
+}
+
+[data-scheme='light'] {
+  color-scheme: only light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--surface);
+  color: var(--on-surface);
+  font-family: var(--font);
+  font-size: 1rem;
+  line-height: 1.45;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+main {
+  flex: 1;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+figure {
+  margin: 0;
+}
+
+h1 {
+  font-size: 1.25rem;
+}
+
+h2 {
+  font-size: 1.05rem;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  color: inherit;
+}
+
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--tap);
+  min-width: var(--tap);
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--raised);
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+input[type='text'],
+input:not([type]) {
+  min-height: var(--tap);
+  width: 100%;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--on-surface) 4%, var(--surface));
+  /* 16px or more stops iOS from zooming in on focus. */
+  font-size: max(1rem, 16px);
+}
+
+::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+input[aria-invalid='true'] {
+  border-color: var(--danger);
+  outline: 2px solid var(--danger);
+  outline-offset: -1px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Shared helpers used by several components. */
+.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--on-danger);
+}
+
+.page {
+  width: 100%;
+  max-width: var(--content);
+  margin: 0 auto;
+  padding: 16px max(16px, env(safe-area-inset-right)) 24px max(16px, env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.card {
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

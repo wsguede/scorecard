@@ -58,7 +58,7 @@ The back control SHALL work on an open game page that shows "not found", "cannot
 
 ### Requirement: Color scheme follows the device
 
-The pages that no game theme covers (home, a game's page, not found) SHALL use a light look when the device asks for light, and a dark look otherwise, including when the device states no preference. A game theme SHALL look the same in both cases.
+The pages that no game theme covers (home, not found, and the pages of a game without a theme) SHALL use a light look when the device asks for light, and a dark look otherwise, including when the device states no preference. A game theme SHALL look the same in both cases.
 
 #### Scenario: Device set to light
 

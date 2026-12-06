@@ -2,62 +2,97 @@
 
 ## 1. Styling base and decision record
 
-- [ ] 1.1 Write ADR 0018 "Plain CSS with custom properties; game themes as variables" and add it to the ADR index; verify the index lists every ADR file
-- [ ] 1.2 Add `src/ui/global.css` (reset, system font stack, dark tokens on `:root`, light override in `@media (prefers-color-scheme: light)`, `--danger`, base buttons and fields at 44 px minimum) and import it in `src/main.tsx`; verify `npm run build` succeeds and the built CSS holds both color schemes
-- [ ] 1.3 In `index.html`, add `viewport-fit=cover`, `<meta name="color-scheme" content="dark light">`, and one `theme-color` tag for each scheme; verify `npm run build` keeps the tags in `dist/index.html`
-- [ ] 1.4 Remove the inline `plainFieldset` style from `GameView.tsx` and move it to CSS; verify the `GameView` tests still pass
-- [ ] 1.5 Update `AGENTS.md` (drop "planned" from `src/ui/`, list the new files) and add the in-app light and dark switch to TODO.md under "Deferred ideas"; verify `npx prettier --check .` passes
+- [x] 1.1 Write ADR 0018 "Plain CSS with custom properties; game themes as variables" and add it to the ADR index; verify the index lists every ADR file
+- [x] 1.2 Add `src/ui/global.css` (reset, system font stack, dark tokens on `:root`, light override in `@media (prefers-color-scheme: light)`, `--danger`, base buttons and fields at 44 px minimum) and import it in `src/main.tsx`; verify `npm run build` succeeds and the built CSS holds both color schemes
+- [x] 1.3 In `index.html`, add `viewport-fit=cover`, `<meta name="color-scheme" content="dark light">`, and one `theme-color` tag for each scheme; verify `npm run build` keeps the tags in `dist/index.html`
+- [x] 1.4 Remove the inline `plainFieldset` style from `GameView.tsx` and move it to CSS; verify the `GameView` tests still pass
+- [x] 1.5 Update `AGENTS.md` (drop "planned" from `src/ui/`, list the new files) and add the in-app light and dark switch to TODO.md under "Deferred ideas"; verify `npx prettier --check .` passes
 
 ## 2. Top bar and the way back (test first)
 
-- [ ] 2.1 Write failing tests in `src/ui/TopBar.test.tsx` and the page tests for every scenario under "Top bar on every page", "Back goes up one level", and "Way back when a game cannot be shown" in the `app-shell` spec; verify they fail because the top bar does not exist
-- [ ] 2.2 Add `src/ui/TopBar.tsx` with its CSS Module (sticky, safe-area padding, back link named by its target) and render it in `Home`, `GamePage`, `GameView`, and `NotFound`; remove the old `<nav>` links and the "Back to home" link; verify the tests from 2.1 pass
-- [ ] 2.3 Update the `game-session` "Board failure" test so it finds the top bar's back control instead of the old navigation links; verify it passes
+- [x] 2.1 Write failing tests in `src/ui/TopBar.test.tsx` and the page tests for every scenario under "Top bar on every page", "Back goes up one level", and "Way back when a game cannot be shown" in the `app-shell` spec; verify they fail because the top bar does not exist
+- [x] 2.2 Add `src/ui/TopBar.tsx` with its CSS Module (sticky, safe-area padding, back link named by its target) and render it in `Home`, `GamePage`, `GameView`, and `NotFound`; remove the old `<nav>` links and the "Back to home" link; verify the tests from 2.1 pass
+- [x] 2.3 Update the `game-session` "Board failure" test so it finds the top bar's back control instead of the old navigation links; verify it passes
 
 ## 3. Game menu with Delete (test first)
 
-- [ ] 3.1 Write failing tests for every scenario under "Delete the open game" in the `game-session` delta (delete from the menu, cancel, no Delete visible beside the board, Delete available when the game cannot be shown); verify they fail because Delete is still under the board
-- [ ] 3.2 Add `src/ui/Menu.tsx` (a `<details>` menu that closes on Escape and on a tap outside) with its CSS Module, and move Delete from `GameView` into the open game's top bar menu; verify the tests from 3.1 pass and the existing delete tests still pass
+- [x] 3.1 Write failing tests for every scenario under "Delete the open game" in the `game-session` delta (delete from the menu, cancel, no Delete visible beside the board, Delete available when the game cannot be shown); verify they fail because Delete is still under the board
+- [x] 3.2 Add `src/ui/Menu.tsx` (a `<details>` menu that closes on Escape and on a tap outside) with its CSS Module, and move Delete from `GameView` into the open game's top bar menu; verify the tests from 3.1 pass and the existing delete tests still pass
 
 ## 4. Collapsed saved games (test first)
 
-- [ ] 4.1 Write failing tests in `src/core/history/HistoryList.test.tsx` and the page tests for every scenario under "Saved games start collapsed" in the `game-history` delta; verify they fail because the list is always shown
-- [ ] 4.2 Add `src/ui/Collapsible.tsx` (`<details>` with title and count in `<summary>`, never opened by props) with its CSS Module, and use it in `HistoryList`; keep "No games yet." outside any section; verify the tests from 4.1 and the existing history tests pass
-- [ ] 4.3 Style history entries (name and date row, players and scores, status pill, Delete) in `HistoryList.module.css`; verify the history tests still pass
+- [x] 4.1 Write failing tests in `src/core/history/HistoryList.test.tsx` and the page tests for every scenario under "Saved games start collapsed" in the `game-history` delta; verify they fail because the list is always shown
+- [x] 4.2 Add `src/ui/Collapsible.tsx` (`<details>` with title and count in `<summary>`, never opened by props) with its CSS Module, and use it in `HistoryList`; keep "No games yet." outside any section; verify the tests from 4.1 and the existing history tests pass
+- [x] 4.3 Style history entries (name and date row, players and scores, status pill, Delete) in `HistoryList.module.css`; verify the history tests still pass
 
 ## 5. Continue card (test first)
 
-- [ ] 5.1 Add `now: () => Date` to `CoreServices` with a default of `() => new Date()`, and let `renderApp` take a fixed clock; verify `npm run typecheck` and all tests pass
-- [ ] 5.2 Write failing tests in `src/core/history/history.test.ts` for `continueItem(items, now)`: newest unfinished game, only one, 73 hours skipped, exactly 72 hours kept, marked finished and finished by result skipped, unreadable skipped, future `updatedAt` kept, invalid date skipped; verify they fail because `continueItem` does not exist
-- [ ] 5.3 Implement `continueItem` in `history.ts`; verify the tests from 5.2 pass
-- [ ] 5.4 Write failing tests in `src/app/pages/Home.test.tsx` for the page scenarios under "Continue card on the home page" (card shows the game and scores, choosing it opens the game, no card and no empty space without a match, no card on `/farkle`); verify they fail because the card does not exist
-- [ ] 5.5 Add `src/core/history/ContinueCard.tsx` with its CSS Module and render it at the top of `Home`; verify the tests from 5.4 pass
+- [x] 5.1 Add `now: () => Date` to `CoreServices` with a default of `() => new Date()`, and let `renderApp` take a fixed clock; verify `npm run typecheck` and all tests pass
+- [x] 5.2 Write failing tests in `src/core/history/history.test.ts` for `continueItem(items, now)`: newest unfinished game, only one, 73 hours skipped, exactly 72 hours kept, marked finished and finished by result skipped, unreadable skipped, future `updatedAt` kept, invalid date skipped; verify they fail because `continueItem` does not exist
+- [x] 5.3 Implement `continueItem` in `history.ts`; verify the tests from 5.2 pass
+- [x] 5.4 Write failing tests in `src/app/pages/Home.test.tsx` for the page scenarios under "Continue card on the home page" (card shows the game and scores, choosing it opens the game, no card and no empty space without a match, no card on `/farkle`); verify they fail because the card does not exist
+- [x] 5.5 Add `src/core/history/ContinueCard.tsx` with its CSS Module and render it at the top of `Home`; verify the tests from 5.4 pass
 
 ## 6. Home page layout
 
-- [ ] 6.1 Replace the game link list on `Home` with game tiles (`Home.module.css`, two columns on a phone), each a link named by the game; verify the existing test "choosing a game opens `/<game>`" still passes
-- [ ] 6.2 Style the setup page (`NewGameSetup` card, name fields with remove buttons, Add player and Start) and the footer; verify the setup tests still pass
+- [x] 6.1 Replace the game link list on `Home` with game tiles (`Home.module.css`, two columns on a phone), each a link named by the game; verify the existing test "choosing a game opens `/<game>`" still passes
+- [x] 6.2 Style the setup page (`NewGameSetup` card, name fields with remove buttons, Add player and Start) and the footer; verify the setup tests still pass
 
 ## 7. Game themes (test first)
 
-- [ ] 7.1 Write failing tests in `src/ui/contrast.test.ts` for `contrastRatio` (black on white is 21, equal colors give 1, the order of the two colors does not matter) and a low-contrast test theme that fails 4.5; verify they fail because `contrast.ts` does not exist
-- [ ] 7.2 Implement `src/ui/contrast.ts`; verify the tests from 7.1 pass
-- [ ] 7.3 Add `GameTheme` and the optional `theme` to `GameModule` in `src/games/types.ts`, with doc comments; verify `npm run typecheck` passes
-- [ ] 7.4 Add a test in `src/games/registry.test.ts` that checks every registered theme's surface and accent pairs reach 4.5 to 1; verify it passes with no themes and fails with a low-contrast theme added to a test registry
-- [ ] 7.5 Write failing tests for the "Optional theme" scenarios in the `game-modules` delta, using a themed test game (the open game wrapper sets the four values and covers the top bar and Undo, the setup page does not, a game without a theme gets none); verify they fail because no wrapper exists
-- [ ] 7.6 Add the theme wrapper in `GameView` (`data-game`, inline custom properties, `color-scheme` from surface brightness) around the top bar, board, and controls; verify the tests from 7.5 pass
-- [ ] 7.7 Document `theme` in the "Game module contract" section of `AGENTS.md`; verify `npx prettier --check .` passes
+- [x] 7.1 Write failing tests in `src/ui/contrast.test.ts` for `contrastRatio` (black on white is 21, equal colors give 1, the order of the two colors does not matter) and a low-contrast test theme that fails 4.5; verify they fail because `contrast.ts` does not exist
+- [x] 7.2 Implement `src/ui/contrast.ts`; verify the tests from 7.1 pass
+- [x] 7.3 Add `GameTheme` and the optional `theme` to `GameModule` in `src/games/types.ts`, with doc comments; verify `npm run typecheck` passes
+- [x] 7.4 Add a test in `src/games/registry.test.ts` that checks every registered theme's surface and accent pairs reach 4.5 to 1; verify it passes with no themes and fails with a low-contrast theme added to a test registry
+- [x] 7.5 Write failing tests for the "Optional theme" scenarios in the `game-modules` delta, using a themed test game (the open game wrapper sets the four values and covers the top bar and Undo, the setup page does not, a game without a theme gets none); verify they fail because no wrapper exists
+- [x] 7.6 Add the theme wrapper in `GameView` (`data-game`, inline custom properties, `color-scheme` from surface brightness) around the top bar, board, and controls; verify the tests from 7.5 pass
+- [x] 7.7 Document `theme` in the "Game module contract" section of `AGENTS.md`; verify `npx prettier --check .` passes
 
 ## 8. Farkle dice table (test first)
 
-- [ ] 8.1 Write failing tests in `src/games/farkle/Board.test.tsx` for the `farkle` delta: dice hidden from screen readers, current row marked with a visible marker and `aria-current`, no row marked after the result; verify the new tests fail for the right reason
-- [ ] 8.2 Add the Farkle `theme` in `src/games/farkle/index.ts` (felt green surface, light text, gold accent, dark text on gold); verify the registry contrast test from 7.4 passes with it
-- [ ] 8.3 Add `src/games/farkle/Board.module.css` (felt gradient and rail as the board's own background, decorative dice, score rows with tabular numbers, current-row outline and marker, turn box, buttons with Farkle on `--danger`, turn log) and apply it in `Board.tsx`; verify the tests from 8.1 and all existing Farkle tests pass
-- [ ] 8.4 Update the PRD: describe the app shell, the collapsed history, the Continue card, and themes in section 6, and set "Last updated"; verify it matches the specs in this change
+- [x] 8.1 Write failing tests in `src/games/farkle/Board.test.tsx` for the `farkle` delta: dice hidden from screen readers, current row marked with a visible marker and `aria-current`, no row marked after the result; verify the new tests fail for the right reason
+- [x] 8.2 Add the Farkle `theme` in `src/games/farkle/index.ts` (felt green surface, light text, gold accent, dark text on gold); verify the registry contrast test from 7.4 passes with it
+- [x] 8.3 Add `src/games/farkle/Board.module.css` (felt gradient and rail as the board's own background, decorative dice, score rows with tabular numbers, current-row outline and marker, turn box, buttons with Farkle on `--danger`, turn log) and apply it in `Board.tsx`; verify the tests from 8.1 and all existing Farkle tests pass
+- [x] 8.4 Update the PRD: describe the app shell, the collapsed history, the Continue card, and themes in section 6, and set "Last updated"; verify it matches the specs in this change
+
+## 10. Farkle score sheet (test first, from the phone check)
+
+- [x] 10.1 Rewrite the `Board.test.tsx` cases that used the Scores list and the Turns log, and write failing tests for every scenario under "Score sheet" and the changed "Current player stands out" in the `farkle` delta; verify they fail because the sheet does not exist
+- [x] 10.2 Replace the score list and turn log in `Board.tsx` with the sheet (`<table>` in a scroll region, crossed-out earlier turns, parts and lost points, empty rows, total row, current column marked and scrolled into view) and style it in `Board.module.css`; verify the tests from 10.1 and all Farkle tests pass
+
+## 11. Default player names (test first, from the phone check)
+
+- [x] 11.1 Write failing tests in `NewGameSetup.test.tsx` for the changed `game-setup` scenarios (placeholders, start without names, some names typed, default after a removed field, typed name equals a default), and update "Empty name blocks start"; verify they fail because empty names are refused
+- [x] 11.2 Fill in default names in `NewGameSetup` before validation and show them as placeholders; verify the tests from 11.1 and the setup and page tests pass
+- [x] 11.3 Update the PRD (section 6.2 and the Farkle part of 6.8); verify it matches the deltas
+
+## 12. Themed game page, art, and setup layout (test first, from the phone check)
+
+- [x] 12.1 Write failing tests for the changed "Optional theme" scenarios (theme covers the game page, themed tile on the home page, module without a theme) and for "Optional art" (art in the tile and the setup header, hidden from screen readers; first letter without art); update the old "Not on the setup page" test; verify they fail because the game page and tiles are not themed and `Art` does not exist
+- [x] 12.2 Add `Art` to `GameModule`, move the theme wrapper into `src/ui/ThemeScope.tsx`, use it in `GamePage` and `GameView`, theme the home tiles, and show the art; verify the tests from 12.1 pass
+- [x] 12.3 Move Farkle's dice into `src/games/farkle/Dice.tsx`, use it in `Board.tsx`, and register it as Farkle's `Art`; verify all Farkle tests pass
+- [x] 12.4 Write failing tests in `NewGameSetup.test.tsx` for "No visible titles", "Header states the player range", and "Header for a fixed player count"; verify they fail for the right reason
+- [x] 12.5 Rework `NewGameSetup` (header with art, number badges, `aria-label` instead of `<label>`, dashed Add player row, sticky Start bar) and its CSS Module; verify the tests from 12.4 and all setup and page tests pass
+- [x] 12.6 Update AGENTS.md (`Art` in the contract) and the PRD (6.2 and 6.8); verify `npx prettier --check .` passes
+
+## 13. Second phone check: setup numbers, themed Continue card and history
+
+- [x] 13.1 Write failing tests for "No player numbers", "Themed Continue card", and "Themed saved games entries"; verify they fail for the right reason
+- [x] 13.2 Remove the number badges from `NewGameSetup`; theme the Continue card and each saved games entry with `themeProps`; verify the tests from 13.1 and all tests pass
+- [x] 13.3 Add a "Design rules for games" section to AGENTS.md that a new game must follow (theme, art, board background, labels, tap size, mobile width, current player, decoration, fonts, CSS Modules), and update the PRD; verify `npx prettier --check .` passes
+
+## 14. Third phone check: Farkle board top and row window
+
+- [x] 14.1 Replace the 8-row tests with failing tests for "Rounds on the sheet" and "Row window" (newest rounds in view, scrolling up grows the window, back to newest after a turn); verify they fail for the right reason
+- [x] 14.2 Split the sheet into a sticky top (rail edge, dice, names strip), the row window, and a totals strip, with shared column widths and synced sideways scroll; keep one semantic table; implement the 3-row window; verify the tests from 14.1 and all Farkle tests pass
+- [x] 14.3 Add "keep the board's header in view" to the design rules in AGENTS.md and update the PRD; verify `npx prettier --check .` passes
+- [x] 14.4 Fix: at the end of the row window, a vertical scroll stopped instead of scrolling the page (`overscroll-behavior: contain`). Write a failing CSS test in `ScoreSheet.css.test.ts`, then allow vertical scroll chaining; verify the test passes
+- [x] 14.5 Fix from the phone screenshot: square rail corners and scrolling content showed beside the sticky top's rounded corners, the sticky top's felt did not match the board's, and an empty farkle showed "lost 0". Write failing tests (sticky backing CSS, no lost points for an empty farkle), then put the sticky top on a square backing in the page color, share one side-to-side felt and rail line between board and top, use one tint for strip, rows, and totals, and hide "lost 0"; verify the tests pass
+- [x] 14.6 Fix from the second screenshot: the board's outer drop shadow darkened the page around it, so the sticky top's flat backing showed as a lighter square at the corner. Write a failing CSS test (no outer shadow on the board), then remove the shadow; verify the test passes
 
 ## 9. Integration check
 
-- [ ] 9.1 Run `npm run check` and `openspec validate add-site-design --strict`; verify both pass
+- [x] 9.1 Run `npm run check` and `openspec validate add-site-design --strict`; verify both pass
 - [ ] 9.2 Check by hand on a real phone, with `npm run dev -- --host`, at 320 px and 375 px wide, in light and dark, portrait and landscape: no sideways scroll, every control is at least 44 px, nothing under the notch, the Farkle page looks the same in light and dark, and a 10-player Farkle game fits; verify each item and note any fix as a new task
 
 ## Workflow follow-up

@@ -1,0 +1,62 @@
+.card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 2px solid var(--accent);
+  /* In the game's theme when it has one (ThemeScope.tsx); the same light as the home tile. */
+  background:
+    radial-gradient(ellipse at 50% 0%, rgb(255 255 255 / 12%), transparent 70%), var(--raised);
+  color: var(--on-surface);
+  text-decoration: none;
+}
+
+.pill {
+  display: inline-block;
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.label {
+  grid-column: 1;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.game {
+  grid-column: 1;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.scores {
+  grid-column: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.player strong {
+  font-weight: 700;
+}
+
+.scores span {
+  color: var(--muted);
+}
+
+.scores strong {
+  color: var(--on-surface);
+}
+
+.arrow {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  align-self: center;
+}

@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/preact';
-import { renderApp } from '../test/renderApp';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
+import { currentUrl, renderApp } from '../test/renderApp';
 import { App } from './App';
 
 describe('App', () => {
@@ -16,13 +16,20 @@ describe('App', () => {
   it('shows a not-found page with a link home for an unknown path', () => {
     window.history.replaceState(null, '', '/no/such/page');
     render(<App />);
-    expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Back to home' })).toHaveAttribute('href', '/');
+    const bar = screen.getByRole('banner');
+    expect(within(bar).getByRole('heading', { level: 1, name: 'Not found' })).toBeInTheDocument();
+    expect(within(bar).getByRole('link', { name: 'Back to home' })).toHaveAttribute('href', '/');
   });
 
   it('shows the not-found page for an unknown game (Unknown game address)', () => {
     renderApp('/no-such-game');
-    expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Not found' })).toBeInTheDocument();
+  });
+
+  it('goes home from the not-found page (From the not-found page)', async () => {
+    renderApp('/no-such-game');
+    fireEvent.click(within(screen.getByRole('banner')).getByRole('link', { name: 'Back to home' }));
+    await waitFor(() => expect(currentUrl()).toBe('/'));
   });
 
   it('shows the game page for a registered game', () => {

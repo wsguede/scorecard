@@ -52,3 +52,31 @@ export const tallyGame = defineGame<CounterState, CounterAction>({
   score: counterModule.score,
   Board: CounterBoard,
 });
+
+/** Colors of `themedGame`: a dark green surface. */
+export const GREEN_THEME = {
+  surface: '#14532d',
+  onSurface: '#f0fdf4',
+  accent: '#facc15',
+  onAccent: '#1c1917',
+};
+
+/** The counter game with a theme and art, for the theme and art tests. */
+export const themedGame = defineGame<CounterState, CounterAction>({
+  ...counterModule,
+  id: 'themed',
+  name: 'Themed',
+  theme: GREEN_THEME,
+  Art: () => <span data-testid="art">◆</span>,
+});
+
+/** The custom properties a theme sets on an element, read back from its inline style. */
+export function themeOf(element: Element | null) {
+  const style = (element as HTMLElement | null)?.style;
+  return {
+    surface: style?.getPropertyValue('--surface') ?? '',
+    onSurface: style?.getPropertyValue('--on-surface') ?? '',
+    accent: style?.getPropertyValue('--accent') ?? '',
+    onAccent: style?.getPropertyValue('--on-accent') ?? '',
+  };
+}

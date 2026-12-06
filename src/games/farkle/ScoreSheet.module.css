@@ -1,0 +1,226 @@
+/*
+ * The paper-style score sheet on the felt (design Decision 16). Three parts
+ * share column widths and scroll sideways together: the sticky top, the row
+ * window, and the totals strip.
+ */
+
+.sheet {
+  --round: 2.25rem;
+  --col: 5.5rem;
+  --row: 3rem;
+  --line: rgb(255 255 255 / 14%);
+  --strong-line: rgb(255 255 255 / 30%);
+  /* One tint for the names strip, the rows, and the totals, so they read as one sheet. */
+  --sheet-tint: rgb(0 0 0 / 24%);
+
+  display: flex;
+  flex-direction: column;
+}
+
+/*
+ * The board top: rail edge, dice, and names. It sticks below the top bar until
+ * the totals strip (the end of .sheet) reaches it. The square backing in the
+ * page color hides what scrolls behind the rounded corners and the board's
+ * side rails. It reaches over the board's padding and side rails, so the
+ * rounded top inside it carries the rail's top edge.
+ */
+.topWrap {
+  position: sticky;
+  top: var(--top-bar-height);
+  z-index: 3;
+  margin: 0 -22px;
+  background: var(--surface);
+}
+
+.top {
+  padding: 14px 14px 0;
+  border: 8px solid var(--rail);
+  border-bottom: 0;
+  border-radius: 22px 22px 0 0;
+  /* The same inner rail line and felt as the board (Board.module.css), so they meet without a seam. */
+  box-shadow:
+    inset 0 2px 0 var(--rail-light),
+    inset 2px 0 0 var(--rail-light),
+    inset -2px 0 0 var(--rail-light);
+  background: var(--felt);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.strip {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  scrollbar-gutter: stable;
+}
+
+.strip::-webkit-scrollbar {
+  display: none;
+}
+
+.top .strip {
+  border-radius: 12px 12px 0 0;
+  background: var(--sheet-tint);
+  border: 1px solid var(--line);
+  border-bottom: 2px solid var(--strong-line);
+}
+
+/* The row window: 3 rows, or up to 10 after the user scrolls up inside it. */
+.window {
+  max-height: calc(3 * var(--row));
+  overflow: auto;
+  /* Sideways only: at the top or bottom of the window, a vertical scroll moves on to the page. */
+  overscroll-behavior-x: contain;
+  scrollbar-gutter: stable;
+  background: var(--sheet-tint);
+  border-left: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  transition: max-height 200ms ease;
+}
+
+.window[data-expanded='true'] {
+  max-height: calc(10 * var(--row));
+}
+
+.window:focus-visible {
+  outline-offset: -3px;
+}
+
+.sheet > .strip:last-child {
+  border-radius: 0 0 12px 12px;
+  background: var(--sheet-tint);
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--strong-line);
+}
+
+.grid {
+  table-layout: fixed;
+  width: max(100%, calc(var(--round) + var(--cols) * var(--col)));
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.roundCol {
+  width: var(--round);
+}
+
+.grid th,
+.grid td {
+  padding: 6px 10px;
+  text-align: right;
+  vertical-align: top;
+  overflow: hidden;
+}
+
+.grid td + td,
+.grid th + td,
+.grid th + th {
+  border-left: 1px solid var(--line);
+}
+
+.grid thead th {
+  padding-top: 10px;
+  padding-bottom: 10px;
+  white-space: nowrap;
+}
+
+.grid tbody td,
+.grid tbody th {
+  height: var(--row);
+  border-bottom: 1px solid var(--line);
+}
+
+/* The semantic header and totals rows in the window: read, not seen. */
+.hiddenRow th,
+.hiddenRow td {
+  height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+
+.round {
+  padding-left: 4px !important;
+  padding-right: 4px !important;
+  text-align: center !important;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.name {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}
+
+.marker {
+  margin-right: 4px;
+  color: var(--accent);
+  font-size: 0.8rem;
+}
+
+.current {
+  box-shadow:
+    inset 2px 0 0 var(--accent),
+    inset -2px 0 0 var(--accent);
+}
+
+.top .current {
+  box-shadow:
+    inset 0 2px 0 var(--accent),
+    inset 2px 0 0 var(--accent),
+    inset -2px 0 0 var(--accent);
+}
+
+.totals .current {
+  box-shadow:
+    inset 0 -2px 0 var(--accent),
+    inset 2px 0 0 var(--accent),
+    inset -2px 0 0 var(--accent);
+}
+
+.next {
+  box-shadow: inset 0 0 0 2px var(--accent);
+  background: rgb(0 0 0 / 18%);
+}
+
+.points {
+  display: block;
+  font-weight: 600;
+}
+
+.parts {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.grid s {
+  text-decoration-thickness: 2px;
+  opacity: 0.6;
+}
+
+.grid s .parts {
+  text-decoration: line-through;
+}
+
+.totals th,
+.totals td {
+  padding-top: 10px;
+  padding-bottom: 10px;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.totals .round {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
