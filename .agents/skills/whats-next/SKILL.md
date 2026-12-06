@@ -12,6 +12,8 @@ description: >
 
 Make a short, ordered list of next actions. In this project, planned work lives in OpenSpec changes, known but unplanned work lives in `TODO.md`, and the long-term plan is the roadmap in the PRD. GitHub issues are optional and have no state labels.
 
+The actions below name OpenSpec skills (`openspec-propose`, `openspec-apply-change`, and so on). They are not in this repository. Each contributor installs them with `openspec init --tools claude`. If a skill is not available, name the matching CLI command instead, for example `openspec new change <name>`, `openspec instructions apply --change <name>`, or `openspec archive <name>`.
+
 ## Step 1: Gather the data
 
 Run these commands together:
@@ -76,21 +78,21 @@ Then read:
 
 ## Step 4: Show the result
 
-Show at most 7 items. Keep each one to 2 or 3 lines:
+Show at most 7 items. Keep each one to 2 or 3 lines. The example below uses made-up data; show the real data:
 
 ```
 ## Next up
 
-### 1. add-site-design: PR #3 is open
-   52 of 53 tasks done. Left: 9.2 check the live site on a phone.
-   → **Action:** Merge PR #3 (this deploys), check the live site, then archive the change.
+### 1. add-yahtzee: PR #12 is open
+   18 of 19 tasks done. Left: 6.2 check the live site on a phone.
+   → **Action:** Merge PR #12 (this deploys), check the live site, then archive the change.
 
-### 2. Open question for add-export-import
-   Duplicate import: replace, skip, or add a copy?
-   → **Action:** Decide this before you plan add-export-import.
+### 2. Open question for add-team-games
+   Does a team score count once per team or once per player?
+   → **Action:** Decide this before you plan add-team-games.
 
-### 3. Start gives no message when storage is full (TODO.md)
-   → **Action:** Add the expected message to the game-setup spec, then fix it with a failing test first.
+### 3. Undo button stays active after the game ends (TODO.md)
+   → **Action:** Add the expected behavior to the spec, then fix it with a failing test first.
 ```
 
 ## Edge cases

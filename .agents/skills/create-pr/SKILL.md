@@ -44,18 +44,30 @@ Write the body in plain language: short sentences, common words, and active voic
 
 1. Run `git branch --show-current`. If the result is `main`, stop and tell the user.
 2. Run `git status --short`. If there are uncommitted changes, stop and ask the user.
-3. Run `npm run check`. If it fails, stop and show the failure.
-4. Find the OpenSpec change. Use the branch name, `openspec list`, and the commits in `git log main..HEAD`.
-5. If there is an OpenSpec change, run `openspec validate <change-name> --strict`.
-6. Read `tasks.md` of the change. List each unticked task under "Before merging".
-7. Write the title and the body.
-8. Show the title and the body to the user. Ask for approval before you create the PR.
-9. Push the branch: `git push -u origin HEAD`.
-10. Create the PR: `gh pr create --base main --title "<title>" --body-file <file>`.
-11. Show the PR URL to the user.
+3. Find the base branch:
+   1. Run `git fetch origin`.
+   2. Run `gh pr list --state open --json number,headRefName`. List the head branches of the open PRs.
+   3. For each of those branches, check whether it is an ancestor of `HEAD`: `git merge-base --is-ancestor origin/<branch> HEAD`.
+   4. If one is an ancestor, the branch is stacked on it. Use that branch as the base.
+   5. If none is an ancestor, use `main`.
+   6. If more than one is an ancestor, ask the user which base to use.
+4. Run `npm run check`. If it fails, stop and show the failure.
+5. Find the OpenSpec change. Use the branch name, `openspec list`, and the commits in `git log <base>..HEAD`.
+6. If there is an OpenSpec change, run `openspec validate <change-name> --strict`.
+7. Map each scenario in the change's delta specs (`openspec/changes/<name>/specs/`) to a test name, or to a manual check in `tasks.md`.
+8. If a scenario has neither, stop. Show the scenario to the user. Do not tick "Tests written first".
+9. If the change is a `fix`, find the test that reproduces the bug. If there is none, stop and tell the user (ADR 0013).
+10. Read `tasks.md` of the change. List each unticked task under "Before merging".
+11. Write the title and the body.
+12. Show the base branch, the title, and the body to the user. If the base is not `main`, say that the PR is stacked on that branch.
+13. Ask for approval before you create the PR.
+14. Push the branch: `git push -u origin HEAD`.
+15. Create the PR: `gh pr create --base <base> --title "<title>" --body-file <file>`.
+16. Show the PR URL to the user.
 
 ## Exit criteria
 
+- The PR targets the right base: `main`, or the parent branch of a stacked PR.
 - The PR is open with a Conventional Commits title and a body that follows the template.
 - The body names the OpenSpec change, or says that there is none.
 - Each ticked item is true.

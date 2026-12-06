@@ -114,6 +114,7 @@ While you merge:
 - **Remove duplicates.** If two or more personas flag the same file and line for the same reason, list it once and name them, for example "(engineer, designer)". Agreement is a signal that the issue is real.
 - **Keep the sharper description** when two personas describe the same issue in different words.
 - **Move architect, uat, and designer findings into Critical or Warnings** when they have that severity. For example, core code that imports a game, a stored shape change without a migration, or a hard-coded color on a board is Critical.
+- **Treat a `fix` with no test that fails without the fix as Critical** (ADR 0013).
 - **Treat a missed spec scenario as Critical** when the PR claims to implement the change. A scenario that is minor or planned for a later change goes under Suggestions.
 - **Keep "Check on a phone"** when the diff changes the look. jsdom does not paint, so no reviewer can check colors or sizes.
 - Omit empty sections. If no persona found anything, say so in one line.

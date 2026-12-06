@@ -34,7 +34,7 @@ Small, local choices do not need one. If you are not sure, ask the user.
 7. Add a row for the new ADR to the index table in the README.
 8. If the new ADR replaces an older one, set the old ADR's status to `Superseded by NNNN`. Do not change anything else in the old ADR.
 9. If the work is part of an OpenSpec change, link the ADR from that change's `design.md`.
-10. Run `npm run format`.
+10. Format only the ADR files: `npx prettier --write documentation/decisions/`. Do not run `npm run format`, because it can pull unrelated changes into the ADR commit.
 
 ## Guidelines
 
