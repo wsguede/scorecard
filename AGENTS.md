@@ -24,6 +24,10 @@ Paths marked _planned_ do not exist yet. They are added by the change named next
 ```
 .
 +-- AGENTS.md, README.md
++-- .agents/
+|   +-- agents/                     reviewer personas: engineer, architect, uat, designer
+|   +-- skills/                     create-pr, review-pr, whats-next, write-adr
++-- .claude/                        agents and skills link to .agents/; settings.json
 +-- documentation/
 |   +-- prd.md                      product requirements
 |   +-- decisions/                  ADRs (README.md has the index and template)
