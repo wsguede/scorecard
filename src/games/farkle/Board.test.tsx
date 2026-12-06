@@ -245,9 +245,9 @@ describe('Farkle score sheet', () => {
     renderBoard();
     expect(roundRows()).toHaveLength(3);
     for (const row of roundRows()) {
-      for (const td of within(row).getAllByRole('cell')) expect(td).toHaveTextContent('');
+      for (const td of within(row).getAllByRole('cell')) expect(td.textContent).toBe('');
     }
-    for (const name of PLAYERS) expect(totalOf(name)).toHaveTextContent('0');
+    for (const name of PLAYERS) expect(totalOf(name).textContent).toBe('0');
   });
 
   it('adds a row when a new round starts (Row added for a new round)', () => {
@@ -303,16 +303,39 @@ describe('Farkle score sheet', () => {
 describe('Farkle row window', () => {
   afterEach(() => vi.restoreAllMocks());
 
-  /** jsdom does no layout: the rows are 500 px tall and the window shows 132 px. */
-  function mockHeights() {
-    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(500);
-    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(132);
+  const ROWS_HEIGHT = 500;
+  const height = (box: Element) => (box.getAttribute('data-expanded') === 'true' ? 440 : 132);
+
+  /**
+   * jsdom does no layout. The rows are 500 px tall. The window shows 132 px
+   * (3 rows), or 440 px (10 rows) once grown, and clamps `scrollTop` like a browser.
+   */
+  function mockLayout() {
+    const tops = new WeakMap<Element, number>();
+    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(ROWS_HEIGHT);
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(function (this: Element) {
+      return height(this);
+    });
+    vi.spyOn(Element.prototype, 'scrollTop', 'get').mockImplementation(function (this: Element) {
+      return tops.get(this) ?? 0;
+    });
+    vi.spyOn(Element.prototype, 'scrollTop', 'set').mockImplementation(function (
+      this: Element,
+      value: number,
+    ) {
+      tops.set(this, Math.max(0, Math.min(value, ROWS_HEIGHT - height(this))));
+    });
   }
   const rowWindow = () => screen.getByRole('region', { name: 'Score sheet' });
-  const atBottom = () => rowWindow().scrollTop >= 500 - 132;
+  const atBottom = () => rowWindow().scrollTop >= ROWS_HEIGHT - height(rowWindow());
+  const scrollUp = () => {
+    fireEvent.wheel(rowWindow(), { deltaY: -60 });
+    rowWindow().scrollTop -= 60;
+    fireEvent.scroll(rowWindow());
+  };
 
   it('shows the newest rounds (Newest rounds in view)', () => {
-    mockHeights();
+    mockLayout();
     renderBoard(Array.from({ length: 15 }, () => bank(50)));
     expect(rowWindow()).toHaveAttribute('data-expanded', 'false');
     expect(atBottom()).toBe(true);
@@ -322,18 +345,45 @@ describe('Farkle row window', () => {
   });
 
   it('grows when the user scrolls up inside it (Scrolling up shows more rounds)', () => {
-    mockHeights();
+    mockLayout();
     renderBoard(Array.from({ length: 15 }, () => bank(50)));
-    rowWindow().scrollTop = 100;
-    fireEvent.scroll(rowWindow());
+    scrollUp();
     expect(rowWindow()).toHaveAttribute('data-expanded', 'true');
   });
 
-  it('returns to 3 rows at the newest rounds after a turn (Back to the newest rounds after a turn)', () => {
-    mockHeights();
+  it('grows when the user drags the rows down with a finger (Scrolling up shows more rounds)', () => {
+    mockLayout();
     renderBoard(Array.from({ length: 15 }, () => bank(50)));
-    rowWindow().scrollTop = 100;
+    fireEvent.touchStart(rowWindow(), { touches: [{ clientY: 100 }] });
+    fireEvent.touchMove(rowWindow(), { touches: [{ clientY: 140 }] });
+    expect(rowWindow()).toHaveAttribute('data-expanded', 'true');
+  });
+
+  it('grows when the user scrolls up with the keyboard (Scrolling up shows more rounds)', () => {
+    mockLayout();
+    renderBoard(Array.from({ length: 15 }, () => bank(50)));
+    fireEvent.keyDown(rowWindow(), { key: 'ArrowDown' });
+    expect(rowWindow()).toHaveAttribute('data-expanded', 'false');
+    fireEvent.keyDown(rowWindow(), { key: 'PageUp' });
+    expect(rowWindow()).toHaveAttribute('data-expanded', 'true');
+  });
+
+  it('does not grow when a bounce at the end lowers the scroll position', () => {
+    mockLayout();
+    renderBoard(Array.from({ length: 15 }, () => bank(50)));
+    // A finger pushes past the end (it moves up), then the bounce scrolls back.
+    fireEvent.touchStart(rowWindow(), { touches: [{ clientY: 140 }] });
+    fireEvent.touchMove(rowWindow(), { touches: [{ clientY: 100 }] });
+    rowWindow().scrollTop -= 20;
     fireEvent.scroll(rowWindow());
+    expect(rowWindow()).toHaveAttribute('data-expanded', 'false');
+  });
+
+  it('returns to 3 rows at the newest rounds after a turn (Back to the newest rounds after a turn)', () => {
+    mockLayout();
+    renderBoard(Array.from({ length: 15 }, () => bank(50)));
+    scrollUp();
+    expect(rowWindow()).toHaveAttribute('data-expanded', 'true');
     typePoints('50');
     tap('Bank');
     expect(rowWindow()).toHaveAttribute('data-expanded', 'false');

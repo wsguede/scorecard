@@ -65,6 +65,8 @@
 }
 
 html {
+  /* A focused field is scrolled clear of the sticky top bar. */
+  scroll-padding-top: var(--top-bar-height);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
@@ -173,10 +175,14 @@ input:not([type]) {
   opacity: 1;
 }
 
+/*
+ * In the text color with a dashed outline, so it reads on every theme. Not
+ * --danger: that is for actions that lose data, and red is faint on a dark felt.
+ */
 input[aria-invalid='true'] {
-  border-color: var(--danger);
-  outline: 2px solid var(--danger);
-  outline-offset: -1px;
+  border-color: var(--on-surface);
+  outline: 3px dashed var(--on-surface);
+  outline-offset: 1px;
 }
 
 :focus-visible {

@@ -4,13 +4,13 @@
 
 ### Requirement: Optional theme
 
-A module MAY provide a theme: a surface color, a text color for the surface, an accent color, and a text color for the accent. On the game's page at `/<game>` (setup and that game's saved games) and while one of its games is open, the core SHALL apply the theme to the whole page, including the top bar and the core's own controls.
+A module MAY provide a theme: a surface color, a text color for the surface, an accent color, and a text color for the accent. On the game's page at `/<game>` (setup and that game's saved games) and while one of its games is open, the core SHALL apply the theme to the whole page, including the top bar, the core's own controls, and the footer.
 
 #### Scenario: Theme covers the open game
 
 - **GIVEN** a module with a theme whose surface is green
 - **WHEN** the user opens one of its games
-- **THEN** the page background, the top bar, and the Undo control use the theme's colors
+- **THEN** the page background, the top bar, the Undo control, and the footer use the theme's colors
 
 #### Scenario: Theme covers the game page
 

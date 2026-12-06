@@ -1,3 +1,4 @@
+import { useState } from 'preact/hooks';
 import { useCore } from '../../core/context';
 import { ContinueCard } from '../../core/history/ContinueCard';
 import { HistoryList } from '../../core/history/HistoryList';
@@ -7,6 +8,9 @@ import styles from './Home.module.css';
 
 export function Home() {
   const { games } = useCore();
+  // A delete in the saved games can remove the game the Continue card shows.
+  const [, setRevision] = useState(0);
+  const refresh = () => setRevision((n) => n + 1);
   return (
     <>
       <TopBar title="Scorecard" />
@@ -37,7 +41,7 @@ export function Home() {
             ))}
           </ul>
         </section>
-        <HistoryList />
+        <HistoryList onChange={refresh} />
       </main>
     </>
   );

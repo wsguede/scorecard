@@ -75,6 +75,16 @@ describe('Home', () => {
       expect(screen.queryByText(/^Continue/)).not.toBeInTheDocument();
     });
 
+    it('removes the card when its game is deleted from the saved games (Continue card after a delete)', () => {
+      const { storage, after } = seedGames([1, 0]);
+      vi.spyOn(window, 'confirm').mockReturnValue(true);
+      renderApp('/', { storage, now: after(1) });
+      expect(continueCards()).toHaveLength(1);
+      fireEvent.click(screen.getByRole('button', { name: /^Saved games/ }));
+      fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+      expect(continueCards()).toHaveLength(0);
+    });
+
     it('shows no card on a game page (Not on a game page)', () => {
       const { storage, after } = seedGames([1, 0]);
       renderApp('/tally', { storage, now: after(1) });
@@ -149,6 +159,7 @@ describe('Home', () => {
     it('themes each saved games entry by its game (Themed saved games entries)', () => {
       const { storage, now } = seedMixed();
       renderApp('/', { storage, games, now });
+      fireEvent.click(screen.getByRole('button', { name: /^Saved games/ }));
       const list = screen.getByRole('list', { name: 'Saved games' });
       const [themedEntry, plainEntry] = within(list)
         .getAllByRole('listitem')

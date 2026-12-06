@@ -344,7 +344,36 @@ describe('game theme (Optional theme)', () => {
     expect(wrapper).toHaveAttribute('data-scheme', 'dark');
     expect(wrapper).toContainElement(screen.getByRole('banner'));
     expect(wrapper).toContainElement(screen.getByRole('heading', { name: 'New game' }));
-    expect(wrapper).toContainElement(screen.getByText('Saved games', { selector: 'h2' }));
+    expect(wrapper).toContainElement(screen.getByRole('heading', { name: /^Saved games/ }));
+  });
+
+  it('themes the footer and the page behind it in an open game (Theme covers the open game)', async () => {
+    open();
+    const footer = screen.getByRole('contentinfo');
+    expect(themeOf(footer.closest('[data-scheme]'))).toEqual(GREEN_THEME);
+    // The page itself, so pulling past the top or bottom shows the theme too.
+    const root = document.documentElement;
+    expect(root).toHaveAttribute('data-scheme', 'dark');
+    expect(themeOf(root)).toEqual(GREEN_THEME);
+    fireEvent.click(within(screen.getByRole('banner')).getByRole('link', { name: /^Back/ }));
+    fireEvent.click(await screen.findByRole('link', { name: 'Back to home' }));
+    await waitFor(() => expect(currentUrl()).toBe('/'));
+    expect(root).not.toHaveAttribute('data-scheme');
+    expect(themeOf(root).surface).toBe('');
+  });
+
+  it('themes the footer and the page behind it on the game page (Theme covers the game page)', () => {
+    renderApp('/themed', { games });
+    expect(themeOf(screen.getByRole('contentinfo').closest('[data-scheme]'))).toEqual(GREEN_THEME);
+    expect(themeOf(document.documentElement)).toEqual(GREEN_THEME);
+  });
+
+  it('leaves the page neutral after the game page closes', () => {
+    const { unmount } = renderApp('/themed', { games });
+    unmount();
+    expect(document.documentElement).not.toHaveAttribute('data-scheme');
+    expect(document.documentElement).not.toHaveAttribute('data-game');
+    expect(themeOf(document.documentElement).surface).toBe('');
   });
 
   it('sets no theme for a module without one (Module without a theme)', () => {
@@ -352,6 +381,7 @@ describe('game theme (Optional theme)', () => {
     expect(undoButton()).toBeInTheDocument();
     expect(container.querySelector('[style*="--surface"]')).toBeNull();
     expect(container.querySelector('[data-scheme]')).toBeNull();
+    expect(document.documentElement).not.toHaveAttribute('data-scheme');
     cleanup();
     const setup = renderApp('/counter', { games });
     expect(setup.container.querySelector('[style*="--surface"]')).toBeNull();

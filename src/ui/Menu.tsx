@@ -10,12 +10,16 @@ export function Menu({ label, children }: { label: string; children: ComponentCh
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDetailsElement>(null);
 
+  /** Closes the menu and puts focus back on its toggle, so it does not drop to <body>. */
+  const close = () => {
+    setOpen(false);
+    root.current?.querySelector('summary')?.focus();
+  };
+
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      setOpen(false);
-      root.current?.querySelector('summary')?.focus();
+      if (event.key === 'Escape') close();
     };
     const onPointer = (event: Event) => {
       if (!root.current?.contains(event.target as Node)) setOpen(false);
@@ -47,7 +51,7 @@ export function Menu({ label, children }: { label: string; children: ComponentCh
       </summary>
       {open && (
         // Clicks bubble here after the item's own handler, so choosing an item closes the menu.
-        <div class={styles.panel} onClick={() => setOpen(false)}>
+        <div class={styles.panel} onClick={close}>
           {children}
         </div>
       )}

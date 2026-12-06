@@ -23,33 +23,48 @@ function seed(
   return { storage, records };
 }
 
-const history = () => screen.getByRole('list', { name: 'Saved games' });
+const toggle = () => screen.getByRole('button', { name: /^Saved games/ });
+/** The saved games list, opening its section first. */
+const history = () => {
+  if (toggle().getAttribute('aria-expanded') === 'false') fireEvent.click(toggle());
+  return screen.getByRole('list', { name: 'Saved games' });
+};
+/** The list without opening it, for the collapsed checks. */
+const closedHistory = () => screen.getByRole('list', { name: 'Saved games', hidden: true });
 const entries = () =>
   within(history())
     .getAllByRole('listitem')
     .filter((li) => li.parentElement === history());
 
-const sectionTitle = () => screen.getByText('Saved games', { selector: 'h2' });
-const toggleSection = () => fireEvent.click(sectionTitle());
-const countText = () => sectionTitle().closest('summary')!.textContent!.replace('Saved games', '');
+const toggleSection = () => fireEvent.click(toggle());
+const countText = () => toggle().textContent!.replace('Saved games', '');
 
 describe('saved games section', () => {
+  it('has a heading that screen readers expose, with the toggle inside it', () => {
+    const { storage } = seed({});
+    renderApp('/', { storage });
+    const heading = screen.getByRole('heading', { level: 2, name: /^Saved games/ });
+    expect(heading).toContainElement(toggle());
+    expect(heading.closest('summary')).toBeNull();
+  });
+
   it('starts collapsed and shows the count (Collapsed on open)', () => {
     const { storage } = seed({}, {}, {}, {});
     renderApp('/', { storage });
     expect(countText()).toContain('4');
-    expect(history()).not.toBeVisible();
-    for (const entry of entries()) expect(entry).not.toBeVisible();
+    expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+    expect(closedHistory()).not.toBeVisible();
   });
 
   it('opens and closes when the title is tapped (Open and close)', () => {
     const { storage } = seed({}, {});
     renderApp('/', { storage });
     toggleSection();
-    expect(history()).toBeVisible();
+    expect(toggle()).toHaveAttribute('aria-expanded', 'true');
+    expect(closedHistory()).toBeVisible();
     expect(entries()[0]).toBeVisible();
     toggleSection();
-    expect(history()).not.toBeVisible();
+    expect(closedHistory()).not.toBeVisible();
   });
 
   it('counts only the games of the page (Count on a game page)', () => {
@@ -57,25 +72,25 @@ describe('saved games section', () => {
     renderApp('/counter', { storage });
     expect(countText()).toContain('3');
     expect(countText()).not.toContain('4');
-    expect(history()).not.toBeVisible();
+    expect(closedHistory()).not.toBeVisible();
   });
 
   it('is collapsed again after leaving the page (Collapsed again after leaving)', async () => {
     const { storage } = seed({});
     renderApp('/', { storage });
     toggleSection();
-    expect(history()).toBeVisible();
+    expect(closedHistory()).toBeVisible();
     fireEvent.click(screen.getByRole('link', { name: 'Counter' }));
     await waitFor(() => expect(currentUrl()).toBe('/counter'));
     fireEvent.click(await screen.findByRole('link', { name: 'Back to home' }));
     await waitFor(() => expect(currentUrl()).toBe('/'));
-    expect(history()).not.toBeVisible();
+    expect(closedHistory()).not.toBeVisible();
   });
 
   it('shows no section without games (No games yet)', () => {
     renderApp('/');
     expect(screen.getByText('No games yet.')).toBeVisible();
-    expect(screen.queryByText('Saved games', { selector: 'summary *' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Saved games/ })).not.toBeInTheDocument();
   });
 });
 

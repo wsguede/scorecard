@@ -75,6 +75,15 @@ export function NewGameSetup({
     if (found.every((error) => error === null)) onStart(names);
   };
 
+  const list = useRef<HTMLOListElement>(null);
+
+  /** Return in any field but the last goes to the next field. Only the last field or Start starts. */
+  const onKeyDown = (event: KeyboardEvent, index: number) => {
+    if (event.key !== 'Enter' || index === fields.length - 1) return;
+    event.preventDefault();
+    list.current?.querySelectorAll('input')[index + 1]?.focus();
+  };
+
   const Art = entry.Art;
 
   return (
@@ -88,7 +97,7 @@ export function NewGameSetup({
         <h2 class={styles.title}>New game</h2>
         <p class={styles.range}>{playerRange(min, max)}</p>
       </div>
-      <ol class={styles.fields}>
+      <ol class={styles.fields} ref={list}>
         {fields.map((field, index) => {
           const id = `${idPrefix}-${field.key}`;
           const error = errors[index] ?? null;
@@ -101,6 +110,8 @@ export function NewGameSetup({
                 autocomplete="off"
                 aria-label={defaultName(index)}
                 placeholder={defaultName(index)}
+                enterkeyhint={index === fields.length - 1 ? 'go' : 'next'}
+                onKeyDown={(event) => onKeyDown(event, index)}
                 value={field.name}
                 onInput={(event) => setName(field.key, event.currentTarget.value)}
                 aria-invalid={error ? 'true' : undefined}

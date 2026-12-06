@@ -4,18 +4,23 @@
   background: var(--raised);
 }
 
+.heading {
+  font-size: 1.05rem;
+}
+
 .summary {
   display: flex;
   align-items: center;
   gap: 10px;
+  width: 100%;
   min-height: 52px;
   padding: 0 14px;
-  list-style: none;
-  cursor: pointer;
-}
-
-.summary::-webkit-details-marker {
-  display: none;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
 }
 
 .title {
@@ -38,7 +43,7 @@
   transition: transform 150ms ease;
 }
 
-.section[open] .arrow {
+.section[data-open='true'] .arrow {
   transform: rotate(180deg);
 }
 

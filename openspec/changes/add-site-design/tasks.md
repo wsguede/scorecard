@@ -90,10 +90,39 @@
 - [x] 14.5 Fix from the phone screenshot: square rail corners and scrolling content showed beside the sticky top's rounded corners, the sticky top's felt did not match the board's, and an empty farkle showed "lost 0". Write failing tests (sticky backing CSS, no lost points for an empty farkle), then put the sticky top on a square backing in the page color, share one side-to-side felt and rail line between board and top, use one tint for strip, rows, and totals, and hide "lost 0"; verify the tests pass
 - [x] 14.6 Fix from the second screenshot: the board's outer drop shadow darkened the page around it, so the sticky top's flat backing showed as a lighter square at the corner. Write a failing CSS test (no outer shadow on the board), then remove the shadow; verify the test passes
 
+## 15. Fixes from the PR #3 review
+
+- [x] 15.1 Continue card after a delete: write a failing test (delete the Continue card's game from the saved games on the home page; expect no card), then refresh the home page from `HistoryList`'s `onChange`; add the "Continue card after a delete" scenario; verify the test passes
+- [x] 15.2 Row window after a turn: make the test's layout mock follow `data-expanded` and clamp `scrollTop`, see "Back to the newest rounds after a turn" fail, then scroll to the bottom only once the window is 3 rows tall and drop the shrink transition; verify the test passes
+- [x] 15.3 Footer and page edge in the game theme: write failing tests (footer and `<html>` themed on `/<game>` and in an open game, neutral again after leaving), then set the theme on `<html>` while a `ThemeScope` is mounted; verify the tests pass
+- [x] 15.4 Row window grows only on the user's own scroll up: write failing tests (finger drag down and PageUp grow it; a bounce does not), then grow on wheel up, ArrowUp, PageUp, Home, or a finger dragging down; add the "A bounce does not grow the window" scenario; verify the tests pass
+- [x] 15.5 Return in a name field: write a failing test, then move to the next field on Return with `enterkeyhint="next"`, and start only from the last field (`enterkeyhint="go"`) or Start; add the requirement; verify the test passes
+- [x] 15.6 Readable marks: write failing CSS tests, then mark invalid fields in `--on-surface` with a dashed outline instead of `--danger`, draw the ▶ marker in the text color, and raise crossed-out text to opacity 0.8; verify the tests pass
+- [x] 15.7 Sheet layout: write failing CSS tests, then let hot dice parts wrap, give the window and strips the same hidden scrollbars, pin the round column, derive `--sheet-line` and `--sheet-strong-line` from `--on-surface` instead of redefining `--line`, and share `--board-pad` and `--rail-width` with the sticky top; end a long current name in an ellipsis; verify the tests pass
+- [x] 15.8 Focus: write a failing test, then return focus to the menu toggle after an item is chosen; add `scroll-padding-top` for the top bar and a scroll margin for the Start bar; verify the tests pass
+- [x] 15.9 Saved games heading: change the tests to expect a heading that holds a button with `aria-expanded`, then replace the `<details>` section with that pattern; verify the tests pass
+- [x] 15.10 Test gaps: add tests for the Farkle theme and art, the felt CSS, the 3-row and 10-row heights, the sticky top's `top`, exact empty cells and zero totals, "1." or "#1" in setup rows, and `continueItem` with items in any order (which needed a fix: it now picks the newest by date); verify all pass
+- [x] 15.11 Small fixes: Delete in the saved games uses `.danger`, long player names wrap on the Continue card and in the saved games, remove the event cast in `ScoreSheet.tsx`; verify `npm run check` passes
+- [x] 15.12 Docs: correct the theme scope in ADR 0018, AGENTS.md, and `src/games/types.ts`; add the design rules the review found to AGENTS.md; update proposal.md and design.md (Decisions 3, 7, 16, 17, and 18); add MODIFIED "Board failure", "History on the home page", and "History on a game page"; verify `openspec validate add-site-design --strict` passes
+
 ## 9. Integration check
 
 - [x] 9.1 Run `npm run check` and `openspec validate add-site-design --strict`; verify both pass
-- [ ] 9.2 Check by hand on a real phone, with `npm run dev -- --host`, at 320 px and 375 px wide, in light and dark, portrait and landscape: no sideways scroll, every control is at least 44 px, nothing under the notch, the Farkle page looks the same in light and dark, and a 10-player Farkle game fits; verify each item and note any fix as a new task
+- [ ] 9.2 Check by hand on a real phone, with `npm run dev -- --host`, at 320 px and 375 px wide, in light and dark, portrait and landscape; verify each item and note any fix as a new task:
+  - no sideways page scroll on any page, including Farkle with 10 players
+  - every control is at least 44 by 44 px: the menu toggle, the remove buttons, and the Saved games title
+  - nothing under the notch or the home bar, including the board rails and the Start bar
+  - the Farkle page looks the same in light and dark, and the home page follows the device setting
+  - on `/farkle` and in an open game, no neutral footer strip, and no neutral color when pulling past the top or bottom on iOS
+  - in a Farkle game, the top bar, dice, and names stay in view until the totals reach them
+  - in round 8 or later, scrolling up in the row window grows it to at most 10 rows; after Bank it shows the newest rounds and the points field does not jump
+  - at the end of the row window, a scroll down moves the page on, and a bounce does not grow the window
+  - with 10 players, the current column stays in view, names, rows, and totals line up, the round numbers stay in view, and "10,000" fits in the totals
+  - with 2 players at 320 px, a bank of 500 + 350 + 200 shows its parts in full
+  - on setup with 10 players and the keyboard open, Start stays visible and the focused field is not hidden; Return in the first field goes to the second
+  - an invalid points value and a duplicate name show a visible mark on the green felt
+  - on desktop or Android with visible scrollbars, the sheet columns line up with 2 players
+  - the current player's column has the gold outline
 
 ## Workflow follow-up
 

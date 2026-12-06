@@ -151,7 +151,27 @@ describe('NewGameSetup', () => {
 
   it('shows no player number in a row (No player numbers)', () => {
     render(<NewGameSetup entry={wide} onStart={vi.fn()} />);
-    expect(screen.queryByText('1')).not.toBeInTheDocument();
-    expect(screen.queryByText('2')).not.toBeInTheDocument();
+    const rows = screen.getAllByRole('listitem');
+    expect(rows).toHaveLength(2);
+    // Any visible number, such as "1", "1." or "#1". The fields themselves hold no text.
+    for (const row of rows) expect(row.textContent).not.toMatch(/\d/);
+  });
+
+  it('moves to the next field on Return instead of starting (Return goes to the next field)', () => {
+    const onStart = vi.fn();
+    render(<NewGameSetup entry={wide} onStart={onStart} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add player' }));
+    const [first, second, third] = nameFields();
+    expect(first).toHaveAttribute('enterkeyhint', 'next');
+    expect(second).toHaveAttribute('enterkeyhint', 'next');
+    expect(third).toHaveAttribute('enterkeyhint', 'go');
+    type(first!, 'Ann');
+    first!.focus();
+    // fireEvent returns false when the handler stops the browser's default: here, submitting the form.
+    expect(fireEvent.keyDown(first!, { key: 'Enter' })).toBe(false);
+    expect(second).toHaveFocus();
+    expect(onStart).not.toHaveBeenCalled();
+    // In the last field, Return starts the game as usual.
+    expect(fireEvent.keyDown(third!, { key: 'Enter' })).toBe(true);
   });
 });

@@ -99,6 +99,22 @@ Start SHALL stay visible at the bottom of the screen while the player list is on
 - **WHEN** the user scrolls through the player list
 - **THEN** Start stays visible at the bottom of the screen
 
+### Requirement: Return goes to the next field
+
+Pressing Return in a name field other than the last SHALL move to the next field and SHALL NOT start the game. Return in the last field SHALL start the game, as Start does.
+
+#### Scenario: Return in the first field
+
+- **GIVEN** three name fields
+- **WHEN** the user types "Ann" in the first field and presses Return
+- **THEN** the second field has focus and the game has not started
+
+#### Scenario: Return in the last field
+
+- **GIVEN** the last name field has focus
+- **WHEN** the user presses Return
+- **THEN** the game starts as if the user tapped Start
+
 ## MODIFIED Requirements
 
 ### Requirement: Duplicate names are refused

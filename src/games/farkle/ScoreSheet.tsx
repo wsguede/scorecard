@@ -1,4 +1,4 @@
-import type { ComponentChildren } from 'preact';
+import type { ComponentChildren, TargetedEvent } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { FarkleState, Turn } from './rules';
 import styles from './ScoreSheet.module.css';
@@ -66,7 +66,8 @@ export function ScoreSheet({
   const rowWindow = useRef<HTMLDivElement>(null);
   const totalsStrip = useRef<HTMLDivElement>(null);
   const roundHeader = useRef<HTMLTableCellElement>(null);
-  const lastTop = useRef(0);
+  const touchY = useRef<number | null>(null);
+  const toNewest = useRef(true);
   const [expanded, setExpanded] = useState(false);
 
   const count = state.playerCount;
@@ -80,14 +81,20 @@ export function ScoreSheet({
 
   const strips = () => [namesStrip.current, rowWindow.current, totalsStrip.current];
 
-  // After every turn: back to 3 rows, scrolled to the newest round.
+  // After every turn: back to 3 rows, then scrolled to the newest round.
   useLayoutEffect(() => {
+    toNewest.current = true;
     setExpanded(false);
-    const box = rowWindow.current;
-    if (!box) return;
-    box.scrollTop = box.scrollHeight;
-    lastTop.current = box.scrollTop;
   }, [state.turns.length]);
+
+  // Scrolls only once the window is 3 rows tall again. While it is still 10
+  // rows tall, the bottom is a different scroll position.
+  useLayoutEffect(() => {
+    const box = rowWindow.current;
+    if (!box || expanded || !toNewest.current) return;
+    toNewest.current = false;
+    box.scrollTop = box.scrollHeight;
+  }, [state.turns.length, expanded]);
 
   // Keeps the current player's column in view. Sets scrollLeft, not
   // scrollIntoView, so the page does not jump up or down.
@@ -103,16 +110,35 @@ export function ScoreSheet({
     syncLeft(box, strips());
   }, [current, count]);
 
-  const onWindowScroll = () => {
+  /*
+   * Only the user's own move toward older rounds grows the window: a wheel or
+   * key up, or a finger dragging the rows down. A drop in scrollTop alone is
+   * not enough: on iOS the bounce at the end of the rows also lowers it.
+   */
+  const grow = () => {
     const box = rowWindow.current;
-    if (!box) return;
-    syncLeft(box, strips());
-    // Only a scroll up grows the window. Our own scroll to the newest round goes down.
-    if (box.scrollTop < lastTop.current - 1) setExpanded(true);
-    lastTop.current = box.scrollTop;
+    if (box && box.scrollTop > 0) setExpanded(true);
+  };
+  const onWheel = (event: WheelEvent) => {
+    if (event.deltaY < 0) grow();
+  };
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (['ArrowUp', 'PageUp', 'Home'].includes(event.key)) grow();
+  };
+  const onTouchStart = (event: TouchEvent) => {
+    touchY.current = event.touches[0]?.clientY ?? null;
+  };
+  const onTouchMove = (event: TouchEvent) => {
+    const y = event.touches[0]?.clientY;
+    if (y === undefined || touchY.current === null) return;
+    if (y > touchY.current + 4) grow();
+    touchY.current = y;
   };
 
-  const onStripScroll = (event: Event) => syncLeft(event.currentTarget as HTMLElement, strips());
+  const onWindowScroll = (event: TargetedEvent<HTMLDivElement, Event>) =>
+    syncLeft(event.currentTarget, strips());
+  const onStripScroll = (event: TargetedEvent<HTMLDivElement, Event>) =>
+    syncLeft(event.currentTarget, strips());
 
   const name = (index: number) => players[index] ?? `Player ${index + 1}`;
   const columns = Array.from({ length: count }, (_, player) => player);
@@ -145,8 +171,10 @@ export function ScoreSheet({
                   <th class={styles.round} />
                   {columns.map((player) => (
                     <th key={player} class={player === current ? styles.current : undefined}>
-                      {marker(player)}
-                      <span class={styles.name}>{name(player)}</span>
+                      <span class={styles.head}>
+                        {marker(player)}
+                        <span class={styles.name}>{name(player)}</span>
+                      </span>
                     </th>
                   ))}
                 </tr>
@@ -160,6 +188,10 @@ export function ScoreSheet({
         class={styles.window}
         ref={rowWindow}
         onScroll={onWindowScroll}
+        onWheel={onWheel}
+        onKeyDown={onKeyDown}
+        onTouchStart={onTouchStart}
+        onTouchMove={onTouchMove}
         role="region"
         aria-label="Score sheet"
         tabIndex={0}

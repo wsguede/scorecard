@@ -49,6 +49,11 @@ describe('continueItem', () => {
     expect(continueItem(items, NOW)?.id).toBe('new');
   });
 
+  it('returns the newest game whatever the order of the items (Only the newest)', () => {
+    const items = [game('old', hoursAgo(5)), game('new', hoursAgo(1)), game('mid', hoursAgo(3))];
+    expect(continueItem(items, NOW)?.id).toBe('new');
+  });
+
   it('skips a game updated 73 hours ago (Older than 72 hours)', () => {
     expect(continueItem([game('a', hoursAgo(73))], NOW)).toBeNull();
   });

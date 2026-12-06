@@ -15,24 +15,29 @@ export function formatDate(iso: string): string {
   return date.toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
 }
 
-/** Saved games, newest first. All games, or only those of `game`. */
-export function HistoryList({ game }: { game?: string }) {
+/**
+ * Saved games, newest first. All games, or only those of `game`. `onChange`
+ * runs after a delete, so the page can refresh parts that read the same
+ * records, such as the Continue card.
+ */
+export function HistoryList({ game, onChange }: { game?: string; onChange?: () => void }) {
   const { store } = useCore();
   const [, refresh] = useState(0);
-  const headingId = useId();
+  const titleId = useId();
   const items = historyItems(store, game);
 
   const remove = (item: HistoryItem) => {
     if (!window.confirm('Delete this game? This cannot be undone.')) return;
     store.remove(item.id);
     refresh((n) => n + 1);
+    onChange?.();
   };
 
   if (items.length === 0) return <p class="muted">No games yet.</p>;
 
   return (
-    <Collapsible title="Saved games" count={items.length} headingId={headingId}>
-      <ul class={styles.list} aria-labelledby={headingId}>
+    <Collapsible title="Saved games" count={items.length} titleId={titleId}>
+      <ul class={styles.list} aria-labelledby={titleId}>
         {items.map((item) => (
           <li
             key={item.id}
@@ -40,7 +45,7 @@ export function HistoryList({ game }: { game?: string }) {
             {...(item.kind === 'game' && themeProps(item.entry.id, item.entry.theme))}
           >
             <Entry item={item} />
-            <button type="button" class={styles.delete} onClick={() => remove(item)}>
+            <button type="button" class={`danger ${styles.delete}`} onClick={() => remove(item)}>
               Delete
             </button>
           </li>

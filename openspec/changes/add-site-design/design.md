@@ -44,7 +44,7 @@ Every core part uses four roles: `--surface`, `--on-surface`, `--accent`, and `-
 
 `GameModule` gets an optional `theme?: GameTheme`, where `GameTheme` is `{ surface, onSurface, accent, onAccent }`, each a `#rrggbb` string. Hex only keeps the contrast check a small pure function.
 
-`GameView` wraps the open game, including the top bar, in an element with `data-game={entry.id}` and the four values set as inline custom properties. That element sets `color-scheme: only light` or `only dark` from the surface brightness, so form controls match. Setup and history pages do not get the wrapper. The core reads the theme from the registry entry. It never imports game CSS (ADR 0004).
+`ThemeScope` (`src/ui/ThemeScope.tsx`) wraps the open game, including the top bar, in an element with `data-game={entry.id}`, `data-scheme`, and the four values set as inline custom properties. `data-scheme` sets `color-scheme: only light` or `only dark` from the surface brightness, so form controls match. Decision 13 extends the wrapper to the game's page (setup and its saved games). While a `ThemeScope` is mounted, it also sets the same values on `<html>`, so the footer (rendered by `App`, outside the pages) and the color shown when the user pulls past the end of the page match the game; it removes them when it unmounts. The core reads the theme from the registry entry. It never imports game CSS (ADR 0004).
 
 The board paints anything richer than flat colors itself, in its own CSS Module. For Farkle that is the felt gradient and the wood rail. The board also sets its own background, so the PNG snapshot of the board shows the table (`farkle` spec).
 
@@ -71,11 +71,11 @@ The open game's menu is a `<details>` element with a `<summary>` button ("Game m
 - Alternative: the Popover API. Fine in current browsers, but jsdom does not implement it, so tests could not open the menu.
 - Alternative: a hand-made menu with ARIA roles. More code and more ways to get keyboard handling wrong.
 
-### 7. Collapsible saved games as `<details>`
+### 7. Collapsible saved games: a heading with a disclosure button
 
-`src/ui/Collapsible.tsx` renders `<details>` with a `<summary>` that holds the title and a count. It never sets `open` from props, so each page load starts collapsed (`game-history` spec). Leaving and returning to a page remounts it, so it starts collapsed again. With zero items, `HistoryList` renders "No games yet." with no section.
+`src/ui/Collapsible.tsx` renders an `<h2>` that holds a `<button aria-expanded>` with the title and a count, and a body with the `hidden` attribute while closed. Its open state starts `false` on every mount, so each page load starts collapsed (`game-history` spec). Leaving and returning to a page remounts it, so it starts collapsed again. With zero items, `HistoryList` renders "No games yet." with no section. The list inside is labelled by the title text alone, without the count.
 
-- Alternative: a button with `aria-expanded` and state. Native `<details>` gives the same accessibility with no state, and works before JavaScript loads.
+- Alternative: native `<details>` with the heading inside `<summary>`. It was the first version. The PR review found that `summary` acts as a button, so many screen readers do not expose a heading inside it.
 
 ### 8. Continue card: a pure selector with an injected clock
 
@@ -135,30 +135,49 @@ Third phone check: the player names scroll away while the scorekeeper types poin
 - **Three parts that scroll sideways together.** A sticky header must not sit inside a box that scrolls sideways: that box becomes the sticky's scroll container, so the header would stick to the box, not to the page. So the sheet has three parts: a sticky top (rail edge, dice, names strip), the row window, and a totals strip. All three use the same column widths (`table-layout: fixed`, width `max(100%, 2.25rem + players × 5.5rem)`). A scroll on any one of them sets the same `scrollLeft` on the other two.
 - **One table for screen readers.** The row window holds the only semantic `<table>`: its `<thead>` and `<tfoot>` cells keep their text in visually hidden spans, at zero height. The visible names strip and totals strip are `aria-hidden`. Screen readers read one table with headers, rows, and totals.
 - **Sticky top.** The top is `position: sticky` at `top: var(--top-bar-height)` inside a wrapper that ends with the totals strip. When the totals reach it, it scrolls away with them. The board's rail top edge moves onto the sticky top. No ancestor has `overflow` set.
-- **Row window.** The window's height is 3 rows (`--rows: 3`), or 10 when expanded. An effect scrolls it to the bottom (newest) after every turn and collapses it. A scroll event that moves up while not at the bottom, and that the effect did not cause, expands it. The state is on the region as `data-expanded`, which tests read.
+- **Row window.** The window's height is 3 rows, or 10 when expanded. After every turn an effect collapses it; a second effect scrolls it to the bottom (newest) once it is 3 rows tall again. Scrolling while it is still 10 rows tall would land inside the old height. The window grows with a transition but shrinks at once, for the same reason. Only the user's own move toward older rounds expands it: a wheel up, ArrowUp, PageUp, or Home, or a finger dragging the rows down. A drop in `scrollTop` alone does not, because the iOS bounce at the end of the rows also lowers it. The state is on the region as `data-expanded`, which tests read.
+- **Same columns everywhere.** The window and both strips hide their scrollbars, so a scrollbar cannot make the window's columns narrower than the strips'. The round column is pinned (`position: sticky; left: 0`) on a solid color, so the round numbers stay in view with 10 players.
+- **Sheet colors.** Lines are `--sheet-line` and `--sheet-strong-line`, derived from `--on-surface`. The sheet does not redefine the core's `--line`. The sticky top's backing reaches over `--board-pad` and `--rail-width`, which `Board.module.css` sets.
 
 ### 17. File layout
 
 ```
 src/ui/
-  global.css            reset, tokens, light override, base elements
-  contrast.ts(+test)    WCAG contrast ratio
+  global.css (+ global.css.test.ts)     reset, tokens, light override, base elements
+  contrast.ts (+test)                   WCAG contrast ratio
+  ThemeScope.tsx + .module.css          themeProps and the page theme wrapper
   TopBar.tsx + .module.css (+test)
   Menu.tsx + .module.css (+test)        the top bar's details menu
-  Collapsible.tsx + .module.css (+test)
-src/core/history/ContinueCard.tsx + .module.css (+test)
-src/app/pages/*.module.css               page layouts and home tiles
-src/games/farkle/Board.module.css        felt, rail, dice, score rows
-src/games/farkle/index.ts                adds `theme`
+  Collapsible.tsx + .module.css         tested through HistoryList.test.tsx
+src/core/history/ContinueCard.tsx + .module.css   tested through Home.test.tsx
+src/app/Footer.module.css, src/app/pages/*.module.css   footer, page layouts, home tiles
+src/games/farkle/
+  index.ts                              adds `theme` and `Art`
+  Dice.tsx + .module.css                the dice and the dice art
+  Board.module.css                      felt, rail, turn box
+  ScoreSheet.tsx + .module.css          the score sheet (Decisions 11 and 16)
+  ScoreSheet.css.test.ts                CSS checks for causes jsdom cannot see
 ```
 
 `AGENTS.md` drops "planned" from `src/ui/`.
+
+### 18. Fixes from the PR review
+
+The review of PR #3 (engineer, architect, uat, designer) found these. Each fix has a test that was seen to fail first, except pure style changes.
+
+- **Continue card after a delete.** `HistoryList` takes an `onChange` callback. `Home` passes one that re-renders the page, so the Continue card reads the store again.
+- **`continueItem` picks the newest by update time**, not the first item, so it does not depend on the order it is given.
+- **Return in a name field** moves to the next field (`enterkeyhint="next"`). Only the last field (`enterkeyhint="go"`) or Start submits. Default names made an early Return start a game with "Player 2".
+- **Invalid fields** are marked in `--on-surface` with a dashed outline, not `--danger`: red on the Farkle felt is about 1.8 to 1, and `--danger` is for actions that lose data.
+- **Focus.** The menu puts focus back on its toggle after an item is chosen. `html` has `scroll-padding-top: var(--top-bar-height)`, and setup fields have a bottom scroll margin for the Start bar.
+- **Delete** in the saved games uses `.danger`, like Delete in the game menu.
+- **Sheet text.** Hot dice parts wrap at the `+` signs instead of being cut off. Crossed-out text uses opacity 0.8. The ▶ marker is in the text color; the accent outline marks the column. A long current name ends in an ellipsis.
 
 ## Risks / Trade-offs
 
 - [jsdom does not lay out or paint, so tests cannot see colors, sizes, or the notch] → The specs' look scenarios are checked by hand. `tasks.md` has a manual check on a real phone at 320 px and 375 px, in light and dark, portrait and landscape.
 - [Vitest does not process CSS Modules by default, so class names may be empty in tests] → Tests query by role and visible text (AGENTS.md), never by class. Set `test.css.modules.classNameStrategy` only if a test needs a class.
-- [jsdom's support for opening `<details>` by clicking `<summary>` may differ from browsers] → Tests check the `open` state after a click. If jsdom does not toggle it, test through the element's `open` property and keep one manual check.
+- [jsdom's support for opening `<details>` by clicking `<summary>` may differ from browsers] → The menu controls `open` from state. The saved games section uses a button and the `hidden` attribute, which jsdom handles.
 - [`color-mix()` needs a 2023 or later browser] → All target phone browsers support it. An older browser falls back to the base color with no derived shade, which is still readable.
 - [A theme's four colors pass contrast, but derived shades may not] → Derived shades are used only for lines and secondary text. The manual check covers them for each theme.
 - [The theme wrapper sets colors inline, so a board can override core colors only through the same four variables] → This is intended. It keeps core parts readable on every theme.

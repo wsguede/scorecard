@@ -22,8 +22,10 @@ export interface GameResult {
 }
 
 /**
- * A game's colors (ADR 0018). While one of its games is open, the core sets
- * these on the whole page, top bar and core controls included. Each value is a
+ * A game's colors (ADR 0018). On the game's page (setup and its saved games)
+ * and while one of its games is open, the core sets these on the whole page:
+ * top bar, core controls, and footer. On the home page it sets them on the
+ * game's tile, the Continue card, and the saved games entries. Each value is a
  * `#rrggbb` string. Each text color must reach a 4.5 to 1 contrast ratio on
  * its background; a registry test checks it.
  */
@@ -76,9 +78,10 @@ export interface GameModule<State, Action> {
    */
   isState?(state: unknown, players: readonly string[]): state is State;
   /**
-   * Optional. The colors of the open game's page. Without it, the open game
-   * uses the neutral app look. Anything richer than flat colors (a texture, a
-   * gradient) the `Board` paints itself.
+   * Optional. The game's colors, for its page, the open game, and its parts of
+   * the home page (see `GameTheme`). Without it, the game uses the neutral app
+   * look. Anything richer than flat colors (a texture, a gradient) the `Board`
+   * paints itself.
    */
   theme?: GameTheme;
   /**

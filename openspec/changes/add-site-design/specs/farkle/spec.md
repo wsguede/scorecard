@@ -18,7 +18,7 @@ The open Farkle game SHALL look like a dice table: a green felt surface, a row o
 
 ### Requirement: Current player stands out
 
-The board SHALL mark the current player's column on the score sheet with the accent color and with a visible marker that does not depend on color, and SHALL expose that column's header as the current item to assistive technology. When the game is over, no column SHALL be marked.
+The board SHALL mark the current player's column on the score sheet with an accent outline and with a visible marker in the text color that does not depend on color, and SHALL expose that column's header as the current item to assistive technology. When the game is over, no column SHALL be marked.
 
 #### Scenario: Current player marked
 
@@ -53,7 +53,7 @@ A banked turn SHALL show its points and, when the turn had more than one part, t
 #### Scenario: Hot dice parts on the sheet
 
 - **WHEN** Ann banks a turn of 500, 350, and 200
-- **THEN** her cell shows 1,050 and the parts 500 + 350 + 200
+- **THEN** her cell shows 1,050 and the parts 500 + 350 + 200 in full, even on a screen 320 px wide
 
 #### Scenario: Farkle cell
 
@@ -82,7 +82,7 @@ The sheet SHALL start with 3 round rows. It SHALL add a row when a new round sta
 
 ### Requirement: Row window
 
-The rows SHALL be in a window 3 rows tall that shows the newest rounds. When the user scrolls up inside the window, it SHALL grow to show up to 10 rows, and scroll beyond that. When the next turn ends, the window SHALL return to 3 rows and show the newest rounds.
+The rows SHALL be in a window 3 rows tall that shows the newest rounds. When the user scrolls up inside the window, it SHALL grow to show up to 10 rows, and scroll beyond that. Only the user's own scroll up SHALL grow it; a bounce at the end of the rows SHALL NOT. When the next turn ends, the window SHALL return to 3 rows and show the newest rounds.
 
 #### Scenario: Newest rounds in view
 
@@ -94,6 +94,12 @@ The rows SHALL be in a window 3 rows tall that shows the newest rounds. When the
 - **GIVEN** a game in round 6
 - **WHEN** the user scrolls up inside the window
 - **THEN** the window grows to show up to 10 rows
+
+#### Scenario: A bounce does not grow the window
+
+- **GIVEN** the window shows the newest rounds
+- **WHEN** the user scrolls down past the end of the rows and the rows bounce back
+- **THEN** the window stays 3 rows tall
 
 #### Scenario: Back to the newest rounds after a turn
 
@@ -113,7 +119,7 @@ While the page scrolls, the top of the board (the rail's top edge, the dice, and
 
 ### Requirement: Sheet with many players
 
-When the columns do not fit the screen, the sheet SHALL scroll sideways inside its own area, the page SHALL NOT scroll sideways, and the current player's column SHALL be scrolled into view.
+When the columns do not fit the screen, the sheet SHALL scroll sideways inside its own area, the page SHALL NOT scroll sideways, and the current player's column SHALL be scrolled into view. The round numbers, the names, the rows, and the totals SHALL stay lined up, and the round numbers SHALL stay in view.
 
 #### Scenario: Many players
 

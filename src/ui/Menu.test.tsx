@@ -50,4 +50,19 @@ describe('Menu', () => {
     expect(onPick).toHaveBeenCalledOnce();
     expect(item()).not.toBeInTheDocument();
   });
+
+  // Otherwise focus drops to <body>, for example after a cancelled Delete prompt.
+  it('returns focus to the menu toggle after an item is chosen', () => {
+    renderMenu();
+    toggle();
+    fireEvent.click(item()!);
+    expect(screen.getByText('Game menu').closest('summary')).toHaveFocus();
+  });
+
+  it('returns focus to the menu toggle on Escape', () => {
+    renderMenu();
+    toggle();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.getByText('Game menu').closest('summary')).toHaveFocus();
+  });
 });

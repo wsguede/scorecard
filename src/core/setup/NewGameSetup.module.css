@@ -45,6 +45,8 @@
 
 .input {
   grid-column: 1;
+  /* A focused field is scrolled clear of the sticky Start bar (about 76 px). */
+  scroll-margin-bottom: 96px;
 }
 
 .remove {
@@ -64,7 +66,6 @@
 
 .error::before {
   content: '! ';
-  color: var(--danger);
 }
 
 .add {

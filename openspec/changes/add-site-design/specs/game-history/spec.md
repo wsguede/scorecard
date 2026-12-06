@@ -72,8 +72,41 @@ The home page SHALL show one Continue card for the most recently updated game th
 - **WHEN** the user opens the home page
 - **THEN** there is no Continue card
 
+#### Scenario: Continue card after a delete
+
+- **GIVEN** the home page shows a Continue card for a game
+- **WHEN** the user deletes that game from the saved games
+- **THEN** the Continue card is gone
+
 #### Scenario: Not on a game page
 
 - **GIVEN** a Farkle game in progress, updated 1 hour ago
 - **WHEN** the user opens `/farkle`
 - **THEN** there is no Continue card
+
+## MODIFIED Requirements
+
+### Requirement: History on the home page
+
+The home page SHALL list every stored game of every type, most recently updated first, in the saved games section (see "Saved games start collapsed").
+
+#### Scenario: All games, newest first
+
+- **GIVEN** a Farkle game updated yesterday and a Farkle game updated today
+- **WHEN** the user opens the home page and opens the saved games section
+- **THEN** both games are listed and the one updated today is first
+
+#### Scenario: No games yet
+
+- **WHEN** no games are stored
+- **THEN** the home page says there are no games yet
+
+### Requirement: History on a game page
+
+A game's page `/<game>` SHALL list only the stored games of that type, most recently updated first, in the saved games section (see "Saved games start collapsed").
+
+#### Scenario: Only one type
+
+- **GIVEN** stored games of two different types
+- **WHEN** the user opens `/farkle` and opens the saved games section
+- **THEN** only the Farkle games are listed

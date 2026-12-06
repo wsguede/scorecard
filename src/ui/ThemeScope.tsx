@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact';
+import { useLayoutEffect } from 'preact/hooks';
 import type { GameTheme } from '../games/types';
 import { isDark } from './contrast';
 import styles from './ThemeScope.module.css';
@@ -23,7 +24,13 @@ export function themeProps(id: string, theme: GameTheme | undefined) {
   };
 }
 
-/** A whole page in a game's theme: top bar and content. */
+const ROLES = ['--surface', '--on-surface', '--accent', '--on-accent'] as const;
+
+/**
+ * A whole page in a game's theme: top bar and content. While it is mounted, the
+ * theme is also set on `<html>`, so the footer and the color shown when the
+ * user pulls past the top or bottom of the page match the game.
+ */
 export function ThemeScope({
   id,
   theme,
@@ -33,6 +40,20 @@ export function ThemeScope({
   theme: GameTheme | undefined;
   children: ComponentChildren;
 }) {
+  useLayoutEffect(() => {
+    const { 'data-scheme': scheme, style } = themeProps(id, theme);
+    if (!scheme) return;
+    const root = document.documentElement;
+    root.dataset['game'] = id;
+    root.dataset['scheme'] = scheme;
+    for (const role of ROLES) root.style.setProperty(role, style[role]);
+    return () => {
+      delete root.dataset['game'];
+      delete root.dataset['scheme'];
+      for (const role of ROLES) root.style.removeProperty(role);
+    };
+  }, [id, theme]);
+
   return (
     <div class={styles.scope} {...themeProps(id, theme)}>
       {children}
