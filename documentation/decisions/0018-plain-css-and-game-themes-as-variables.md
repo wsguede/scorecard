@@ -15,7 +15,7 @@ Style the app with plain CSS. A global stylesheet (`src/ui/global.css`) holds a 
 
 Every core part reads its colors from four custom properties: `--surface`, `--on-surface`, `--accent`, and `--on-accent`. Lines, muted text, and raised cards are derived from them with `color-mix()`. The neutral values are dark on `:root` and light under `prefers-color-scheme: light`.
 
-A game module may give a `theme`: those four colors as `#rrggbb` strings. On the game's page and while one of its games is open, the core sets them as inline custom properties on a wrapper around the whole page, including the top bar and the core's own controls. On the home page, the core sets them on the game's tile only. A test checks that each theme's two text pairs reach a contrast ratio of 4.5 to 1. Anything richer than flat colors (for example a felt texture) the board paints itself, in its own CSS Module.
+A game module may give a `theme`: those four colors as `#rrggbb` strings. On the game's page and while one of its games is open, the core sets them as inline custom properties on a wrapper around the whole page, including the top bar and the core's own controls, and on the `<html>` element, so the footer and the area shown when the user pulls past the end of the page match. On the home page, the core sets them on each part that belongs to one game: the game's tile, the Continue card, and that game's saved games entries. A test checks that each theme's two text pairs reach a contrast ratio of 4.5 to 1. Anything richer than flat colors (for example a felt texture) the board paints itself, in its own CSS Module.
 
 ## Alternatives considered
 

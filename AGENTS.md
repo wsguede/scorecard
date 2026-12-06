@@ -117,7 +117,7 @@ Defined in `src/games/types.ts`. A module is typed `GameModule<State, Action>` a
 - `result(state)` (optional): `null` while the game is played, `{ winners }` (player indexes) once it is over. Without it, a game ends only when the user marks it finished ([ADR 0015](documentation/decisions/0015-game-result-derived-from-state.md)).
 - `migrations` (optional): `migrations[n]` turns a version `n` state into a version `n + 1` state. The core applies them on load.
 - `isState(state, players)` (optional, recommended): whether a stored state has the shape the module expects for these player names. The core calls it before it opens a record. A state it rejects is shown as "cannot be opened" instead of reaching `reduce`, `score`, or `Board`.
-- `theme` (optional): four `#rrggbb` colors, `{ surface, onSurface, accent, onAccent }`. On the game's page (`/<game>`: setup and its saved games) and while one of its games is open, the core sets them on the whole page, top bar and core controls included. On the home page only the game's tile is themed. Each text color must reach a 4.5 to 1 contrast ratio on its background; `src/games/registry.test.ts` checks it. Anything richer than flat colors (a texture, a gradient) the `Board` paints in its own CSS Module ([ADR 0018](documentation/decisions/0018-plain-css-and-game-themes-as-variables.md)).
+- `theme` (optional): four `#rrggbb` colors, `{ surface, onSurface, accent, onAccent }`. On the game's page (`/<game>`: setup and its saved games) and while one of its games is open, the core sets them on the whole page, top bar, core controls, and footer included. On the home page the core themes each part that belongs to the game: its tile, the Continue card, and its saved games entries. Each text color must reach a 4.5 to 1 contrast ratio on its background; `src/games/registry.test.ts` checks it. Anything richer than flat colors (a texture, a gradient) the `Board` paints in its own CSS Module ([ADR 0018](documentation/decisions/0018-plain-css-and-game-themes-as-variables.md)).
 - `Art` (optional): a small decoration component (about 40 px tall), for example dice. The core shows it in the game's home tile and setup header and hides it from screen readers. Without it, the tile shows the game's first letter.
 - `Board`: the layout component. It receives `state`, `dispatch`, and `players` (the names from the record).
 
@@ -142,7 +142,7 @@ The core then shows the game in its theme everywhere the game appears: its home 
 
 ### Board
 
-1. Read colors only from `--surface`, `--on-surface`, `--accent`, `--on-accent`, `--danger`, and the derived `--raised`, `--line`, and `--muted`. Do not hard-code text colors.
+1. Read colors only from `--surface`, `--on-surface`, `--accent`, `--on-accent`, `--danger`, and the derived `--raised`, `--line`, and `--muted`. Do not hard-code text or line colors: derive lines from `--on-surface` with `color-mix()`, so they show on a light theme too. Do not redefine the core tokens; name the board's own values, for example `--sheet-line`. Black shading over the felt counts as texture.
 2. Paint any texture (felt, paper, wood) in the board's own CSS Module, on the board's root element. The PNG export captures only the board.
    Do not give the board an outer shadow: a sticky part of the board sits on a flat backing in the page color, and a shadow on the page would not match it.
 3. Put styles in a `*.module.css` file next to the component. Do not add global CSS.
@@ -155,16 +155,17 @@ The core then shows the game in its theme everywhere the game appears: its home 
 3. Do not let the page scroll sideways. When content is wider than the screen, such as a sheet with many players, scroll it inside its own area. Give that area `role="region"`, a name, and `tabindex="0"`.
 4. Keep the points field and its buttons in the page flow. Do not fix them to the bottom: the phone keyboard moves them.
 5. Keep the board's header (player names and the board's top edge) in view while the user scrolls through the board. Make it `position: sticky` at `top: var(--top-bar-height)`, inside a wrapper that ends with the totals, so both scroll away together.
-6. Do not put a sticky header inside a box that scrolls sideways: it sticks to that box, not to the page. Put the header in its own strip and sync `scrollLeft` with the rows. See `src/games/farkle/ScoreSheet.tsx`.
-7. Show a long list of rounds in a short window that shows the newest rounds. Let the user scroll up inside it for older rounds. Do not set `overscroll-behavior: contain` on that window: at its end, a vertical scroll must move on to the page.
+6. Do not put a sticky header inside a box that scrolls sideways: it sticks to that box, not to the page. Put the header in its own strip and sync `scrollLeft` with the rows. Give the strips and the rows the same scrollbar setup, or their columns will not line up. Pin the first column (`position: sticky; left: 0`, on a solid background). See `src/games/farkle/ScoreSheet.tsx`.
+7. Show a long list of rounds in a short window that shows the newest rounds. Let the user scroll up inside it for older rounds. Do not set `overscroll-behavior: contain` on that window: at its end, a vertical scroll must move on to the page. Grow the window only on the user's own move up (wheel, key, or finger), not on any drop in `scrollTop`: the iOS bounce also lowers it.
 8. Show scores with `font-variant-numeric: tabular-nums`.
 
 ### Labels and decoration
 
 1. Do not show a visible title when a placeholder or the content already says the same thing. Give the control an `aria-label` instead.
-2. Mark the current player with the accent and with a visible marker that does not depend on color, such as ▶. Set `aria-current="true"` on that player's element. Remove the mark when the game has a result.
+2. Mark the current player with an accent outline and with a visible marker that does not depend on color, such as ▶, in the text color. Set `aria-current="true"` on that player's element. Remove the mark when the game has a result.
 3. Hide decoration (dice, ornaments, markers) from screen readers with `aria-hidden="true"`.
 4. Use `--danger` only for actions that lose data or points, such as Delete or Farkle.
+5. Mark invalid input in the text color with a dashed outline, as the core does. Do not use `--danger` for it: red is faint on a dark theme.
 
 ### Check
 
