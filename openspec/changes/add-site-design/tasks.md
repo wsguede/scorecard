@@ -106,6 +106,19 @@
 - [x] 15.12 Docs: correct the theme scope in ADR 0018, AGENTS.md, and `src/games/types.ts`; add the design rules the review found to AGENTS.md; update proposal.md and design.md (Decisions 3, 7, 16, 17, and 18); add MODIFIED "Board failure", "History on the home page", and "History on a game page"; verify `openspec validate add-site-design --strict` passes
 - [x] 15.13 Fix from the phone screenshot: the gold outline of the current column broke at the sheet's rounded corners and at the separators, and "TOTAL" was cut off. Write failing CSS tests, then round the corner cells to match the strips, draw the separators on the cells under the gold sides, and set "Total" small without uppercase or letter spacing; verify the tests pass
 
+## 16. Fixes from the second PR #3 review
+
+- [x] 16.1 Row window touch: write failing tests (a slow drag in 2 px steps grows the window; a swipe of +60 x and +6 y does not), then count a drag from where it started, reset it when the finger turns back up, and ignore mostly sideways moves; make the touch listeners passive; add ArrowUp and Home to the key test; verify the tests pass
+- [x] 16.2 Whole rows: write a failing test (one taller row; the window height is the sum of the newest 3 rows, or 10 once grown), then size the window from the real row heights, measured again on a resize; put a no-break space before each + in the parts; verify the test passes
+- [x] 16.3 No jump after Bank: write a failing test (the window shrinks from 10 rows to 3; the page moves up by the difference), then scroll the page by the change in the window's bottom edge; verify the test passes
+- [x] 16.4 Older rounds above: write failing tests (`data-older` follows the scroll position; a CSS fade shows while it is set), then add the fade; verify the tests pass
+- [x] 16.5 Round column divider: write failing CSS tests, then draw a divider on the pinned round column in every strip, and back it with the same shading as the rows; verify the tests pass
+- [x] 16.6 Browser bar color: write a failing test (the `theme-color` meta tags get the theme surface on a themed page and their old colors back after), then set them in `ThemeScope`; add a test that `<html>` stays themed after going back from an open game to `/<game>`, and note the one-scope-at-a-time assumption in `ThemeScope`; verify the tests pass
+- [x] 16.7 Setup Return: change the last-field test to expect `onStart`, and add a test that a Return with `isComposing` does nothing; see both fail, then submit the form on Return in the last field and ignore composing Returns; verify the tests pass
+- [x] 16.8 Setup CSS: move the setup CSS checks next to `NewGameSetup`, and add the home bar inset to the Start bar scroll margin; add CSS tests for the light and dark schemes in `global.css`; verify the tests pass
+- [x] 16.9 Focus after a delete in the saved games: write a failing test, then move focus to the next entry's Delete button, or the one before at the end; add the "Focus after a delete" requirement; verify the test passes
+- [x] 16.10 Docs: add the new rules to the PRD, AGENTS.md, and the specs (whole rows, the fade, slow drags and sideways swipes, no jump after Bank, the round divider, the browser bar color, Return in an input method); replace the cast in `farkle.test.tsx`; verify `npm run check` and `openspec validate add-site-design --strict` pass
+
 ## 9. Integration check
 
 - [x] 9.1 Run `npm run check` and `openspec validate add-site-design --strict`; verify both pass
@@ -123,7 +136,13 @@
   - on setup with 10 players and the keyboard open, Start stays visible and the focused field is not hidden; Return in the first field goes to the second
   - an invalid points value and a duplicate name show a visible mark on the green felt
   - on desktop or Android with visible scrollbars, the sheet columns line up with 2 players
-  - the current player's column has the gold outline
+  - the current player's column has the gold outline, the ▶ is in the text color, and a long current name ends in an ellipsis
+  - on Android Chrome, the address bar takes the felt color on `/farkle` and in an open game, and goes back to neutral at home
+  - with 2 players at 320 px, after two banks of 500 + 350 + 200, the 3-row window shows whole rows and no line starts with +
+  - a slow finger drag up in the row window grows it; a sideways swipe with 10 players does not
+  - after the window grows, Bank on an iPhone does not move Bank or the points field under the finger
+  - the round numbers have a visible divider when the sheet scrolls sideways, and the top of the window is shaded while older rounds are above
+  - Return in the last setup field ("Go") starts the game
 
 ## Workflow follow-up
 

@@ -101,7 +101,7 @@ Start SHALL stay visible at the bottom of the screen while the player list is on
 
 ### Requirement: Return goes to the next field
 
-Pressing Return in a name field other than the last SHALL move to the next field and SHALL NOT start the game. Return in the last field SHALL start the game, as Start does.
+Pressing Return in a name field other than the last SHALL move to the next field and SHALL NOT start the game. Return in the last field SHALL start the game, as Start does. The Return that confirms a word in an input method (for example Japanese) SHALL do neither.
 
 #### Scenario: Return in the first field
 
@@ -114,6 +114,12 @@ Pressing Return in a name field other than the last SHALL move to the next field
 - **GIVEN** the last name field has focus
 - **WHEN** the user presses Return
 - **THEN** the game starts as if the user tapped Start
+
+#### Scenario: Return in an input method
+
+- **GIVEN** the user types a name with a Japanese input method
+- **WHEN** the user presses Return to confirm the word
+- **THEN** the field keeps focus and the game has not started
 
 ## MODIFIED Requirements
 
