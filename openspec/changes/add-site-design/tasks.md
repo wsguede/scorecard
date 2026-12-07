@@ -104,6 +104,7 @@
 - [x] 15.10 Test gaps: add tests for the Farkle theme and art, the felt CSS, the 3-row and 10-row heights, the sticky top's `top`, exact empty cells and zero totals, "1." or "#1" in setup rows, and `continueItem` with items in any order (which needed a fix: it now picks the newest by date); verify all pass
 - [x] 15.11 Small fixes: Delete in the saved games uses `.danger`, long player names wrap on the Continue card and in the saved games, remove the event cast in `ScoreSheet.tsx`; verify `npm run check` passes
 - [x] 15.12 Docs: correct the theme scope in ADR 0018, AGENTS.md, and `src/games/types.ts`; add the design rules the review found to AGENTS.md; update proposal.md and design.md (Decisions 3, 7, 16, 17, and 18); add MODIFIED "Board failure", "History on the home page", and "History on a game page"; verify `openspec validate add-site-design --strict` passes
+- [x] 15.13 Fix from the phone screenshot: the gold outline of the current column broke at the sheet's rounded corners and at the separators, and "TOTAL" was cut off. Write failing CSS tests, then round the corner cells to match the strips, draw the separators on the cells under the gold sides, and set "Total" small without uppercase or letter spacing; verify the tests pass
 
 ## 9. Integration check
 

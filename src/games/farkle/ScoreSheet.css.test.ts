@@ -124,3 +124,35 @@ describe('board CSS', () => {
     expect(rule('.top')).toMatch(/background:\s*var\(--felt\)/);
   });
 });
+
+describe('current column outline CSS (Current player stands out)', () => {
+  // The strips' rounded corners clip a square cell outline at the sheet's corners.
+  it('rounds the corner cells to match the strips, so the outline follows the corner', () => {
+    expect(rule('.top .strip th:last-child')).toMatch(/border-top-right-radius:\s*11px/);
+    expect(rule('.totals td:last-child')).toMatch(/border-bottom-right-radius:\s*11px/);
+  });
+
+  // A separator drawn as the strip's border crosses the gold sides of the column.
+  it('draws the separators on the cells, under the gold sides', () => {
+    expect(rule('.top .strip')).not.toMatch(/border-bottom:\s*2px/);
+    expect(rule('.sheet > .strip:last-child')).not.toMatch(/border-top:\s*2px/);
+    for (const current of ['.top .current', '.totals .current']) {
+      const shadows = /box-shadow:([^;]*);/.exec(rule(current))![1]!.split(/,(?![^(]*\))/);
+      const separator = shadows.findIndex((s) => s.includes('--sheet-strong-line'));
+      const side = shadows.findIndex((s) => /inset 2px 0 0 var\(--accent\)/.test(s));
+      // Earlier shadows paint on top: the gold side must come before the separator.
+      expect(separator).toBeGreaterThan(-1);
+      expect(side).toBeGreaterThan(-1);
+      expect(side).toBeLessThan(separator);
+    }
+  });
+});
+
+describe('totals label CSS', () => {
+  // Uppercase with letter spacing made "TOTAL" wider than the round column.
+  it('fits "Total" in the round column', () => {
+    const label = rule('.totals .round');
+    expect(label).not.toMatch(/text-transform:\s*uppercase/);
+    expect(label).not.toMatch(/letter-spacing/);
+  });
+});
