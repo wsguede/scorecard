@@ -171,7 +171,19 @@ describe('NewGameSetup', () => {
     expect(fireEvent.keyDown(first!, { key: 'Enter' })).toBe(false);
     expect(second).toHaveFocus();
     expect(onStart).not.toHaveBeenCalled();
-    // In the last field, Return starts the game as usual.
-    expect(fireEvent.keyDown(third!, { key: 'Enter' })).toBe(true);
+    // In the last field, Return starts the game.
+    fireEvent.keyDown(third!, { key: 'Enter' });
+    expect(onStart).toHaveBeenCalledWith(['Ann', 'Player 2', 'Player 3']);
+  });
+
+  it('ignores the Return that confirms a word in an input method', () => {
+    const onStart = vi.fn();
+    render(<NewGameSetup entry={wide} onStart={onStart} />);
+    const [first, second] = nameFields();
+    first!.focus();
+    fireEvent.keyDown(first!, { key: 'Enter', isComposing: true });
+    expect(first).toHaveFocus();
+    fireEvent.keyDown(second!, { key: 'Enter', isComposing: true });
+    expect(onStart).not.toHaveBeenCalled();
   });
 });

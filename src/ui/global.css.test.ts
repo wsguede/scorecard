@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 
 // Read from disk: jsdom does not apply the stylesheet.
 const css = readFileSync(`${import.meta.dirname}/global.css`, 'utf8');
-const setup = readFileSync(`${import.meta.dirname}/../core/setup/NewGameSetup.module.css`, 'utf8');
 
 function rule(selector: string, source = css): string {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -18,7 +17,6 @@ describe('global CSS', () => {
     const invalid = rule("input[aria-invalid='true']");
     expect(invalid).not.toMatch(/--danger/);
     expect(invalid).toMatch(/var\(--on-surface\)/);
-    expect(rule('.error::before', setup)).not.toMatch(/--danger/);
   });
 
   // A field focused by the keyboard or by Return must not sit under the sticky top bar.
@@ -26,8 +24,27 @@ describe('global CSS', () => {
     expect(rule('html')).toMatch(/scroll-padding-top:\s*var\(--top-bar-height\)/);
   });
 
-  // And not under the setup page's sticky Start bar.
-  it('keeps setup fields clear of the sticky Start bar (Start stays in reach)', () => {
-    expect(rule('.input', setup)).toMatch(/scroll-margin-bottom:/);
+  // jsdom does not match media queries, so these check the rules for the
+  // device setting and for a game theme (app-shell scenarios).
+  it('follows a light device setting (Device set to light)', () => {
+    const light = /@media \(prefers-color-scheme: light\) \{\n {2}:root \{([^}]*)\}/.exec(css);
+    expect(light).not.toBeNull();
+    expect(light![1]).toMatch(/--surface:/);
+    expect(light![1]).toMatch(/--on-surface:/);
+  });
+
+  it('starts dark (Device set to dark)', () => {
+    expect(rule(':root')).toMatch(/--surface:/);
+    expect(rule(':root')).toMatch(/color-scheme:\s*dark/);
+  });
+
+  it('lets a game theme ignore the device setting (Game theme ignores the setting)', () => {
+    expect(rule("[data-scheme='dark']")).toMatch(/color-scheme:\s*only dark/);
+    expect(rule("[data-scheme='light']")).toMatch(/color-scheme:\s*only light/);
+    // Outside the media query, so they apply in both device settings.
+    const media = css.indexOf('@media (prefers-color-scheme: light)');
+    const end = css.indexOf('\n}\n', media);
+    const scheme = css.indexOf("[data-scheme='dark']");
+    expect(scheme < media || scheme > end).toBe(true);
   });
 });

@@ -77,10 +77,18 @@ export function NewGameSetup({
 
   const list = useRef<HTMLOListElement>(null);
 
-  /** Return in any field but the last goes to the next field. Only the last field or Start starts. */
+  /**
+   * Return in any field but the last goes to the next field. Return in the last
+   * field starts the game. The Return that confirms a word in an input method
+   * (Japanese, Chinese, Korean) does neither.
+   */
   const onKeyDown = (event: KeyboardEvent, index: number) => {
-    if (event.key !== 'Enter' || index === fields.length - 1) return;
+    if (event.key !== 'Enter' || event.isComposing) return;
     event.preventDefault();
+    if (index === fields.length - 1) {
+      list.current?.closest('form')?.requestSubmit();
+      return;
+    }
     list.current?.querySelectorAll('input')[index + 1]?.focus();
   };
 

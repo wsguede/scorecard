@@ -45,8 +45,8 @@
 
 .input {
   grid-column: 1;
-  /* A focused field is scrolled clear of the sticky Start bar (about 76 px). */
-  scroll-margin-bottom: 96px;
+  /* A focused field is scrolled clear of the sticky Start bar (about 76 px) and the home bar below it. */
+  scroll-margin-bottom: calc(96px + env(safe-area-inset-bottom));
 }
 
 .remove {
