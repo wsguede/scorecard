@@ -29,7 +29,13 @@ const ROLES = ['--surface', '--on-surface', '--accent', '--on-accent'] as const;
 /**
  * A whole page in a game's theme: top bar and content. While it is mounted, the
  * theme is also set on `<html>`, so the footer and the color shown when the
- * user pulls past the top or bottom of the page match the game.
+ * user pulls past the top or bottom of the page match the game. The
+ * `theme-color` meta tags get the surface, so the browser bar matches too.
+ *
+ * Only one ThemeScope is mounted at a time: each page has its own, and the
+ * router swaps pages in one render, so the old page's cleanup runs before the
+ * new page's setup. If pages ever load lazily or overlap, a cleanup could
+ * remove the next page's theme; then keep a count or a stack here.
  */
 export function ThemeScope({
   id,
@@ -47,10 +53,16 @@ export function ThemeScope({
     root.dataset['game'] = id;
     root.dataset['scheme'] = scheme;
     for (const role of ROLES) root.style.setProperty(role, style[role]);
+    const metas = Array.from(
+      document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]'),
+    );
+    const colors = metas.map((meta) => meta.content);
+    for (const meta of metas) meta.content = style['--surface'];
     return () => {
       delete root.dataset['game'];
       delete root.dataset['scheme'];
       for (const role of ROLES) root.style.removeProperty(role);
+      metas.forEach((meta, index) => (meta.content = colors[index]!));
     };
   }, [id, theme]);
 

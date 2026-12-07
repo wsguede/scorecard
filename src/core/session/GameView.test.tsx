@@ -356,7 +356,11 @@ describe('game theme (Optional theme)', () => {
     expect(root).toHaveAttribute('data-scheme', 'dark');
     expect(themeOf(root)).toEqual(GREEN_THEME);
     fireEvent.click(within(screen.getByRole('banner')).getByRole('link', { name: /^Back/ }));
-    fireEvent.click(await screen.findByRole('link', { name: 'Back to home' }));
+    const home = await screen.findByRole('link', { name: 'Back to home' });
+    // Back on the game page: the open game's cleanup must not remove the page's theme.
+    expect(root).toHaveAttribute('data-scheme', 'dark');
+    expect(themeOf(root)).toEqual(GREEN_THEME);
+    fireEvent.click(home);
     await waitFor(() => expect(currentUrl()).toBe('/'));
     expect(root).not.toHaveAttribute('data-scheme');
     expect(themeOf(root).surface).toBe('');
@@ -366,6 +370,21 @@ describe('game theme (Optional theme)', () => {
     renderApp('/themed', { games });
     expect(themeOf(screen.getByRole('contentinfo').closest('[data-scheme]'))).toEqual(GREEN_THEME);
     expect(themeOf(document.documentElement)).toEqual(GREEN_THEME);
+  });
+
+  it('colors the browser bar with the theme while the game page is open', () => {
+    const metas = ['#15181d', '#f6f7f9'].map((color) => {
+      const meta = document.createElement('meta');
+      meta.name = 'theme-color';
+      meta.content = color;
+      document.head.append(meta);
+      return meta;
+    });
+    const { unmount } = renderApp('/themed', { games });
+    for (const meta of metas) expect(meta.content).toBe(GREEN_THEME.surface);
+    unmount();
+    expect(metas.map((meta) => meta.content)).toEqual(['#15181d', '#f6f7f9']);
+    for (const meta of metas) meta.remove();
   });
 
   it('leaves the page neutral after the game page closes', () => {
