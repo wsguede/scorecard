@@ -1,10 +1,12 @@
 import type { ComponentChildren, TargetedEvent } from 'preact';
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { FarkleState, Turn } from './rules';
 import styles from './ScoreSheet.module.css';
 
 /** The sheet starts with this many round rows (`farkle` spec). */
 export const START_ROWS = 3;
+/** How many rounds the row window shows: 3, or 10 after the user scrolls up. */
+const WINDOW_ROWS = { collapsed: START_ROWS, grown: 10 };
 
 const format = (points: number) => points.toLocaleString('en-US');
 const sum = (parts: readonly number[]) => parts.reduce((total, part) => total + part, 0);
@@ -23,7 +25,8 @@ function TurnCell({ turn }: { turn: Turn }) {
     <>
       <span class={styles.points}>{total}</span>
       {turn.parts.length > 1 && (
-        <span class={styles.parts}>{turn.parts.map(format).join(' + ')}</span>
+        // A no-break space before each +, so no line starts with a lone +.
+        <span class={styles.parts}>{turn.parts.map(format).join('\u00a0+ ')}</span>
       )}
     </>
   );
@@ -66,9 +69,18 @@ export function ScoreSheet({
   const rowWindow = useRef<HTMLDivElement>(null);
   const totalsStrip = useRef<HTMLDivElement>(null);
   const roundHeader = useRef<HTMLTableCellElement>(null);
-  const touchY = useRef<number | null>(null);
   const toNewest = useRef(true);
+  /** The window's bottom edge on screen before it shrinks, or null. */
+  const bottomBefore = useRef<number | null>(null);
   const [expanded, setExpanded] = useState(false);
+  const [older, setOlder] = useState(false);
+  // A new width (a turned phone) can wrap the parts differently: measure the rows again.
+  const [, setWidth] = useState(0);
+  useEffect(() => {
+    const onResize = () => setWidth(window.innerWidth);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   const count = state.playerCount;
   const over = current === null;
@@ -83,9 +95,26 @@ export function ScoreSheet({
 
   // After every turn: back to 3 rows, then scrolled to the newest round.
   useLayoutEffect(() => {
+    const box = rowWindow.current;
     toNewest.current = true;
+    bottomBefore.current = expanded && box ? box.getBoundingClientRect().bottom : null;
     setExpanded(false);
+    // Only a new turn starts this, not a change of `expanded`.
   }, [state.turns.length]);
+
+  // Sizes the window to whole rows: the newest 3, or 10 once grown. A row with
+  // wrapped hot dice parts is taller than the others, so the CSS height alone
+  // would cut the oldest row in view.
+  useLayoutEffect(() => {
+    const box = rowWindow.current;
+    const body = box?.querySelector('tbody');
+    if (!box || !body) return;
+    const shown = expanded ? WINDOW_ROWS.grown : WINDOW_ROWS.collapsed;
+    const heights = Array.from(body.rows, (row) => row.offsetHeight).slice(-shown);
+    const total = heights.reduce((sum, height) => sum + height, 0);
+    // No layout (for example in tests): keep the CSS height.
+    box.style.maxHeight = total > 0 ? `${total}px` : '';
+  });
 
   // Scrolls only once the window is 3 rows tall again. While it is still 10
   // rows tall, the bottom is a different scroll position.
@@ -94,6 +123,14 @@ export function ScoreSheet({
     if (!box || expanded || !toNewest.current) return;
     toNewest.current = false;
     box.scrollTop = box.scrollHeight;
+    setOlder(box.scrollTop > 0);
+    // The window lost up to 7 rows. Move the page by the same amount, so the
+    // turn box below (Bank, the points field) stays under the user's finger.
+    if (bottomBefore.current !== null) {
+      const moved = box.getBoundingClientRect().bottom - bottomBefore.current;
+      bottomBefore.current = null;
+      if (moved !== 0) window.scrollBy(0, moved);
+    }
   }, [state.turns.length, expanded]);
 
   // Keeps the current player's column in view. Sets scrollLeft, not
@@ -125,18 +162,44 @@ export function ScoreSheet({
   const onKeyDown = (event: KeyboardEvent) => {
     if (['ArrowUp', 'PageUp', 'Home'].includes(event.key)) grow();
   };
-  const onTouchStart = (event: TouchEvent) => {
-    touchY.current = event.touches[0]?.clientY ?? null;
-  };
-  const onTouchMove = (event: TouchEvent) => {
-    const y = event.touches[0]?.clientY;
-    if (y === undefined || touchY.current === null) return;
-    if (y > touchY.current + 4) grow();
-    touchY.current = y;
-  };
 
-  const onWindowScroll = (event: TargetedEvent<HTMLDivElement, Event>) =>
+  /*
+   * A finger dragging the rows down grows the window. The move counts from
+   * where the drag started, so a slow drag in small steps also counts. It is
+   * reset when the finger turns back up. A mostly sideways swipe does not count.
+   * Passive listeners: neither one blocks the browser's own scrolling.
+   */
+  useEffect(() => {
+    const box = rowWindow.current;
+    if (!box) return;
+    let start: { x: number; y: number } | null = null;
+    let lastY = 0;
+    const onTouchStart = (event: TouchEvent) => {
+      const touch = event.touches[0];
+      start = touch ? { x: touch.clientX, y: touch.clientY } : null;
+      lastY = start?.y ?? 0;
+    };
+    const onTouchMove = (event: TouchEvent) => {
+      const touch = event.touches[0];
+      if (!touch || !start) return;
+      if (touch.clientY < lastY) start = { x: touch.clientX, y: touch.clientY };
+      lastY = touch.clientY;
+      const down = touch.clientY - start.y;
+      const sideways = Math.abs(touch.clientX - start.x);
+      if (down > 4 && down > sideways) grow();
+    };
+    box.addEventListener('touchstart', onTouchStart, { passive: true });
+    box.addEventListener('touchmove', onTouchMove, { passive: true });
+    return () => {
+      box.removeEventListener('touchstart', onTouchStart);
+      box.removeEventListener('touchmove', onTouchMove);
+    };
+  }, []);
+
+  const onWindowScroll = (event: TargetedEvent<HTMLDivElement, Event>) => {
     syncLeft(event.currentTarget, strips());
+    setOlder(event.currentTarget.scrollTop > 0);
+  };
   const onStripScroll = (event: TargetedEvent<HTMLDivElement, Event>) =>
     syncLeft(event.currentTarget, strips());
 
@@ -190,12 +253,11 @@ export function ScoreSheet({
         onScroll={onWindowScroll}
         onWheel={onWheel}
         onKeyDown={onKeyDown}
-        onTouchStart={onTouchStart}
-        onTouchMove={onTouchMove}
         role="region"
         aria-label="Score sheet"
         tabIndex={0}
         data-expanded={expanded ? 'true' : 'false'}
+        data-older={older ? 'true' : 'false'}
       >
         <table class={styles.grid}>
           <caption class="visually-hidden">Score sheet</caption>

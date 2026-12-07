@@ -354,26 +354,88 @@ describe('Farkle row window', () => {
   it('grows when the user drags the rows down with a finger (Scrolling up shows more rounds)', () => {
     mockLayout();
     renderBoard(Array.from({ length: 15 }, () => bank(50)));
-    fireEvent.touchStart(rowWindow(), { touches: [{ clientY: 100 }] });
-    fireEvent.touchMove(rowWindow(), { touches: [{ clientY: 140 }] });
+    fireEvent.touchStart(rowWindow(), { touches: [{ clientX: 50, clientY: 100 }] });
+    fireEvent.touchMove(rowWindow(), { touches: [{ clientX: 50, clientY: 140 }] });
     expect(rowWindow()).toHaveAttribute('data-expanded', 'true');
   });
 
-  it('grows when the user scrolls up with the keyboard (Scrolling up shows more rounds)', () => {
+  it('grows on a slow drag, with small steps (Scrolling up shows more rounds)', () => {
     mockLayout();
     renderBoard(Array.from({ length: 15 }, () => bank(50)));
-    fireEvent.keyDown(rowWindow(), { key: 'ArrowDown' });
-    expect(rowWindow()).toHaveAttribute('data-expanded', 'false');
-    fireEvent.keyDown(rowWindow(), { key: 'PageUp' });
+    fireEvent.touchStart(rowWindow(), { touches: [{ clientX: 50, clientY: 100 }] });
+    for (const y of [102, 104, 106]) {
+      fireEvent.touchMove(rowWindow(), { touches: [{ clientX: 50, clientY: y }] });
+    }
     expect(rowWindow()).toHaveAttribute('data-expanded', 'true');
+  });
+
+  it('does not grow on a sideways swipe that drifts down', () => {
+    mockLayout();
+    renderBoard(Array.from({ length: 15 }, () => bank(50)));
+    fireEvent.touchStart(rowWindow(), { touches: [{ clientX: 100, clientY: 100 }] });
+    fireEvent.touchMove(rowWindow(), { touches: [{ clientX: 160, clientY: 106 }] });
+    expect(rowWindow()).toHaveAttribute('data-expanded', 'false');
+  });
+
+  it.each(['ArrowUp', 'PageUp', 'Home'])(
+    'grows when the user presses %s (Scrolling up shows more rounds)',
+    (key) => {
+      mockLayout();
+      renderBoard(Array.from({ length: 15 }, () => bank(50)));
+      fireEvent.keyDown(rowWindow(), { key: 'ArrowDown' });
+      expect(rowWindow()).toHaveAttribute('data-expanded', 'false');
+      fireEvent.keyDown(rowWindow(), { key });
+      expect(rowWindow()).toHaveAttribute('data-expanded', 'true');
+    },
+  );
+
+  it('fits whole rows when a row is taller than the others (Newest rounds in view)', () => {
+    // 5 rounds with 3 players, plus the next row: 6 rows. Round 5 has wrapped parts.
+    mockLayout();
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      if (!(this instanceof HTMLTableRowElement) || this.parentElement?.tagName !== 'TBODY')
+        return 0;
+      return this.sectionRowIndex === 4 ? 66 : 48;
+    });
+    renderBoard(Array.from({ length: 15 }, () => bank(50)));
+    expect(rowWindow().style.maxHeight).toBe('162px');
+    fireEvent.keyDown(rowWindow(), { key: 'Home' });
+    expect(rowWindow().style.maxHeight).toBe('306px');
+  });
+
+  it('keeps the turn box in place on screen when it shrinks after a turn', () => {
+    mockLayout();
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element,
+    ) {
+      return { top: 100, bottom: 100 + height(this) } as DOMRect;
+    });
+    const scrollBy = vi.spyOn(window, 'scrollBy').mockImplementation(() => {});
+    renderBoard(Array.from({ length: 15 }, () => bank(50)));
+    scrollUp();
+    typePoints('50');
+    tap('Bank');
+    // 10 rows (440 px) down to 3 rows (132 px): the page moves up by the difference.
+    expect(scrollBy).toHaveBeenCalledWith(0, -308);
+  });
+
+  it('marks that older rounds are above the window', () => {
+    mockLayout();
+    renderBoard(Array.from({ length: 15 }, () => bank(50)));
+    expect(rowWindow()).toHaveAttribute('data-older', 'true');
+    rowWindow().scrollTop = 0;
+    fireEvent.scroll(rowWindow());
+    expect(rowWindow()).toHaveAttribute('data-older', 'false');
   });
 
   it('does not grow when a bounce at the end lowers the scroll position', () => {
     mockLayout();
     renderBoard(Array.from({ length: 15 }, () => bank(50)));
     // A finger pushes past the end (it moves up), then the bounce scrolls back.
-    fireEvent.touchStart(rowWindow(), { touches: [{ clientY: 140 }] });
-    fireEvent.touchMove(rowWindow(), { touches: [{ clientY: 100 }] });
+    fireEvent.touchStart(rowWindow(), { touches: [{ clientX: 50, clientY: 140 }] });
+    fireEvent.touchMove(rowWindow(), { touches: [{ clientX: 50, clientY: 100 }] });
     rowWindow().scrollTop -= 20;
     fireEvent.scroll(rowWindow());
     expect(rowWindow()).toHaveAttribute('data-expanded', 'false');

@@ -17,7 +17,7 @@
   /* Shading on the felt, the same for the names strip, the rows, and the totals. */
   --sheet-tint: rgb(0 0 0 / 24%);
   /* The tinted felt as one solid color, behind the pinned round column. */
-  --sheet-solid: color-mix(in srgb, var(--surface), black 30%);
+  --sheet-solid: color-mix(in srgb, var(--surface), black 24%);
 
   display: flex;
   flex-direction: column;
@@ -76,6 +76,12 @@
   box-shadow: inset 0 -2px 0 var(--sheet-strong-line);
 }
 
+.top .round {
+  box-shadow:
+    inset 0 -2px 0 var(--sheet-strong-line),
+    inset -1px 0 0 var(--sheet-strong-line);
+}
+
 /* Matches the strip's inner corner (12px minus its 1px border), so a cell outline follows it. */
 .top .strip th:last-child {
   border-top-right-radius: 11px;
@@ -96,6 +102,29 @@
 
 .window::-webkit-scrollbar {
   display: none;
+}
+
+/*
+ * A soft shade at the top while older rounds are above (data-older, set from
+ * the scroll position). Every scrollbar is hidden, so nothing else shows them.
+ * It takes no space and stays at the top left while the window scrolls.
+ */
+.window::before {
+  content: '';
+  display: block;
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  height: 0;
+  box-shadow: 0 0 12px 8px rgb(0 0 0 / 45%);
+  opacity: 0;
+  transition: opacity 150ms ease;
+  pointer-events: none;
+}
+
+.window[data-older='true']::before {
+  opacity: 1;
 }
 
 /* Grows smoothly. It shrinks at once, so the scroll to the newest round lands at the bottom. */
@@ -168,6 +197,8 @@
   left: 0;
   z-index: 1;
   background: var(--sheet-solid);
+  /* Its own divider: the first player cell's border slides under it. */
+  box-shadow: inset -1px 0 0 var(--sheet-strong-line);
   padding-left: 4px !important;
   padding-right: 4px !important;
   text-align: center !important;
@@ -266,6 +297,9 @@
 
 /* Small and not spaced out, so "Total" fits the round column. */
 .totals .round {
+  box-shadow:
+    inset 0 2px 0 var(--sheet-strong-line),
+    inset -1px 0 0 var(--sheet-strong-line);
   padding-left: 2px !important;
   padding-right: 2px !important;
   font-size: 0.7rem;

@@ -29,9 +29,9 @@ describe('Farkle theme (Felt theme)', () => {
 
   it('themes the Farkle page in a dark scheme, whatever the device setting', () => {
     const { container } = renderApp('/farkle', { games });
-    const page = container.querySelector('[data-game="farkle"]');
+    const page = container.querySelector<HTMLElement>('[data-game="farkle"]');
     expect(page).toHaveAttribute('data-scheme', 'dark');
-    expect((page as HTMLElement).style.getPropertyValue('--surface')).toBe(farkle.theme!.surface);
+    expect(page?.style.getPropertyValue('--surface')).toBe(farkle.theme!.surface);
   });
 
   it('shows the dice in the home tile, hidden from screen readers', () => {

@@ -155,4 +155,26 @@ describe('totals label CSS', () => {
     expect(label).not.toMatch(/text-transform:\s*uppercase/);
     expect(label).not.toMatch(/letter-spacing/);
   });
+
+  // The column line is the first player cell's left border, which slides under
+  // the pinned column. The pinned column draws its own, in every strip.
+  it('draws a divider on the pinned round column (Sheet with many players)', () => {
+    for (const selector of ['.round', '.top .round', '.totals .round']) {
+      expect(rule(selector)).toMatch(/inset -1px 0 0 var\(--sheet-strong-line\)/);
+    }
+  });
+
+  it('backs the pinned column with the same shading as the rows', () => {
+    expect(rule('.sheet')).toMatch(/--sheet-tint:\s*rgb\(0 0 0 \/ 24%\)/);
+    expect(rule('.sheet')).toMatch(
+      /--sheet-solid:\s*color-mix\(in srgb, var\(--surface\), black 24%\)/,
+    );
+  });
+
+  // Every scrollbar is hidden, so nothing else shows that older rounds are above.
+  it('fades the top of the window while older rounds are above it', () => {
+    expect(rule(".window[data-older='true']::before")).toMatch(/opacity:\s*1/);
+    expect(rule('.window::before')).toMatch(/position:\s*sticky/);
+    expect(rule('.window::before')).toMatch(/rgb\(0 0 0/);
+  });
 });
