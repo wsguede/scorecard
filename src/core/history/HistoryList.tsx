@@ -1,4 +1,4 @@
-import { useId, useState } from 'preact/hooks';
+import { useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Collapsible } from '../../ui/Collapsible';
 import { themeProps } from '../../ui/ThemeScope';
 import { useCore } from '../context';
@@ -26,26 +26,46 @@ export function HistoryList({ game, onChange }: { game?: string; onChange?: () =
   const titleId = useId();
   const items = historyItems(store, game);
 
-  const remove = (item: HistoryItem) => {
+  const list = useRef<HTMLUListElement>(null);
+  /** After a delete: the entry whose Delete button gets focus, or null. */
+  const focusEntry = useRef<number | null>(null);
+
+  const remove = (item: HistoryItem, index: number) => {
     if (!window.confirm('Delete this game? This cannot be undone.')) return;
     store.remove(item.id);
+    focusEntry.current = index;
     refresh((n) => n + 1);
     onChange?.();
   };
+
+  // The removed Delete button took focus with it. Give it to the next entry, or
+  // to the one before when the last entry went, so focus does not drop to <body>.
+  useLayoutEffect(() => {
+    const index = focusEntry.current;
+    focusEntry.current = null;
+    const entries = list.current?.children;
+    if (index === null || !entries?.length) return;
+    const entry = entries[Math.min(index, entries.length - 1)];
+    entry?.querySelector<HTMLButtonElement>(':scope > button')?.focus();
+  });
 
   if (items.length === 0) return <p class="muted">No games yet.</p>;
 
   return (
     <Collapsible title="Saved games" count={items.length} titleId={titleId}>
-      <ul class={styles.list} aria-labelledby={titleId}>
-        {items.map((item) => (
+      <ul class={styles.list} aria-labelledby={titleId} ref={list}>
+        {items.map((item, index) => (
           <li
             key={item.id}
             class={styles.entry}
             {...(item.kind === 'game' && themeProps(item.entry.id, item.entry.theme))}
           >
             <Entry item={item} />
-            <button type="button" class={`danger ${styles.delete}`} onClick={() => remove(item)}>
+            <button
+              type="button"
+              class={`danger ${styles.delete}`}
+              onClick={() => remove(item, index)}
+            >
               Delete
             </button>
           </li>

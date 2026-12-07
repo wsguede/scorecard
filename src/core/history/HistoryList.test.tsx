@@ -200,6 +200,19 @@ describe('HistoryList', () => {
     expect(index.map((e) => e.id)).toEqual([records[1]!.id]);
   });
 
+  it('moves focus to the next entry after a delete, or the one before at the end', () => {
+    const { storage } = seed({ players: ['Ann'] }, { players: ['Bob'] }, { players: ['Cy'] });
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    renderApp('/', { storage });
+    const remove = (index: number) =>
+      within(entries()[index]!).getByRole('button', { name: /delete/i });
+    remove(1).focus();
+    fireEvent.click(remove(1));
+    expect(remove(1)).toHaveFocus();
+    fireEvent.click(remove(1));
+    expect(remove(0)).toHaveFocus();
+  });
+
   it('changes nothing when delete is cancelled (Cancel delete)', () => {
     const { storage, records } = seed({});
     vi.spyOn(window, 'confirm').mockReturnValue(false);
