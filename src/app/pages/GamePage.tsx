@@ -15,8 +15,10 @@ export function GamePage() {
   const entry = games.find((game) => game.id === params.game);
   if (!entry) return <NotFound />;
 
+  // The keys start each game afresh. The router keeps this page mounted from one
+  // game to another (browser back or forward), and names or errors would stay.
   // The open game renders its own top bar, inside the game's theme.
-  if (query.id) return <GameView key={query.id} entry={entry} id={query.id} />;
+  if (query.id) return <GameView key={`${entry.id}:${query.id}`} entry={entry} id={query.id} />;
 
   const start = (players: string[]) => {
     const record = store.create(entry, players);
@@ -24,7 +26,7 @@ export function GamePage() {
   };
 
   return (
-    <ThemeScope id={entry.id} theme={entry.theme}>
+    <ThemeScope key={entry.id} id={entry.id} theme={entry.theme}>
       <TopBar title={entry.name} back={{ href: '/', label: 'home' }} />
       <main class="page">
         <NewGameSetup entry={entry} onStart={start} />
