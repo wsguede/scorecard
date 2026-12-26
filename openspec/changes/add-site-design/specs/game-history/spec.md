@@ -86,13 +86,19 @@ The home page SHALL show one Continue card for the most recently updated game th
 
 ### Requirement: Focus after a delete
 
-After the user deletes a game from the saved games, focus SHALL move to the Delete button of the next entry, or of the entry before when the deleted entry was the last.
+After the user deletes a game from the saved games, focus SHALL move to the Delete button of the next entry, or of the entry before when the deleted entry was the last. When no game is left, focus SHALL move to the text that says there are no games.
 
 #### Scenario: Delete with the keyboard
 
 - **GIVEN** three saved games
 - **WHEN** the user deletes the second one with the keyboard
 - **THEN** the Delete button of the entry that is now second has focus
+
+#### Scenario: Delete the only game
+
+- **GIVEN** one saved game
+- **WHEN** the user deletes it
+- **THEN** the text that says there are no games has focus
 
 ## MODIFIED Requirements
 

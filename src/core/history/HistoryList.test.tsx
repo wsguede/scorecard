@@ -200,7 +200,7 @@ describe('HistoryList', () => {
     expect(index.map((e) => e.id)).toEqual([records[1]!.id]);
   });
 
-  it('moves focus to the next entry after a delete, or the one before at the end', () => {
+  it('moves focus to the next entry after a delete, or the one before at the end (Delete with the keyboard)', () => {
     const { storage } = seed({ players: ['Ann'] }, { players: ['Bob'] }, { players: ['Cy'] });
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     renderApp('/', { storage });
@@ -211,6 +211,19 @@ describe('HistoryList', () => {
     expect(remove(1)).toHaveFocus();
     fireEvent.click(remove(1));
     expect(remove(0)).toHaveFocus();
+  });
+
+  it('moves focus to "No games yet." after the only game is deleted (Delete the only game)', () => {
+    const { storage } = seed({});
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    renderApp('/', { storage });
+    fireEvent.click(within(entries()[0]!).getByRole('button', { name: /delete/i }));
+    expect(screen.getByText('No games yet.')).toHaveFocus();
+  });
+
+  it('leaves focus alone when the page opens with no games', () => {
+    renderApp('/');
+    expect(screen.getByText('No games yet.')).not.toHaveFocus();
   });
 
   it('changes nothing when delete is cancelled (Cancel delete)', () => {

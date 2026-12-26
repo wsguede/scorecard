@@ -29,6 +29,7 @@ export function HistoryList({ game, onChange }: { game?: string; onChange?: () =
   const list = useRef<HTMLUListElement>(null);
   /** After a delete: the entry whose Delete button gets focus, or null. */
   const focusEntry = useRef<number | null>(null);
+  const empty = useRef<HTMLParagraphElement>(null);
 
   const remove = (item: HistoryItem, index: number) => {
     if (!window.confirm('Delete this game? This cannot be undone.')) return;
@@ -39,17 +40,28 @@ export function HistoryList({ game, onChange }: { game?: string; onChange?: () =
   };
 
   // The removed Delete button took focus with it. Give it to the next entry, or
-  // to the one before when the last entry went, so focus does not drop to <body>.
+  // to the one before when the last entry went, or to the "No games yet." text
+  // when none is left, so focus does not drop to <body>.
   useLayoutEffect(() => {
     const index = focusEntry.current;
     focusEntry.current = null;
+    if (index === null) return;
     const entries = list.current?.children;
-    if (index === null || !entries?.length) return;
+    if (!entries?.length) {
+      empty.current?.focus();
+      return;
+    }
     const entry = entries[Math.min(index, entries.length - 1)];
     entry?.querySelector<HTMLButtonElement>(':scope > button')?.focus();
   });
 
-  if (items.length === 0) return <p class="muted">No games yet.</p>;
+  if (items.length === 0) {
+    return (
+      <p class="muted" ref={empty} tabIndex={-1}>
+        No games yet.
+      </p>
+    );
+  }
 
   return (
     <Collapsible title="Saved games" count={items.length} titleId={titleId}>
