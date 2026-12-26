@@ -9,4 +9,11 @@ describe('open game CSS', () => {
     expect(css).not.toMatch(/var\(--danger\)/);
     expect(css).toMatch(/\.alert,\n\.failed \{[^}]*border-left: 4px solid var\(--on-surface\)/);
   });
+
+  it('gives the link to the game page a full tap target (Narrow phone)', () => {
+    const link = /\n\.link \{([^}]*)\}/.exec(css)?.[1];
+    expect(link).toMatch(/display: inline-flex/);
+    expect(link).toMatch(/min-width: var\(--tap\)/);
+    expect(link).toMatch(/min-height: var\(--tap\)/);
+  });
 });

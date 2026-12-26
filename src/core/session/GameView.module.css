@@ -17,6 +17,15 @@
   font-weight: 700;
 }
 
+/* A link in a sentence, as large as any other control. */
+.link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--tap);
+  min-height: var(--tap);
+}
+
 .play {
   display: flex;
   flex-direction: column;

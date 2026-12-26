@@ -91,7 +91,10 @@ export function GameView({ entry, id }: { entry: GameEntry; id: string }) {
           <h2>Game not found</h2>
           <p>
             There is no saved game with this address. Go to{' '}
-            <a href={`/${entry.id}`}>{entry.name}</a>.
+            <a class={styles.link} href={`/${entry.id}`}>
+              {entry.name}
+            </a>
+            .
           </p>
         </section>
       </GameFrame>
