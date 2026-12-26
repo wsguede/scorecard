@@ -314,9 +314,9 @@ describe('Farkle row window', () => {
    * jsdom does no layout. The rows are 500 px tall. The window shows 132 px
    * (3 rows), or 440 px (10 rows) once grown, and clamps `scrollTop` like a browser.
    */
-  function mockLayout() {
+  function mockLayout(rowsHeight = ROWS_HEIGHT) {
     const tops = new WeakMap<Element, number>();
-    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(ROWS_HEIGHT);
+    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(rowsHeight);
     vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(function (this: Element) {
       return height(this);
     });
@@ -327,7 +327,7 @@ describe('Farkle row window', () => {
       this: Element,
       value: number,
     ) {
-      tops.set(this, Math.max(0, Math.min(value, ROWS_HEIGHT - height(this))));
+      tops.set(this, Math.max(0, Math.min(value, rowsHeight - height(this))));
     });
   }
   const rowWindow = () => screen.getByRole('region', { name: 'Score sheet' });
@@ -378,6 +378,24 @@ describe('Farkle row window', () => {
     renderBoard(Array.from({ length: 15 }, () => bank(50)));
     fireEvent.touchStart(rowWindow(), { touches: [{ clientX: 100, clientY: 100 }] });
     fireEvent.touchMove(rowWindow(), { touches: [{ clientX: 160, clientY: 106 }] });
+    expect(rowWindow()).toHaveAttribute('data-expanded', 'false');
+  });
+
+  it('still grows once a sideways drag has reached the oldest round (Scrolling up shows more rounds)', () => {
+    mockLayout();
+    renderBoard(Array.from({ length: 15 }, () => bank(50)));
+    rowWindow().scrollTop = 0;
+    fireEvent.scroll(rowWindow());
+    expect(rowWindow()).toHaveAttribute('data-expanded', 'false');
+    fireEvent.touchStart(rowWindow(), { touches: [{ clientX: 50, clientY: 100 }] });
+    fireEvent.touchMove(rowWindow(), { touches: [{ clientX: 50, clientY: 140 }] });
+    expect(rowWindow()).toHaveAttribute('data-expanded', 'true');
+  });
+
+  it('does not grow while every round is in view', () => {
+    mockLayout(132);
+    renderBoard([bank(50)]);
+    fireEvent.wheel(rowWindow(), { deltaY: -60 });
     expect(rowWindow()).toHaveAttribute('data-expanded', 'false');
   });
 

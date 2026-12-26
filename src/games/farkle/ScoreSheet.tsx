@@ -175,7 +175,8 @@ export function ScoreSheet({
    */
   const grow = () => {
     const box = rowWindow.current;
-    if (box && box.scrollTop > 0) setExpanded(true);
+    // Not scrollTop > 0: a sideways drag can reach the oldest round without growing the window.
+    if (box && box.scrollHeight > box.clientHeight) setExpanded(true);
   };
   const onKeyDown = (event: KeyboardEvent) => {
     if (['ArrowUp', 'PageUp', 'Home'].includes(event.key)) grow();
