@@ -74,13 +74,6 @@ export function ScoreSheet({
   const bottomBefore = useRef<number | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [older, setOlder] = useState(false);
-  // A new width (a turned phone) can wrap the parts differently: measure the rows again.
-  const [, setWidth] = useState(0);
-  useEffect(() => {
-    const onResize = () => setWidth(window.innerWidth);
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
 
   const count = state.playerCount;
   const over = current === null;
@@ -90,6 +83,23 @@ export function ScoreSheet({
   /** Index of each player's latest turn, or -1. */
   const latest = Array.from({ length: count }, () => -1);
   state.turns.forEach((_, index) => (latest[index % count] = index));
+
+  /**
+   * Sizes the window to whole rows: the newest 3, or 10 once grown. A row with
+   * wrapped hot dice parts is taller than the others, so the CSS height alone
+   * would cut the oldest row in view.
+   */
+  const fitRows = () => {
+    const box = rowWindow.current;
+    const body = box?.querySelector('tbody');
+    if (!box || !body) return;
+    const shown = expanded ? WINDOW_ROWS.grown : WINDOW_ROWS.collapsed;
+    // Not offsetHeight: it rounds, and a few rounded rows would show a sliver of the next one.
+    const heights = Array.from(body.rows, (row) => row.getBoundingClientRect().height);
+    const total = sum(heights.slice(-shown));
+    // No layout (for example in tests): keep the CSS height.
+    box.style.maxHeight = total > 0 ? `${total}px` : '';
+  };
 
   const strips = () => [namesStrip.current, rowWindow.current, totalsStrip.current];
 
@@ -102,19 +112,22 @@ export function ScoreSheet({
     // Only a new turn starts this, not a change of `expanded`.
   }, [state.turns.length]);
 
-  // Sizes the window to whole rows: the newest 3, or 10 once grown. A row with
-  // wrapped hot dice parts is taller than the others, so the CSS height alone
-  // would cut the oldest row in view.
+  useLayoutEffect(fitRows);
+
+  // A turned phone or a larger text size can wrap the parts differently, with no
+  // new render. The table changes size then, but not when the window does.
   useLayoutEffect(() => {
     const box = rowWindow.current;
-    const body = box?.querySelector('tbody');
-    if (!box || !body) return;
-    const shown = expanded ? WINDOW_ROWS.grown : WINDOW_ROWS.collapsed;
-    const heights = Array.from(body.rows, (row) => row.offsetHeight).slice(-shown);
-    const total = heights.reduce((sum, height) => sum + height, 0);
-    // No layout (for example in tests): keep the CSS height.
-    box.style.maxHeight = total > 0 ? `${total}px` : '';
-  });
+    const table = box?.querySelector('table');
+    if (!box || !table) return;
+    const observer = new ResizeObserver(() => {
+      fitRows();
+      // The 3-row window always shows the newest rounds.
+      if (!expanded) box.scrollTop = box.scrollHeight;
+    });
+    observer.observe(table);
+    return () => observer.disconnect();
+  }, [expanded]);
 
   // Scrolls only once the window is 3 rows tall again. While it is still 10
   // rows tall, the bottom is a different scroll position.
