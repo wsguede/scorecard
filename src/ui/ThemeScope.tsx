@@ -53,16 +53,17 @@ export function ThemeScope({
     root.dataset['game'] = id;
     root.dataset['scheme'] = scheme;
     for (const role of ROLES) root.style.setProperty(role, style[role]);
+    /** Each `theme-color` tag with its own color, to put back on cleanup. */
     const metas = Array.from(
       document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]'),
+      (meta) => [meta, meta.content] as const,
     );
-    const colors = metas.map((meta) => meta.content);
-    for (const meta of metas) meta.content = style['--surface'];
+    for (const [meta] of metas) meta.content = style['--surface'];
     return () => {
       delete root.dataset['game'];
       delete root.dataset['scheme'];
       for (const role of ROLES) root.style.removeProperty(role);
-      metas.forEach((meta, index) => (meta.content = colors[index]!));
+      for (const [meta, content] of metas) meta.content = content;
     };
   }, [id, theme]);
 
