@@ -141,11 +141,22 @@
 - [x] 19.1 Agent rules: extend the deny list in `.claude/settings.json`, ignore `settings.local.json`, and correct ADRs 0019 and 0020; verify that the file is valid JSON
 - [x] 19.2 Skills: fix the base branch, scenario, and test-first steps in `create-pr` and the merge wording in `whats-next`; add the scenario naming rule to AGENTS.md; verify `npx prettier --check .` passes
 
+## 20. Fixes from the fourth PR #3 review
+
+- [x] 20.1 Sideways page scroll: write a failing CSS test, then make the row window the containing block of its hidden text; verify the test passes, and check it on a phone with 10 players in task 9.2
+- [x] 20.2 Notices and entries that cannot be opened: write failing CSS tests, then mark them in the text color instead of `--danger`; verify the tests pass
+- [x] 20.3 "Game not found" link: write a failing CSS test, then make it at least 44 by 44 px; verify the test passes
+- [x] 20.4 From one game straight to another: write failing tests (setup, saved games, and the open game), then key the page by game; verify the tests pass
+- [x] 20.5 Row window at the oldest round: write a failing test, then grow whenever rows are out of view; verify the test passes
+- [x] 20.6 Long names with no spaces: write failing CSS tests, then wrap them in the turn title and the winner lines; verify the tests pass
+- [x] 20.7 Preview cleanup: write failing tests that run the step's own script, then accept a missing preview and fail on any other error; verify the tests pass
+- [x] 20.8 Tests that can fail: the strips and their sideways sync, the tags in `index.html`, the polarity and contrast of the neutral colors, and the preview names, link, and fork rule; restore spies and the address after each test; use exact scenario names in the CSS tests; verify that each new check fails when its code is broken
+
 ## 9. Integration check
 
 - [x] 9.1 Run `npm run check` and `openspec validate add-site-design --strict`; verify both pass
 - [ ] 9.2 Check by hand on a real phone, with `npm run dev -- --host`, at 320 px and 375 px wide, in light and dark, portrait and landscape; verify each item and note any fix as a new task:
-  - no sideways page scroll on any page, including Farkle with 10 players (Narrow phone) (Many players)
+  - no sideways page scroll on any page, including Farkle with 10 players and a player name of 30 letters with no spaces (Narrow phone) (Many players)
   - every control is at least 44 by 44 px: the menu toggle, the remove buttons, and the Saved games title (Narrow phone)
   - nothing under the notch or the home bar, including the board rails and the Start bar (Phone with a notch)
   - the Farkle page looks the same in light and dark, and the home page follows the device setting (Game theme ignores the setting) (Device set to light) (Device set to dark)
