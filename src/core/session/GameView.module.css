@@ -40,7 +40,8 @@
   gap: 8px;
   padding: 12px 14px;
   border-radius: var(--radius);
-  border: 1px solid var(--danger);
-  border-left-width: 4px;
+  /* Not --danger: that is for actions that lose data, and red is faint on a dark felt. */
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--on-surface);
   background: var(--raised);
 }

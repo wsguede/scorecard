@@ -88,7 +88,7 @@ a.head strong {
 
 .broken {
   padding-left: 10px;
-  border-left: 3px solid var(--danger);
+  border-left: 3px solid var(--on-surface);
   font-size: 0.9rem;
 }
 
