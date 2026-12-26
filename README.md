@@ -163,6 +163,30 @@ To check a deploy without uploading anything, run `npm run build` and then `npx 
 
 If the release step fails after a good deploy, the live site has no matching release. Run the failed job again only if no newer run has deployed. Otherwise, the next push to `main` gets the next version.
 
+## Pull request previews
+
+Each pull request is deployed to its own address, so you can see a change on a phone before you merge it. For example, pull request 3 is at `https://pr-3.scorecard-dev.wsguede.com`. The pull request page links to it.
+
+The preview is deployed after the checks pass, and each new push updates it. It is deleted when the pull request closes. Games saved in a preview stay in that preview. Pull requests from forks get no preview.
+
+Previews are public. They run on a separate Worker, `scorecard-dev`, set in `wrangler.preview.jsonc`. See [ADR 0021](documentation/decisions/0021-pull-request-previews-on-their-own-worker.md).
+
+### Set up previews
+
+You do this once per repository. Use a browser on your own computer.
+
+1. Create a second Cloudflare API token. Use steps 3 to 8 of [Set up the release workflow](#set-up-the-release-workflow).
+2. In the GitHub repository, open **Settings**, then **Environments**.
+3. Open the environment named `preview`. If it does not exist, create it.
+4. Add the environment secret `CLOUDFLARE_API_TOKEN` with the second token.
+5. Add the environment secret `CLOUDFLARE_ACCOUNT_ID` with the account ID.
+6. Open the latest CI run of the pull request.
+7. Select **Re-run failed jobs**.
+
+**Caution:** The first preview deploy replaces any DNS record for `scorecard-dev` in the `wsguede.com` zone.
+
+Cloudflare makes the certificate after the first preview deploy. Until it is ready, the browser shows a security error for the preview address.
+
 ## Continuous integration
 
-The CI workflow (`.github/workflows/ci.yml`) runs `npm run check` on every pull request and on every push to a branch other than `main`. Pushes to `main` are checked by the Release workflow.
+The CI workflow (`.github/workflows/ci.yml`) runs `npm run check` on every pull request and on every push to a branch other than `main`. On a pull request, it then deploys a [preview](#pull-request-previews). Pushes to `main` are checked by the Release workflow.
