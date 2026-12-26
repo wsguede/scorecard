@@ -177,9 +177,6 @@ export function ScoreSheet({
     const box = rowWindow.current;
     if (box && box.scrollTop > 0) setExpanded(true);
   };
-  const onWheel = (event: WheelEvent) => {
-    if (event.deltaY < 0) grow();
-  };
   const onKeyDown = (event: KeyboardEvent) => {
     if (['ArrowUp', 'PageUp', 'Home'].includes(event.key)) grow();
   };
@@ -188,13 +185,16 @@ export function ScoreSheet({
    * A finger dragging the rows down grows the window. The move counts from
    * where the drag started, so a slow drag in small steps also counts. It is
    * reset when the finger turns back up. A mostly sideways swipe does not count.
-   * Passive listeners: neither one blocks the browser's own scrolling.
+   * Passive listeners, the wheel's too: none of them blocks the browser's own scrolling.
    */
   useEffect(() => {
     const box = rowWindow.current;
     if (!box) return;
     let start: { x: number; y: number } | null = null;
     let lastY = 0;
+    const onWheel = (event: WheelEvent) => {
+      if (event.deltaY < 0) grow();
+    };
     const onTouchStart = (event: TouchEvent) => {
       const touch = event.touches[0];
       start = touch ? { x: touch.clientX, y: touch.clientY } : null;
@@ -209,9 +209,11 @@ export function ScoreSheet({
       const sideways = Math.abs(touch.clientX - start.x);
       if (down > 4 && down > sideways) grow();
     };
+    box.addEventListener('wheel', onWheel, { passive: true });
     box.addEventListener('touchstart', onTouchStart, { passive: true });
     box.addEventListener('touchmove', onTouchMove, { passive: true });
     return () => {
+      box.removeEventListener('wheel', onWheel);
       box.removeEventListener('touchstart', onTouchStart);
       box.removeEventListener('touchmove', onTouchMove);
     };
@@ -272,7 +274,6 @@ export function ScoreSheet({
         class={styles.window}
         ref={rowWindow}
         onScroll={onWindowScroll}
-        onWheel={onWheel}
         onKeyDown={onKeyDown}
         role="region"
         aria-label="Score sheet"

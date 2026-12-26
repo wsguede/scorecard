@@ -463,6 +463,14 @@ describe('Farkle row window', () => {
     expect(anchor()).toBe('');
   });
 
+  it('listens to the wheel without blocking the scroll', () => {
+    const listen = vi.spyOn(HTMLElement.prototype, 'addEventListener');
+    renderBoard();
+    const wheel = listen.mock.calls.filter(([type]) => type === 'wheel');
+    expect(wheel).toHaveLength(1);
+    expect(wheel[0]![2]).toEqual({ passive: true });
+  });
+
   it('keeps the turn box in place when it shrinks after a turn (Back to the newest rounds after a turn)', () => {
     mockLayout();
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
