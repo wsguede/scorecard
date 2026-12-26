@@ -119,6 +119,13 @@
 - [x] 16.9 Focus after a delete in the saved games: write a failing test, then move focus to the next entry's Delete button, or the one before at the end; add the "Focus after a delete" requirement; verify the test passes
 - [x] 16.10 Docs: add the new rules to the PRD, AGENTS.md, and the specs (whole rows, the fade, slow drags and sideways swipes, no jump after Bank, the round divider, the browser bar color, Return in an input method); replace the cast in `farkle.test.tsx`; verify `npm run check` and `openspec validate add-site-design --strict` pass
 
+## 17. Pull request previews (test first)
+
+- [x] 17.1 Write failing tests in `scripts/preview-deploy.test.ts`: previews use their own Worker and domain, serve the build as production does, never run Wrangler with the production config, and skip forks; verify they fail because the config and the workflow do not exist
+- [x] 17.2 Add `wrangler.preview.jsonc`, the `preview` job in `ci.yml`, and `preview-cleanup.yml`; verify the tests from 17.1 pass and `yq` parses both workflows
+- [x] 17.3 Write ADR 0021 and update the ADR index, README.md, and AGENTS.md; verify `npx prettier --check .` passes
+- [ ] 17.4 Add the `preview` environment secrets, then run CI on PR #3; verify the preview and a deep link load on a phone, the response has `X-Robots-Tag: noindex`, and the production site is unchanged
+
 ## 9. Integration check
 
 - [x] 9.1 Run `npm run check` and `openspec validate add-site-design --strict`; verify both pass
@@ -147,4 +154,6 @@
 ## Workflow follow-up
 
 - After merging, check the live site on a phone in both color schemes.
+- After the merge, verify that the preview of PR #3 is deleted.
+- Set ADR 0021 to Accepted when the change is approved.
 - Archive the change after the live check passes.
