@@ -108,7 +108,7 @@ Use npm, not pnpm or yarn. Commit `package-lock.json`.
   2. Core storage, migrations, and import validation. Broken code here loses user data.
   3. Components, with Testing Library. Query by role and visible text, not by CSS class.
 - **Environment:** jsdom, with Vitest globals (`describe`, `it`, `expect`) and jest-dom matchers. Reset `window.history` and `localStorage` in tests that use them.
-- Each OpenSpec scenario should map to at least one test.
+- Each OpenSpec scenario should map to at least one test. End the test name with the scenario name in brackets: `it('keeps the game when delete is cancelled (Cancel delete)')`. A scenario that only a person can check is named the same way in a manual check in `tasks.md`. To find a scenario, run `rg -F '(<scenario name>)' src scripts openspec/changes`.
 
 ## Game module contract
 

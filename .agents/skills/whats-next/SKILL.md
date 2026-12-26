@@ -41,7 +41,7 @@ Then read:
 → "Open a PR": run the `create-pr` skill.
 
 **OpenSpec change, all tasks ticked except checks that need the live site (for example a phone check):**
-→ "Merge the PR, check the live site, then tick the task and archive the change."
+→ "Ask a person to merge the PR (this deploys), check the live site, then tick the task and archive the change."
 
 **OpenSpec change with unticked tasks:**
 → "Continue the implementation": run the `openspec-apply-change` skill. Name the next unticked task.
@@ -50,7 +50,7 @@ Then read:
 → "Finish planning": run the `openspec-update-change` or `openspec-propose` skill.
 
 **Open PR:**
-→ Failing checks: "Fix CI". No review yet: "Review it": run the `review-pr` skill. Approved and checks pass: "Ready to merge. Merging deploys to production."
+→ Failing checks: "Fix CI". No review yet: "Review it": run the `review-pr` skill. Approved and checks pass: "Ask a person to merge PR #N (this deploys)."
 
 **Open question in `TODO.md` that names a planned change:**
 → "Decide this before you start `<change>`." Put it before that change's work.
@@ -85,7 +85,7 @@ Show at most 7 items. Keep each one to 2 or 3 lines. The example below uses made
 
 ### 1. add-yahtzee: PR #12 is open
    18 of 19 tasks done. Left: 6.2 check the live site on a phone.
-   → **Action:** Merge PR #12 (this deploys), check the live site, then archive the change.
+   → **Action:** Ask a person to merge PR #12 (this deploys), check the live site, then archive the change.
 
 ### 2. Open question for add-team-games
    Does a team score count once per team or once per player?

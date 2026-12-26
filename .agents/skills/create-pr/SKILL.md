@@ -44,26 +44,31 @@ Write the body in plain language: short sentences, common words, and active voic
 
 1. Run `git branch --show-current`. If the result is `main`, stop and tell the user.
 2. Run `git status --short`. If there are uncommitted changes, stop and ask the user.
-3. Find the base branch:
+3. Run `gh pr list --state open --head <current branch> --json number,url`. If this branch already has an open PR, stop. Show the PR to the user.
+4. Find the base branch:
    1. Run `git fetch origin`.
-   2. Run `gh pr list --state open --json number,headRefName`. List the head branches of the open PRs.
+   2. Run `gh pr list --state open --json number,headRefName`. List the head branches of the open PRs. Leave out the current branch.
    3. For each of those branches, check whether it is an ancestor of `HEAD`: `git merge-base --is-ancestor origin/<branch> HEAD`.
-   4. If one is an ancestor, the branch is stacked on it. Use that branch as the base.
-   5. If none is an ancestor, use `main`.
-   6. If more than one is an ancestor, ask the user which base to use.
-4. Run `npm run check`. If it fails, stop and show the failure.
-5. Find the OpenSpec change. Use the branch name, `openspec list`, and the commits in `git log <base>..HEAD`.
-6. If there is an OpenSpec change, run `openspec validate <change-name> --strict`.
-7. Map each scenario in the change's delta specs (`openspec/changes/<name>/specs/`) to a test name, or to a manual check in `tasks.md`.
-8. If a scenario has neither, stop. Show the scenario to the user. Do not tick "Tests written first".
-9. If the change is a `fix`, find the test that reproduces the bug. If there is none, stop and tell the user (ADR 0013).
-10. Read `tasks.md` of the change. List each unticked task under "Before merging".
-11. Write the title and the body.
-12. Show the base branch, the title, and the body to the user. If the base is not `main`, say that the PR is stacked on that branch.
-13. Ask for approval before you create the PR.
-14. Push the branch: `git push -u origin HEAD`.
-15. Create the PR: `gh pr create --base <base> --title "<title>" --body-file <file>`.
-16. Show the PR URL to the user.
+   4. If none is an ancestor, use `main`.
+   5. If one is an ancestor, the branch is stacked on it. Use that branch as the base.
+   6. If more than one is an ancestor, run `git rev-list --count origin/<branch>..HEAD` for each one. Use the branch with the lowest count. It is the closest parent.
+   7. If two branches have the same lowest count, ask the user which base to use.
+5. Run `npm run check`. If it fails, stop and show the failure.
+6. Find the OpenSpec change. Use the branch name, `openspec list`, and the commits in `git log <base>..HEAD`.
+7. If there is an OpenSpec change, run `openspec validate <change-name> --strict`.
+8. Map each scenario in the change's delta specs (`openspec/changes/<name>/specs/`) to a test or to a manual check:
+   1. Search the tests: `rg -F '(<scenario name>)' src scripts`. A test name ends with the scenario name in brackets.
+   2. If no test has the name, search the manual checks: `rg -F '(<scenario name>)' openspec/changes/<name>/tasks.md`.
+9. If a scenario has neither, stop. Show the scenario to the user. Do not tick "Tests written first".
+10. If the change is a `fix`, find the test that reproduces the bug. If there is none, stop and tell the user (ADR 0013).
+11. For that test, run `git log --oneline <base>..HEAD -- <test file>`. The test must be in the same commit as the fix, or in an earlier one. If it came later, tell the user.
+12. Read `tasks.md` of the change. List each unticked task under "Before merging".
+13. Write the title and the body.
+14. Show the base branch, the title, and the body to the user. If the base is not `main`, say that the PR is stacked on that branch.
+15. Ask for approval before you create the PR.
+16. Push the branch: `git push -u origin HEAD`.
+17. Create the PR: `gh pr create --base <base> --title "<title>" --body-file <file>`.
+18. Show the PR URL to the user.
 
 ## Exit criteria
 

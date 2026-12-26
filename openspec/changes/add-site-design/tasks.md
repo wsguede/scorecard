@@ -138,8 +138,8 @@
 
 ## 19. Fixes from the PR #4 re-review
 
-- [ ] 19.1 Agent rules: extend the deny list in `.claude/settings.json`, ignore `settings.local.json`, and correct ADRs 0019 and 0020; verify that the file is valid JSON
-- [ ] 19.2 Skills: fix the base branch, scenario, and test-first steps in `create-pr` and the merge wording in `whats-next`; add the scenario naming rule to AGENTS.md; verify `npx prettier --check .` passes
+- [x] 19.1 Agent rules: extend the deny list in `.claude/settings.json`, ignore `settings.local.json`, and correct ADRs 0019 and 0020; verify that the file is valid JSON
+- [x] 19.2 Skills: fix the base branch, scenario, and test-first steps in `create-pr` and the merge wording in `whats-next`; add the scenario naming rule to AGENTS.md; verify `npx prettier --check .` passes
 
 ## 9. Integration check
 
