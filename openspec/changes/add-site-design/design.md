@@ -173,7 +173,14 @@ The review of PR #3 (engineer, architect, uat, designer) found these. Each fix h
 - **Delete** in the saved games uses `.danger`, like Delete in the game menu.
 - **Sheet text.** Hot dice parts wrap at the `+` signs instead of being cut off. Crossed-out text uses opacity 0.8. The ▶ marker is in the text color; the accent outline marks the column. A long current name ends in an ellipsis.
 
-### 19. Pull request previews
+### 19. Fixes from the third PR review
+
+- **Scroll anchoring is off while the sheet is open.** After Bank, the sheet moves the page itself. Chrome and Firefox may also move it, and Safari never does. Turning theirs off gives every browser one move. Calling `scrollBy` only where the browser has no anchoring was rejected: the browser picks its own anchor, which may be above the window, and then Bank would move.
+- **A `ResizeObserver` watches the table, not the window box.** The sheet sets the box's height itself, so watching the box would report our own changes.
+- **Row heights come from `getBoundingClientRect`**, because `offsetHeight` rounds.
+- **Safari and input methods.** The Return that confirms a word has `keyCode` 229 and `isComposing` false in Safari, so setup checks both.
+
+### 20. Pull request previews
 
 The reasons for a separate Worker are in [ADR 0021](../../../documentation/decisions/0021-pull-request-previews-on-their-own-worker.md).
 

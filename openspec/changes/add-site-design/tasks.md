@@ -124,36 +124,54 @@
 - [x] 17.1 Write failing tests in `scripts/preview-deploy.test.ts`: previews use their own Worker and domain, serve the build as production does, never run Wrangler with the production config, and skip forks; verify they fail because the config and the workflow do not exist
 - [x] 17.2 Add `wrangler.preview.jsonc`, the `preview` job in `ci.yml`, and `preview-cleanup.yml`; verify the tests from 17.1 pass and `yq` parses both workflows
 - [x] 17.3 Write ADR 0021 and update the ADR index, README.md, and AGENTS.md; verify `npx prettier --check .` passes
-- [ ] 17.4 Add the `preview` environment secrets, then run CI on PR #3; verify the preview and a deep link load on a phone, the response has `X-Robots-Tag: noindex`, and the production site is unchanged
+- [ ] 17.4 Add the `preview` environment secrets, then run CI on PR #3; verify the preview and a deep link load on a phone, the response has `X-Robots-Tag: noindex`, and the production site is unchanged (Preview after passing checks) (Not indexed) (Production is unchanged)
+
+## 18. Fixes from the third PR #3 review
+
+- [x] 18.1 Setup Return: write failing tests (`keyCode` 229 with `isComposing` false; a held Return), then ignore both; verify the tests pass
+- [x] 18.2 Focus after the only game is deleted: write a failing test, then focus the "No games yet." text; add the scenario "Delete the only game"; verify the test passes
+- [x] 18.3 Whole rows: write failing tests (fractional heights; 13 rows with a tall row inside and outside the newest 10; a size change with no new render), then measure with `getBoundingClientRect` and a `ResizeObserver`; verify the tests pass
+- [x] 18.4 No second jump after Bank: write a failing test, then turn off the browser's scroll anchoring while the sheet is open; verify the test passes, and check it on Android Chrome in task 9.2
+- [x] 18.5 Make the wheel listener passive, and keep each `theme-color` tag with its own color in `ThemeScope`; verify the tests pass
+- [x] 18.6 Tests that can fail: the exact text of the hot dice parts, the browser bar from home to an open game and back, and both `[data-scheme]` rules outside the media query; verify that each fails when its code is removed
+- [x] 18.7 Scenario coverage: name each scenario in a test, or in a manual check in this file; verify that `rg -F '(<scenario name>)'` finds each one
+
+## 19. Fixes from the PR #4 re-review
+
+- [ ] 19.1 Agent rules: extend the deny list in `.claude/settings.json`, ignore `settings.local.json`, and correct ADRs 0019 and 0020; verify that the file is valid JSON
+- [ ] 19.2 Skills: fix the base branch, scenario, and test-first steps in `create-pr` and the merge wording in `whats-next`; add the scenario naming rule to AGENTS.md; verify `npx prettier --check .` passes
 
 ## 9. Integration check
 
 - [x] 9.1 Run `npm run check` and `openspec validate add-site-design --strict`; verify both pass
 - [ ] 9.2 Check by hand on a real phone, with `npm run dev -- --host`, at 320 px and 375 px wide, in light and dark, portrait and landscape; verify each item and note any fix as a new task:
-  - no sideways page scroll on any page, including Farkle with 10 players
-  - every control is at least 44 by 44 px: the menu toggle, the remove buttons, and the Saved games title
-  - nothing under the notch or the home bar, including the board rails and the Start bar
-  - the Farkle page looks the same in light and dark, and the home page follows the device setting
+  - no sideways page scroll on any page, including Farkle with 10 players (Narrow phone) (Many players)
+  - every control is at least 44 by 44 px: the menu toggle, the remove buttons, and the Saved games title (Narrow phone)
+  - nothing under the notch or the home bar, including the board rails and the Start bar (Phone with a notch)
+  - the Farkle page looks the same in light and dark, and the home page follows the device setting (Game theme ignores the setting) (Device set to light) (Device set to dark)
   - on `/farkle` and in an open game, no neutral footer strip, and no neutral color when pulling past the top or bottom on iOS
-  - in a Farkle game, the top bar, dice, and names stay in view until the totals reach them
-  - in round 8 or later, scrolling up in the row window grows it to at most 10 rows; after Bank it shows the newest rounds and the points field does not jump
-  - at the end of the row window, a scroll down moves the page on, and a bounce does not grow the window
+  - in a Farkle game, the top bar, dice, and names stay in view until the totals reach them (Names stay in view)
+  - in round 8 or later, scrolling up in the row window grows it to at most 10 rows; after Bank it shows the newest rounds and the points field does not jump (Scrolling up shows more rounds) (Back to the newest rounds after a turn)
+  - at the end of the row window, a scroll down moves the page on, and a bounce does not grow the window (A bounce does not grow the window)
   - with 10 players, the current column stays in view, names, rows, and totals line up, the round numbers stay in view, and "10,000" fits in the totals
-  - with 2 players at 320 px, a bank of 500 + 350 + 200 shows its parts in full
-  - on setup with 10 players and the keyboard open, Start stays visible and the focused field is not hidden; Return in the first field goes to the second
+  - with 2 players at 320 px, a bank of 500 + 350 + 200 shows its parts in full (Hot dice parts on the sheet)
+  - on setup with 10 players and the keyboard open, Start stays visible and the focused field is not hidden; Return in the first field goes to the second (Start stays in reach) (Return in the first field)
   - an invalid points value and a duplicate name show a visible mark on the green felt
   - on desktop or Android with visible scrollbars, the sheet columns line up with 2 players
   - the current player's column has the gold outline, the ▶ is in the text color, and a long current name ends in an ellipsis
-  - on Android Chrome, the address bar takes the felt color on `/farkle` and in an open game, and goes back to neutral at home
-  - with 2 players at 320 px, after two banks of 500 + 350 + 200, the 3-row window shows whole rows and no line starts with +
-  - a slow finger drag up in the row window grows it; a sideways swipe with 10 players does not
-  - after the window grows, Bank on an iPhone does not move Bank or the points field under the finger
-  - the round numbers have a visible divider when the sheet scrolls sideways, and the top of the window is shaded while older rounds are above
-  - Return in the last setup field ("Go") starts the game
+  - on Android Chrome, the address bar takes the felt color on `/farkle` and in an open game, and goes back to neutral at home (Theme covers the open game); check the status area the same way on an iPhone with iOS 15 to 18
+  - with 2 players at 320 px, after two banks of 500 + 350 + 200, the 3-row window shows whole rows and no line starts with +; turn the phone and turn it back, then check the rows again (A tall row in the window)
+  - a slow finger drag up in the row window grows it; a sideways swipe with 10 players does not (A slow drag grows the window) (A sideways swipe does not grow the window)
+  - after the window grows, Bank does not move Bank or the points field under the finger, on an iPhone and on Android Chrome; on Android, look for a double jump (Back to the newest rounds after a turn)
+  - the round numbers have a visible divider when the sheet scrolls sideways, and the top of the window is shaded while older rounds are above, over the whole width with 10 players scrolled fully right, with readable round numbers under it (Older rounds above)
+  - Return in the last setup field ("Go") starts the game (Return in the last field)
+  - on an iPhone with the Japanese keyboard, the Return that confirms a word in the last setup field does not start the game (Return in an input method)
+  - with a keyboard, deleting the second of three saved games moves focus to the next Delete button, and deleting the only one moves it to "No games yet." (Delete with the keyboard) (Delete the only game)
+  - "Total" fits in the round column, and the gold outline of the current column is unbroken
 
 ## Workflow follow-up
 
-- After merging, check the live site on a phone in both color schemes.
-- After the merge, verify that the preview of PR #3 is deleted.
+- After merging, check the live site on a phone in both color schemes, and open a deep link such as `/farkle` (Merge to main is released) (Custom domain serves the app).
+- After the merge, verify that the preview of PR #3 is deleted (Merged pull request).
 - Set ADR 0021 to Accepted when the change is approved.
 - Archive the change after the live check passes.
