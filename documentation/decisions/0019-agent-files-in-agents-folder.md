@@ -23,5 +23,5 @@ The OpenSpec skills (`openspec-propose`, `openspec-apply-change`, and so on) are
 
 - One copy of each persona and skill, readable by more than one agent tool.
 - Symbolic links need `core.symlinks` on Windows. Without it, Git checks out a small text file in place of each link, and Claude Code does not find the personas or skills.
-- `openspec update` run in this project writes the OpenSpec skills and a marker file (`.openspec-target`) into `.agents/skills/`. `.gitignore` excludes them, so they stay on the machine that made them.
+- `openspec update` run in this project writes the OpenSpec skills and a marker file (`.openspec-target`) into `.agents/skills/`. `.gitignore` excludes them, so they stay on the machine that made them. The pattern matches every name that starts with `openspec`, so do not give a project skill such a name: Git would ignore it.
 - A contributor without the OpenSpec skills installed gets CLI commands from `whats-next` in place of skill names.

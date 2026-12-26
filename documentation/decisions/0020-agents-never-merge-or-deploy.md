@@ -25,7 +25,8 @@ The `create-pr` skill opens a pull request and stops there. The `review-pr` skil
 
 ## Consequences
 
-- A person merges every pull request and runs every deploy by hand.
+- A person merges every pull request. On `main`, that merge starts the deploy (ADR 0016). A person runs any manual `npm run deploy`.
 - An agent cannot merge into a branch other than `main` either (for example a stacked PR), because `gh pr merge` is denied for all branches. A person does those merges.
 - Deny rules match command text. A command written another way (for example through a script) is not matched. The rule in this ADR still applies to agents.
+- No text rule can catch a plain `git push` while on `main`. GitHub must stop that one, with a rule on `main` that requires a pull request.
 - New commands that deploy or merge must be added to the deny list.
