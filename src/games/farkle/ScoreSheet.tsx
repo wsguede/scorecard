@@ -146,6 +146,14 @@ export function ScoreSheet({
     }
   }, [state.turns.length, expanded]);
 
+  // The move above is the only one: with the browser's own scroll anchoring
+  // (Chrome, Firefox; not Safari), Bank could move twice.
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty('overflow-anchor', 'none');
+    return () => root.style.removeProperty('overflow-anchor');
+  }, []);
+
   // Keeps the current player's column in view. Sets scrollLeft, not
   // scrollIntoView, so the page does not jump up or down.
   useLayoutEffect(() => {

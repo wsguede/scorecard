@@ -453,6 +453,16 @@ describe('Farkle row window', () => {
     expect(atBottom()).toBe(true);
   });
 
+  // Chrome and Firefox can move the page themselves when something above shrinks.
+  // Together with our own move after a turn, Bank would jump twice.
+  it("turns off the browser's own scroll anchoring while the sheet is open", () => {
+    const anchor = () => document.documentElement.style.getPropertyValue('overflow-anchor');
+    const { unmount } = renderBoard();
+    expect(anchor()).toBe('none');
+    unmount();
+    expect(anchor()).toBe('');
+  });
+
   it('keeps the turn box in place when it shrinks after a turn (Back to the newest rounds after a turn)', () => {
     mockLayout();
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
