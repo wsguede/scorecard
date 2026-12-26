@@ -149,6 +149,11 @@ describe('NewGameSetup', () => {
     expect(screen.getByText('For 1 player')).toBeInTheDocument();
   });
 
+  it('states a fixed count of several players (Header for a fixed player count)', () => {
+    render(<NewGameSetup entry={{ ...wide, players: { min: 4, max: 4 } }} onStart={vi.fn()} />);
+    expect(screen.getByText('For 4 players')).toBeInTheDocument();
+  });
+
   it('shows no player number in a row (No player numbers)', () => {
     render(<NewGameSetup entry={wide} onStart={vi.fn()} />);
     const rows = screen.getAllByRole('listitem');

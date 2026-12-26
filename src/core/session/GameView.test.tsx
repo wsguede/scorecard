@@ -403,7 +403,9 @@ describe('game theme (Optional theme)', () => {
     renderApp('/themed', { storage, games });
     expect(bar()).toEqual(green);
     fireEvent.click(screen.getByRole('button', { name: /^Saved games/ }));
-    fireEvent.click(document.querySelector(`a[href="/themed?id=${record.id}"]`)!);
+    const saved = screen.getByRole('link', { name: /^Themed ·/ });
+    expect(saved).toHaveAttribute('href', `/themed?id=${record.id}`);
+    fireEvent.click(saved);
     await screen.findByRole('button', { name: 'Undo' });
     expect(bar()).toEqual(green);
     fireEvent.click(within(screen.getByRole('banner')).getByRole('link', { name: /^Back/ }));

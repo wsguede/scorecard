@@ -43,6 +43,8 @@ const header = (name: string) =>
 const cell = (round: number, name: string) =>
   within(roundRows()[round - 1]!).getAllByRole('cell')[playerIndex(name)]!;
 const totalOf = (name: string) => within(rows().at(-1)!).getAllByRole('cell')[playerIndex(name)]!;
+/** The three parts that scroll sideways together: the names, the row window, and the totals. */
+const scrollers = () => Array.from(document.querySelectorAll('table'), (t) => t.parentElement!);
 const isCrossedOut = (element: HTMLElement) => element.querySelector('s') !== null;
 
 describe('Farkle board', () => {
@@ -298,6 +300,28 @@ describe('Farkle score sheet', () => {
     // P8 spans 800 to 900 px.
     expect(area.scrollLeft).toBeGreaterThanOrEqual(600);
     expect(area.scrollLeft).toBeLessThanOrEqual(800);
+
+    // The names above and the totals below move with the rows, whichever part the user scrolls.
+    const parts = scrollers();
+    expect(parts).toHaveLength(3);
+    expect(parts[1]).toBe(area);
+    const lefts = () => parts.map((part) => part.scrollLeft);
+    expect(new Set(lefts()).size).toBe(1);
+    parts.forEach((part, index) => {
+      part.scrollLeft = 100 + index;
+      fireEvent.scroll(part);
+      expect(lefts()).toEqual([100 + index, 100 + index, 100 + index]);
+    });
+  });
+
+  // The strips repeat the hidden header and totals of the table for the eye.
+  it('shows the current player and the totals in the strips (Current player marked)', () => {
+    renderBoard([bank(1500)], ['Ann', 'Bob']);
+    const [names, , totals] = scrollers();
+    const text = (part: Element) =>
+      Array.from(part.querySelectorAll('th, td'), (element) => element.textContent);
+    expect(text(names!)).toEqual(['', 'Ann', '▶Bob']);
+    expect(text(totals!)).toEqual(['Total', '1,500', '0']);
   });
 });
 

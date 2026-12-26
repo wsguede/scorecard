@@ -29,6 +29,8 @@ const continueCards = () => screen.queryAllByRole('link', { name: /^Continue/ })
 const topBar = () => screen.getByRole('banner');
 
 describe('Home', () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it('lists every registered game with a link to its page', () => {
     renderApp('/');
     expect(screen.getByRole('link', { name: 'Counter' })).toHaveAttribute('href', '/counter');

@@ -11,4 +11,5 @@ globalThis.ResizeObserver ??= class {
 
 afterEach(() => {
   cleanup();
+  window.history.replaceState(null, '', '/');
 });
