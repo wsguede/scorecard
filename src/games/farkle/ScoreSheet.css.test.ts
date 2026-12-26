@@ -114,6 +114,10 @@ describe('sheet colors', () => {
 });
 
 describe('board CSS', () => {
+  it('wraps a long name with no spaces in "<name>\'s turn" (Narrow phone)', () => {
+    expect(rule('.whose', board)).toMatch(/overflow-wrap:\s*anywhere/);
+  });
+
   // The sticky top's square backing is flat page color. An outer shadow around
   // the board would darken the page beside it, and the backing would show as a
   // lighter square at the corners.

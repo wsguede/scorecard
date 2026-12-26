@@ -68,6 +68,7 @@ a.head strong {
 }
 
 .status {
+  overflow-wrap: anywhere;
   font-size: 0.9rem;
   color: var(--muted);
 }

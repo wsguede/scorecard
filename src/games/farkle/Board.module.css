@@ -57,6 +57,7 @@
 }
 
 .whose {
+  overflow-wrap: anywhere;
   font-size: 1.1rem;
   font-weight: 700;
 }

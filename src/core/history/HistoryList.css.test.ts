@@ -9,4 +9,8 @@ describe('saved games CSS', () => {
     expect(css).not.toMatch(/var\(--danger\)/);
     expect(css).toMatch(/\n\.broken \{[^}]*border-left: 3px solid var\(--on-surface\)/);
   });
+
+  it('wraps a long winner name with no spaces (Narrow phone)', () => {
+    expect(css).toMatch(/\n\.status \{[^}]*overflow-wrap: anywhere/);
+  });
 });

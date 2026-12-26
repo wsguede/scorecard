@@ -16,4 +16,10 @@ describe('open game CSS', () => {
     expect(link).toMatch(/min-width: var\(--tap\)/);
     expect(link).toMatch(/min-height: var\(--tap\)/);
   });
+
+  it('wraps a long winner name with no spaces (Narrow phone)', () => {
+    const winners = /\n\.winners \{([^}]*)\}/.exec(css)?.[1];
+    expect(winners).toMatch(/min-width: 0/);
+    expect(winners).toMatch(/overflow-wrap: anywhere/);
+  });
 });

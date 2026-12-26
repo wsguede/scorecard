@@ -14,6 +14,9 @@
 }
 
 .winners {
+  /* A long name with no spaces wraps instead of widening the page. */
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-weight: 700;
 }
 
