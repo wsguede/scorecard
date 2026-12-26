@@ -80,11 +80,14 @@ export function NewGameSetup({
   /**
    * Return in any field but the last goes to the next field. Return in the last
    * field starts the game. The Return that confirms a word in an input method
-   * (Japanese, Chinese, Korean) does neither.
+   * (Japanese, Chinese, Korean) does neither. Safari sends that Return with
+   * `isComposing` false, and only the old `keyCode` 229 marks it (WebKit bug 165004).
    */
   const onKeyDown = (event: KeyboardEvent, index: number) => {
-    if (event.key !== 'Enter' || event.isComposing) return;
+    if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229) return;
     event.preventDefault();
+    // A Return held down counts once.
+    if (event.repeat) return;
     if (index === fields.length - 1) {
       list.current?.closest('form')?.requestSubmit();
       return;

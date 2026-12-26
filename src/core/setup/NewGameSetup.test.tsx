@@ -176,7 +176,7 @@ describe('NewGameSetup', () => {
     expect(onStart).toHaveBeenCalledWith(['Ann', 'Player 2', 'Player 3']);
   });
 
-  it('ignores the Return that confirms a word in an input method', () => {
+  it('ignores the Return that confirms a word in an input method (Return in an input method)', () => {
     const onStart = vi.fn();
     render(<NewGameSetup entry={wide} onStart={onStart} />);
     const [first, second] = nameFields();
@@ -184,6 +184,31 @@ describe('NewGameSetup', () => {
     fireEvent.keyDown(first!, { key: 'Enter', isComposing: true });
     expect(first).toHaveFocus();
     fireEvent.keyDown(second!, { key: 'Enter', isComposing: true });
+    expect(onStart).not.toHaveBeenCalled();
+  });
+
+  // Safari ends the composition before this keydown: isComposing is false, and
+  // only keyCode 229 tells it apart (WebKit bug 165004).
+  it('ignores the Return that confirms a word in Safari (Return in an input method)', () => {
+    const onStart = vi.fn();
+    render(<NewGameSetup entry={wide} onStart={onStart} />);
+    const [first, second] = nameFields();
+    first!.focus();
+    fireEvent.keyDown(first!, { key: 'Enter', keyCode: 229, isComposing: false });
+    expect(first).toHaveFocus();
+    fireEvent.keyDown(second!, { key: 'Enter', keyCode: 229, isComposing: false });
+    expect(onStart).not.toHaveBeenCalled();
+  });
+
+  it('does nothing more while Return is held down', () => {
+    const onStart = vi.fn();
+    render(<NewGameSetup entry={wide} onStart={onStart} />);
+    const [first, second] = nameFields();
+    first!.focus();
+    // Not passed on to the browser either: its own Return would submit the form.
+    expect(fireEvent.keyDown(first!, { key: 'Enter', repeat: true })).toBe(false);
+    expect(first).toHaveFocus();
+    expect(fireEvent.keyDown(second!, { key: 'Enter', repeat: true })).toBe(false);
     expect(onStart).not.toHaveBeenCalled();
   });
 });
