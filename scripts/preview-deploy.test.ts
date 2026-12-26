@@ -50,19 +50,48 @@ describe('pull request previews', () => {
     expect(preview.compatibility_date).toBe(production.compatibility_date);
   });
 
-  it.each(workflows)('%s never runs Wrangler with the production config', (file) => {
-    const commands = readFileSync(file, 'utf8')
-      .split('\n')
-      .filter((line) => line.includes('npx wrangler'));
-    expect(commands.length).toBeGreaterThan(0);
-    for (const command of commands) {
-      expect(command).toContain('--config wrangler.preview.jsonc');
-    }
-  });
+  it.each(workflows)(
+    '%s never runs Wrangler with the production config (Production is unchanged)',
+    (file) => {
+      const commands = readFileSync(file, 'utf8')
+        .split('\n')
+        .filter((line) => line.includes('npx wrangler'));
+      expect(commands.length).toBeGreaterThan(0);
+      for (const command of commands) {
+        expect(command).toContain('--config wrangler.preview.jsonc');
+      }
+    },
+  );
 
-  it.each(workflows)('%s skips pull requests from forks', (file) => {
+  it.each(workflows)('%s skips pull requests from forks (Pull request from a fork)', (file) => {
     expect(readFileSync(file, 'utf8')).toContain(
       'github.event.pull_request.head.repo.full_name == github.repository',
     );
+  });
+
+  const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
+  const previewJob = ci.slice(ci.indexOf('\n  preview:\n'));
+
+  it('wait for the checks (Failed checks)', () => {
+    expect(previewJob).toMatch(/^ {4}needs: check$/m);
+  });
+
+  it('run for pull requests only (Branch push does not deploy)', () => {
+    expect(previewJob).toMatch(/^ {4}if: github\.event_name == 'pull_request' &&/m);
+    // The check job, which also runs on a push, deploys nothing.
+    expect(ci.slice(0, ci.indexOf('\n  preview:\n'))).not.toMatch(/npx wrangler/);
+  });
+
+  it('ask search engines to skip them (Not indexed)', () => {
+    expect(previewJob).toMatch(/X-Robots-Tag: noindex.*> dist\/_headers/);
+  });
+
+  it('are deleted when the pull request closes (Merged pull request)', () => {
+    const cleanup = readFileSync('.github/workflows/preview-cleanup.yml', 'utf8');
+    expect(cleanup).toMatch(/^ {4}types: \[closed\]$/m);
+  });
+
+  it('leave production off workers.dev (workers.dev is off)', () => {
+    expect(readConfig('wrangler.jsonc').workers_dev).toBe(false);
   });
 });

@@ -58,7 +58,7 @@ describe('NewGameSetup', () => {
     expect(screen.queryByRole('button', { name: 'Add player' })).not.toBeInTheDocument();
   });
 
-  it('shows each default name as a placeholder (Minimum fields shown)', () => {
+  it('shows each default name as a placeholder (Minimum fields shown) (Placeholders)', () => {
     render(<NewGameSetup entry={wide} onStart={vi.fn()} />);
     expect(nameFields().map((f) => f.getAttribute('placeholder'))).toEqual([
       'Player 1',
@@ -157,7 +157,7 @@ describe('NewGameSetup', () => {
     for (const row of rows) expect(row.textContent).not.toMatch(/\d/);
   });
 
-  it('moves to the next field on Return instead of starting (Return goes to the next field)', () => {
+  it('moves to the next field on Return instead of starting (Return in the first field) (Return in the last field)', () => {
     const onStart = vi.fn();
     render(<NewGameSetup entry={wide} onStart={onStart} />);
     fireEvent.click(screen.getByRole('button', { name: 'Add player' }));
@@ -200,7 +200,7 @@ describe('NewGameSetup', () => {
     expect(onStart).not.toHaveBeenCalled();
   });
 
-  it('does nothing more while Return is held down', () => {
+  it('does nothing more while Return is held down (Return in the last field)', () => {
     const onStart = vi.fn();
     render(<NewGameSetup entry={wide} onStart={onStart} />);
     const [first, second] = nameFields();

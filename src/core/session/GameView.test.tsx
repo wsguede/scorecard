@@ -230,7 +230,7 @@ describe('GameView', () => {
     expect(JSON.parse(storage.getItem(`scorecard:game:${record.id}`)!)).toEqual(fromOtherTab);
   });
 
-  it('shows that the game cannot be shown when the board fails (Board cannot show the state)', () => {
+  it('shows that the game cannot be shown when the board fails (Board cannot show the state) (Delete when the game cannot be shown)', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const throwing = defineGame<CounterState, CounterAction>({
       ...counterModule,
@@ -248,7 +248,6 @@ describe('GameView', () => {
     expect(screen.getByText(/delete it from the game menu/i)).toBeInTheDocument();
     expect(screen.queryByText(/saved data is not valid/i)).not.toBeInTheDocument();
     expect(backToGame()).toHaveAttribute('href', '/counter');
-    // Delete when the game cannot be shown
     openMenu();
     expect(deleteButton()).toBeEnabled();
   });
@@ -372,19 +371,47 @@ describe('game theme (Optional theme)', () => {
     expect(themeOf(document.documentElement)).toEqual(GREEN_THEME);
   });
 
-  it('colors the browser bar with the theme while the game page is open', () => {
-    const metas = ['#15181d', '#f6f7f9'].map((color) => {
+  const NEUTRAL_BAR = ['#15181d', '#f6f7f9'];
+  /** The two `theme-color` tags of index.html, for the dark and the light setting. */
+  function addThemeColorTags() {
+    return NEUTRAL_BAR.map((color) => {
       const meta = document.createElement('meta');
       meta.name = 'theme-color';
       meta.content = color;
       document.head.append(meta);
       return meta;
     });
+  }
+  afterEach(() => {
+    for (const meta of document.querySelectorAll('meta[name="theme-color"]')) meta.remove();
+  });
+
+  it('colors the browser bar with the theme while the game page is open (Theme covers the game page)', () => {
+    const metas = addThemeColorTags();
     const { unmount } = renderApp('/themed', { games });
     for (const meta of metas) expect(meta.content).toBe(GREEN_THEME.surface);
     unmount();
-    expect(metas.map((meta) => meta.content)).toEqual(['#15181d', '#f6f7f9']);
-    for (const meta of metas) meta.remove();
+    expect(metas.map((meta) => meta.content)).toEqual(NEUTRAL_BAR);
+  });
+
+  it('colors the browser bar on the way from home to an open game and back (Theme covers the open game)', async () => {
+    const metas = addThemeColorTags();
+    const bar = () => metas.map((meta) => meta.content);
+    const green = [GREEN_THEME.surface, GREEN_THEME.surface];
+    const storage = new MemoryStorage();
+    const record = createRecordStore({ storage, games }).create(themedGame, ['Ann', 'Bob']);
+    renderApp('/themed', { storage, games });
+    expect(bar()).toEqual(green);
+    fireEvent.click(screen.getByRole('button', { name: /^Saved games/ }));
+    fireEvent.click(document.querySelector(`a[href="/themed?id=${record.id}"]`)!);
+    await screen.findByRole('button', { name: 'Undo' });
+    expect(bar()).toEqual(green);
+    fireEvent.click(within(screen.getByRole('banner')).getByRole('link', { name: /^Back/ }));
+    const home = await screen.findByRole('link', { name: 'Back to home' });
+    expect(bar()).toEqual(green);
+    fireEvent.click(home);
+    await waitFor(() => expect(currentUrl()).toBe('/'));
+    expect(bar()).toEqual(NEUTRAL_BAR);
   });
 
   it('leaves the page neutral after the game page closes', () => {

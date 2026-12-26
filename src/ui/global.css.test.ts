@@ -44,7 +44,9 @@ describe('global CSS', () => {
     // Outside the media query, so they apply in both device settings.
     const media = css.indexOf('@media (prefers-color-scheme: light)');
     const end = css.indexOf('\n}\n', media);
-    const scheme = css.indexOf("[data-scheme='dark']");
-    expect(scheme < media || scheme > end).toBe(true);
+    for (const name of ['dark', 'light']) {
+      const scheme = css.indexOf(`[data-scheme='${name}']`);
+      expect(scheme < media || scheme > end).toBe(true);
+    }
   });
 });
