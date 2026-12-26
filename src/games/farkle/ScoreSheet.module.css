@@ -89,6 +89,12 @@
 
 /* The row window: 3 rows, or up to 10 after the user scrolls up inside it. */
 .window {
+  /*
+   * Holds the .visually-hidden header, totals, and caption, which are absolutely
+   * positioned. Without this, the window does not clip them, and with many
+   * players they widen the page.
+   */
+  position: relative;
   max-height: calc(3 * var(--row));
   overflow: auto;
   /* Sideways only: at the top or bottom of the window, a vertical scroll moves on to the page. */

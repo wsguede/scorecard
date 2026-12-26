@@ -21,11 +21,18 @@ describe('row window CSS', () => {
     expect(window).not.toMatch(/overscroll-behavior-y:\s*(contain|none)/);
   });
 
-  it('shows 3 rows, or 10 once grown (Newest rounds in view, Scrolling up shows more rounds)', () => {
+  it('shows 3 rows, or 10 once grown (Newest rounds in view) (Scrolling up shows more rounds)', () => {
     expect(rule('.window')).toMatch(/max-height:\s*calc\(3 \* var\(--row\)\)/);
     expect(rule(".window[data-expanded='true']")).toMatch(
       /max-height:\s*calc\(10 \* var\(--row\)\)/,
     );
+  });
+
+  // The header, the totals, and the caption for screen readers are absolutely
+  // positioned. Without a positioned ancestor in the window, the window does not
+  // clip them, and those of the last columns widen the page.
+  it('keeps its hidden text inside, so the page does not scroll sideways (Many players) (Narrow phone)', () => {
+    expect(rule('.window')).toMatch(/position:\s*relative/);
   });
 
   // The scroll to the newest round runs once the window is 3 rows tall. An
@@ -83,7 +90,7 @@ describe('sheet colors', () => {
     }
   });
 
-  it('draws the ▶ marker in the text color, not the accent (Current player stands out)', () => {
+  it('draws the ▶ marker in the text color, not the accent (Current player marked)', () => {
     expect(rule('.marker')).not.toMatch(/var\(--accent\)/);
   });
 
@@ -98,7 +105,7 @@ describe('sheet colors', () => {
     expect(parts).not.toMatch(/white-space:\s*nowrap/);
   });
 
-  it('pins the round column when the sheet scrolls sideways (Sheet with many players)', () => {
+  it('pins the round column when the sheet scrolls sideways (Many players)', () => {
     const round = rule('.round');
     expect(round).toMatch(/position:\s*sticky/);
     expect(round).toMatch(/left:\s*0/);
@@ -125,7 +132,7 @@ describe('board CSS', () => {
   });
 });
 
-describe('current column outline CSS (Current player stands out)', () => {
+describe('current column outline CSS (Current player marked)', () => {
   // The strips' rounded corners clip a square cell outline at the sheet's corners.
   it('rounds the corner cells to match the strips, so the outline follows the corner', () => {
     expect(rule('.top .strip th:last-child')).toMatch(/border-top-right-radius:\s*11px/);
@@ -158,7 +165,7 @@ describe('totals label CSS', () => {
 
   // The column line is the first player cell's left border, which slides under
   // the pinned column. The pinned column draws its own, in every strip.
-  it('draws a divider on the pinned round column (Sheet with many players)', () => {
+  it('draws a divider on the pinned round column (Many players)', () => {
     for (const selector of ['.round', '.top .round', '.totals .round']) {
       expect(rule(selector)).toMatch(/inset -1px 0 0 var\(--sheet-strong-line\)/);
     }
