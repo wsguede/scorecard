@@ -10,7 +10,11 @@ describe('saved games CSS', () => {
     expect(css).toMatch(/\n\.broken \{[^}]*border-left: 3px solid var\(--on-surface\)/);
   });
 
-  it('wraps a long winner name with no spaces (Narrow phone)', () => {
-    expect(css).toMatch(/\n\.status \{[^}]*overflow-wrap: anywhere/);
+  // One rule on the entry's body covers every row in it, whether the game opens or not:
+  // the game's name, the players, the scores, and the winners.
+  it('wraps long text with no spaces in every kind of entry (Narrow phone)', () => {
+    expect(css).toMatch(/\n\.body \{[^}]*min-width: 0;[^}]*overflow-wrap: anywhere/);
+    expect(css).toMatch(/\n\.head strong \{[^}]*min-width: 0/);
+    expect(css).not.toMatch(/overflow-wrap: (?!anywhere)|white-space: nowrap/);
   });
 });

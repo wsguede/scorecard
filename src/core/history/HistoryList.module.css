@@ -28,6 +28,8 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  /* A long name with no spaces wraps instead of widening the entry past a 320 px screen. */
+  overflow-wrap: anywhere;
 }
 
 .head {
@@ -38,6 +40,10 @@
   min-height: var(--tap);
   align-content: center;
   text-decoration: none;
+}
+
+.head strong {
+  min-width: 0;
 }
 
 a.head strong {
@@ -61,14 +67,11 @@ a.head strong {
   color: var(--muted);
 }
 
-/* A long name with no spaces wraps instead of widening the entry past a 320 px screen. */
 .scores li {
   min-width: 0;
-  overflow-wrap: anywhere;
 }
 
 .status {
-  overflow-wrap: anywhere;
   font-size: 0.9rem;
   color: var(--muted);
 }
