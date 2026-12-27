@@ -18,7 +18,6 @@ The visual direction was agreed from mockups during discovery: Option 2 (the the
 
 - A component library or design system beyond what these pages need.
 - Animations beyond the toggle's arrow turning.
-- Changing the status bar color (`theme-color`) to match a game while it is open.
 
 ## Decisions
 
@@ -44,7 +43,7 @@ Every core part uses four roles: `--surface`, `--on-surface`, `--accent`, and `-
 
 `GameModule` gets an optional `theme?: GameTheme`, where `GameTheme` is `{ surface, onSurface, accent, onAccent }`, each a `#rrggbb` string. Hex only keeps the contrast check a small pure function.
 
-`ThemeScope` (`src/ui/ThemeScope.tsx`) wraps the open game, including the top bar, in an element with `data-game={entry.id}`, `data-scheme`, and the four values set as inline custom properties. `data-scheme` sets `color-scheme: only light` or `only dark` from the surface brightness, so form controls match. Decision 13 extends the wrapper to the game's page (setup and its saved games). While a `ThemeScope` is mounted, it also sets the same values on `<html>`, so the footer (rendered by `App`, outside the pages) and the color shown when the user pulls past the end of the page match the game; it removes them when it unmounts. The core reads the theme from the registry entry. It never imports game CSS (ADR 0004).
+`ThemeScope` (`src/ui/ThemeScope.tsx`) wraps the open game, including the top bar, in an element with `data-game={entry.id}`, `data-scheme`, and the four values set as inline custom properties. `data-scheme` sets `color-scheme: only light` or `only dark` from the surface brightness, so form controls match. Decision 13 extends the wrapper to the game's page (setup and its saved games). While a `ThemeScope` is mounted, it also sets the same values on `<html>`, so the footer (rendered by `App`, outside the pages) and the color shown when the user pulls past the end of the page match the game. It also sets both `theme-color` tags to the game's surface, so the browser bar matches where the browser colors it. It undoes both when it unmounts. The core reads the theme from the registry entry. It never imports game CSS (ADR 0004).
 
 The board paints anything richer than flat colors itself, in its own CSS Module. For Farkle that is the felt gradient and the wood rail. The board also sets its own background, so the PNG snapshot of the board shows the table (`farkle` spec).
 
@@ -206,4 +205,4 @@ No data changes. Records, routes, and the module contract stay compatible: `them
 
 ## Open Questions
 
-- Should the phone's status bar take the game's surface color while a game is open? It needs a small effect that changes `theme-color`. It can be added later without changing the specs.
+None.

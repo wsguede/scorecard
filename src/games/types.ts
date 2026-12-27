@@ -24,10 +24,11 @@ export interface GameResult {
 /**
  * A game's colors (ADR 0018). On the game's page (setup and its saved games)
  * and while one of its games is open, the core sets these on the whole page:
- * top bar, core controls, and footer. On the home page it sets them on the
- * game's tile, the Continue card, and the saved games entries. Each value is a
- * `#rrggbb` string. Each text color must reach a 4.5 to 1 contrast ratio on
- * its background; a registry test checks it.
+ * top bar, core controls, and footer. The browser bar takes `surface` where the
+ * browser colors it. On the home page it sets them on the game's tile, the
+ * Continue card, and the saved games entries. Each value is a `#rrggbb` string.
+ * Each text color must reach a 4.5 to 1 contrast ratio on its background; a
+ * registry test checks it.
  */
 export interface GameTheme {
   /** Page background. */

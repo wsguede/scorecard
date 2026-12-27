@@ -152,12 +152,18 @@
 - [x] 20.7 Preview cleanup: write failing tests that run the step's own script, then accept a missing preview and fail on any other error; verify the tests pass
 - [x] 20.8 Tests that can fail: the strips and their sideways sync, the tags in `index.html`, the polarity and contrast of the neutral colors, and the preview names, link, and fork rule; restore spies and the address after each test; use exact scenario names in the CSS tests; verify that each new check fails when its code is broken
 
+## 21. Fixes from the fifth PR #3 review
+
+- [x] 21.1 Saved games that cannot be opened: write a failing CSS test, then wrap long text with no spaces in every kind of entry with one rule; verify the test passes
+- [x] 21.2 Docs: match the PRD's color scheme line to the spec, set ADR 0021 to Accepted, and bring design.md, AGENTS.md, and the `GameTheme` comment up to date with the browser bar, the saved games section, and the footer; verify `npx prettier --check .` passes
+
 ## 9. Integration check
 
 - [x] 9.1 Run `npm run check` and `openspec validate add-site-design --strict`; verify both pass
 - [ ] 9.2 Check by hand on a real phone, with `npm run dev -- --host`, at 320 px and 375 px wide, in light and dark, portrait and landscape; verify each item and note any fix as a new task:
   - no sideways page scroll on any page, including Farkle with 10 players and a player name of 30 letters with no spaces (Narrow phone) (Many players)
-  - every control is at least 44 by 44 px: the menu toggle, the remove buttons, and the Saved games title (Narrow phone)
+  - that long name wraps in the turn title, the winner line, the Continue card, and the saved games (Narrow phone)
+  - every control is at least 44 by 44 px: the menu toggle, the remove buttons, the Saved games title, and the link on "Game not found" at `/farkle?id=missing` (Narrow phone)
   - nothing under the notch or the home bar, including the board rails and the Start bar (Phone with a notch)
   - the Farkle page looks the same in light and dark, and the home page follows the device setting (Game theme ignores the setting) (Device set to light) (Device set to dark)
   - on `/farkle` and in an open game, no neutral footer strip, and no neutral color when pulling past the top or bottom on iOS
@@ -184,5 +190,4 @@
 
 - After merging, check the live site on a phone in both color schemes, and open a deep link such as `/farkle` (Merge to main is released) (Custom domain serves the app).
 - After the merge, verify that the preview of PR #3 is deleted (Merged pull request).
-- Set ADR 0021 to Accepted when the change is approved.
 - Archive the change after the live check passes.
