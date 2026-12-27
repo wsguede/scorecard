@@ -5,18 +5,22 @@ import type { GameEntry } from '../games/types';
 import { counterGame, tallyGame } from './counterGame';
 import { MemoryStorage } from './memoryStorage';
 
-/** Renders the whole app at `url` over an in-memory storage, with test games by default. */
+/**
+ * Renders the whole app at `url` over an in-memory storage, with test games by
+ * default. Pass `now` to fix the clock the pages read (not the store's save times).
+ */
 export function renderApp(
   url: string,
   {
     storage = new MemoryStorage(),
     games = [counterGame, tallyGame],
-  }: { storage?: MemoryStorage; games?: readonly GameEntry[] } = {},
+    now = () => new Date(),
+  }: { storage?: MemoryStorage; games?: readonly GameEntry[]; now?: () => Date } = {},
 ) {
   window.history.replaceState(null, '', url);
   let time = Date.parse('2026-03-01T12:00:00.000Z');
   const store = createRecordStore({ storage, games, now: () => new Date((time += 1000)) });
-  const view = render(<App services={{ store, games }} />);
+  const view = render(<App services={{ store, games, now }} />);
   return { ...view, storage, store, games };
 }
 

@@ -7,3 +7,9 @@ coverage/
 .DS_Store
 .env
 
+# Each person's own Claude Code settings, including "always allow" answers.
+.claude/settings.local.json
+
+# OpenSpec skills are installed per machine (ADR 0019), not committed.
+.agents/skills/openspec*/
+.agents/skills/.openspec-target

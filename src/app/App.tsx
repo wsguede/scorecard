@@ -12,13 +12,12 @@ export function App({ services }: { services?: CoreServices }) {
   return (
     <CoreContext.Provider value={core}>
       <LocationProvider>
-        <main>
-          <Router>
-            <Route path="/" component={Home} />
-            <Route path="/:game" component={GamePage} />
-            <Route default component={NotFound} />
-          </Router>
-        </main>
+        {/* Each page renders its own top bar and <main>, so a game theme can cover both. */}
+        <Router>
+          <Route path="/" component={Home} />
+          <Route path="/:game" component={GamePage} />
+          <Route default component={NotFound} />
+        </Router>
         <Footer />
       </LocationProvider>
     </CoreContext.Provider>

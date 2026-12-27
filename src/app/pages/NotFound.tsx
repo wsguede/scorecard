@@ -1,10 +1,12 @@
+import { TopBar } from '../../ui/TopBar';
+
 export function NotFound() {
   return (
-    <section>
-      <h1>Page not found</h1>
-      <p>
-        <a href="/">Back to home</a>
-      </p>
-    </section>
+    <>
+      <TopBar title="Not found" back={{ href: '/', label: 'home' }} />
+      <main class="page">
+        <p>There is no page at this address.</p>
+      </main>
+    </>
   );
 }

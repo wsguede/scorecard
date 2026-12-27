@@ -23,11 +23,76 @@ function seed(
   return { storage, records };
 }
 
-const history = () => screen.getByRole('list', { name: 'Saved games' });
+const toggle = () => screen.getByRole('button', { name: /^Saved games/ });
+/** The saved games list, opening its section first. */
+const history = () => {
+  if (toggle().getAttribute('aria-expanded') === 'false') fireEvent.click(toggle());
+  return screen.getByRole('list', { name: 'Saved games' });
+};
+/** The list without opening it, for the collapsed checks. */
+const closedHistory = () => screen.getByRole('list', { name: 'Saved games', hidden: true });
 const entries = () =>
   within(history())
     .getAllByRole('listitem')
     .filter((li) => li.parentElement === history());
+
+const toggleSection = () => fireEvent.click(toggle());
+const countText = () => toggle().textContent!.replace('Saved games', '');
+
+describe('saved games section', () => {
+  it('has a heading that screen readers expose, with the toggle inside it', () => {
+    const { storage } = seed({});
+    renderApp('/', { storage });
+    const heading = screen.getByRole('heading', { level: 2, name: /^Saved games/ });
+    expect(heading).toContainElement(toggle());
+    expect(heading.closest('summary')).toBeNull();
+  });
+
+  it('starts collapsed and shows the count (Collapsed on open)', () => {
+    const { storage } = seed({}, {}, {}, {});
+    renderApp('/', { storage });
+    expect(countText()).toContain('4');
+    expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+    expect(closedHistory()).not.toBeVisible();
+  });
+
+  it('opens and closes when the title is tapped (Open and close)', () => {
+    const { storage } = seed({}, {});
+    renderApp('/', { storage });
+    toggleSection();
+    expect(toggle()).toHaveAttribute('aria-expanded', 'true');
+    expect(closedHistory()).toBeVisible();
+    expect(entries()[0]).toBeVisible();
+    toggleSection();
+    expect(closedHistory()).not.toBeVisible();
+  });
+
+  it('counts only the games of the page (Count on a game page)', () => {
+    const { storage } = seed({}, {}, {}, { game: tallyGame, players: ['Solo'] });
+    renderApp('/counter', { storage });
+    expect(countText()).toContain('3');
+    expect(countText()).not.toContain('4');
+    expect(closedHistory()).not.toBeVisible();
+  });
+
+  it('is collapsed again after leaving the page (Collapsed again after leaving)', async () => {
+    const { storage } = seed({});
+    renderApp('/', { storage });
+    toggleSection();
+    expect(closedHistory()).toBeVisible();
+    fireEvent.click(screen.getByRole('link', { name: 'Counter' }));
+    await waitFor(() => expect(currentUrl()).toBe('/counter'));
+    fireEvent.click(await screen.findByRole('link', { name: 'Back to home' }));
+    await waitFor(() => expect(currentUrl()).toBe('/'));
+    expect(closedHistory()).not.toBeVisible();
+  });
+
+  it('shows no section without games (No games yet)', () => {
+    renderApp('/');
+    expect(screen.getByText('No games yet.')).toBeVisible();
+    expect(screen.queryByRole('button', { name: /^Saved games/ })).not.toBeInTheDocument();
+  });
+});
 
 describe('HistoryList', () => {
   afterEach(() => vi.restoreAllMocks());
@@ -135,6 +200,32 @@ describe('HistoryList', () => {
     expect(index.map((e) => e.id)).toEqual([records[1]!.id]);
   });
 
+  it('moves focus to the next entry after a delete, or the one before at the end (Delete with the keyboard)', () => {
+    const { storage } = seed({ players: ['Ann'] }, { players: ['Bob'] }, { players: ['Cy'] });
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    renderApp('/', { storage });
+    const remove = (index: number) =>
+      within(entries()[index]!).getByRole('button', { name: /delete/i });
+    remove(1).focus();
+    fireEvent.click(remove(1));
+    expect(remove(1)).toHaveFocus();
+    fireEvent.click(remove(1));
+    expect(remove(0)).toHaveFocus();
+  });
+
+  it('moves focus to "No games yet." after the only game is deleted (Delete the only game)', () => {
+    const { storage } = seed({});
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    renderApp('/', { storage });
+    fireEvent.click(within(entries()[0]!).getByRole('button', { name: /delete/i }));
+    expect(screen.getByText('No games yet.')).toHaveFocus();
+  });
+
+  it('leaves focus alone when the page opens with no games', () => {
+    renderApp('/');
+    expect(screen.getByText('No games yet.')).not.toHaveFocus();
+  });
+
   it('changes nothing when delete is cancelled (Cancel delete)', () => {
     const { storage, records } = seed({});
     vi.spyOn(window, 'confirm').mockReturnValue(false);
@@ -151,7 +242,7 @@ describe('HistoryList', () => {
     fireEvent.input(a!, { target: { value: 'Ann' } });
     fireEvent.input(b!, { target: { value: 'Bob' } });
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
-    fireEvent.click(await screen.findByRole('link', { name: 'All Counter games' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'Back to Counter' }));
     await waitFor(() => expect(currentUrl()).toBe('/counter'));
     expect(entries()).toHaveLength(1);
   });

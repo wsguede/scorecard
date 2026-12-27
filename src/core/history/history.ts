@@ -47,6 +47,32 @@ export function historyItems(store: RecordStore, game?: string): HistoryItem[] {
     });
 }
 
+export type GameItem = Extract<HistoryItem, { kind: 'game' }>;
+
+/** How recent a game must be to get the Continue card (`game-history` spec). */
+export const CONTINUE_WINDOW_MS = 72 * 60 * 60 * 1000;
+
+/**
+ * The game for the home page's Continue card: the newest item, by update time, that can
+ * be opened, is not finished, and was updated no more than 72 hours before
+ * `now`. A time in the future (a changed device clock) counts as recent. An
+ * update time that is not a valid date is skipped.
+ */
+export function continueItem(items: readonly HistoryItem[], now: Date): GameItem | null {
+  let newest: GameItem | null = null;
+  let newestTime = -Infinity;
+  for (const item of items) {
+    if (item.kind !== 'game' || item.finished) continue;
+    const updated = Date.parse(item.updatedAt);
+    if (Number.isNaN(updated) || now.getTime() - updated > CONTINUE_WINDOW_MS) continue;
+    if (updated > newestTime) {
+      newest = item;
+      newestTime = updated;
+    }
+  }
+  return newest;
+}
+
 function unreadableItem(summary: IndexEntry, reason: UnreadableReason): HistoryItem {
   const { id, game, updatedAt, players } = summary;
   return { kind: 'unreadable', id, game, updatedAt, players, reason };

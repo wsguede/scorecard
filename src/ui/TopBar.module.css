@@ -1,0 +1,53 @@
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: color-mix(in srgb, var(--surface) 88%, var(--on-surface));
+  color: var(--on-surface);
+  border-bottom: 1px solid var(--line);
+  padding-top: env(safe-area-inset-top);
+  padding-left: max(8px, env(safe-area-inset-left));
+  padding-right: max(8px, env(safe-area-inset-right));
+}
+
+.inner {
+  display: grid;
+  grid-template-columns: var(--tap) minmax(0, 1fr) minmax(var(--tap), auto);
+  align-items: center;
+  gap: 4px;
+  max-width: var(--content);
+  min-height: 56px;
+  margin: 0 auto;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap);
+  height: var(--tap);
+  border-radius: 50%;
+  color: inherit;
+}
+
+.back:active {
+  background: var(--raised);
+}
+
+.spacer {
+  width: var(--tap);
+}
+
+.title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+}

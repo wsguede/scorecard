@@ -1,0 +1,59 @@
+.status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.pill {
+  display: inline-block;
+  padding: 2px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 0.9rem;
+}
+
+.winners {
+  /* A long name with no spaces wraps instead of widening the page. */
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 700;
+}
+
+/* A link in a sentence, as large as any other control. */
+.link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--tap);
+  min-height: var(--tap);
+}
+
+.play {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.controls button {
+  flex: 1;
+}
+
+.alert,
+.failed {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  /* Not --danger: that is for actions that lose data, and red is faint on a dark felt. */
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--on-surface);
+  background: var(--raised);
+}

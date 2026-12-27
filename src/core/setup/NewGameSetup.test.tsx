@@ -58,17 +58,55 @@ describe('NewGameSetup', () => {
     expect(screen.queryByRole('button', { name: 'Add player' })).not.toBeInTheDocument();
   });
 
-  it('does not start with an empty name and marks it (Empty name blocks start)', () => {
+  it('shows each default name as a placeholder (Minimum fields shown) (Placeholders)', () => {
+    render(<NewGameSetup entry={wide} onStart={vi.fn()} />);
+    expect(nameFields().map((f) => f.getAttribute('placeholder'))).toEqual([
+      'Player 1',
+      'Player 2',
+    ]);
+  });
+
+  it('starts with default names when no name is typed (Start without names)', () => {
+    const onStart = vi.fn();
+    render(<NewGameSetup entry={wide} onStart={onStart} />);
+    start();
+    expect(onStart).toHaveBeenCalledWith(['Player 1', 'Player 2']);
+  });
+
+  it('uses the default name for an empty or blank field (Some names typed)', () => {
+    const onStart = vi.fn();
+    render(<NewGameSetup entry={wide} onStart={onStart} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add player' }));
+    const [a, b, c] = nameFields();
+    type(a!, 'Ann');
+    type(b!, '');
+    type(c!, '   ');
+    start();
+    expect(onStart).toHaveBeenCalledWith(['Ann', 'Player 2', 'Player 3']);
+  });
+
+  it('numbers defaults by position after a field is removed (Default after a removed field)', () => {
+    const onStart = vi.fn();
+    render(<NewGameSetup entry={wide} onStart={onStart} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add player' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove player 2' }));
+    expect(nameFields().map((f) => f.getAttribute('placeholder'))).toEqual([
+      'Player 1',
+      'Player 2',
+    ]);
+    start();
+    expect(onStart).toHaveBeenCalledWith(['Player 1', 'Player 2']);
+  });
+
+  it('refuses a typed name that equals a default name (Typed name equals a default)', () => {
     const onStart = vi.fn();
     render(<NewGameSetup entry={wide} onStart={onStart} />);
     const [a, b] = nameFields();
-    type(a!, 'Ann');
-    type(b!, '   ');
+    type(a!, 'player 2');
     start();
     expect(onStart).not.toHaveBeenCalled();
     expect(b).toHaveAttribute('aria-invalid', 'true');
-    expect(b).toHaveAccessibleDescription('Enter a name.');
-    expect(a).not.toHaveAttribute('aria-invalid', 'true');
+    expect(b).toHaveAccessibleDescription('Player 2 is already used. Enter a name.');
   });
 
   it('refuses duplicate names, ignoring case and spaces (Same name twice)', () => {
@@ -91,5 +129,91 @@ describe('NewGameSetup', () => {
     type(b!, 'Bob');
     start();
     expect(onStart).toHaveBeenCalledWith(['Ann', 'Bob']);
+  });
+
+  it('shows no visible title on a field but keeps its name (No visible titles)', () => {
+    render(<NewGameSetup entry={wide} onStart={vi.fn()} />);
+    expect(screen.queryByText('Player 1')).not.toBeInTheDocument();
+    expect(screen.queryByText('Player 2')).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Player 1' })).toBeInTheDocument();
+  });
+
+  it('states the player range in the header (Header states the player range)', () => {
+    render(<NewGameSetup entry={wide} onStart={vi.fn()} />);
+    expect(screen.getByRole('heading', { name: 'New game' })).toBeInTheDocument();
+    expect(screen.getByText('For 2 to 10 players')).toBeInTheDocument();
+  });
+
+  it('states a fixed player count in the header (Header for a fixed player count)', () => {
+    render(<NewGameSetup entry={tallyGame} onStart={vi.fn()} />);
+    expect(screen.getByText('For 1 player')).toBeInTheDocument();
+  });
+
+  it('states a fixed count of several players (Header for a fixed player count)', () => {
+    render(<NewGameSetup entry={{ ...wide, players: { min: 4, max: 4 } }} onStart={vi.fn()} />);
+    expect(screen.getByText('For 4 players')).toBeInTheDocument();
+  });
+
+  it('shows no player number in a row (No player numbers)', () => {
+    render(<NewGameSetup entry={wide} onStart={vi.fn()} />);
+    const rows = screen.getAllByRole('listitem');
+    expect(rows).toHaveLength(2);
+    // Any visible number, such as "1", "1." or "#1". The fields themselves hold no text.
+    for (const row of rows) expect(row.textContent).not.toMatch(/\d/);
+  });
+
+  it('moves to the next field on Return instead of starting (Return in the first field) (Return in the last field)', () => {
+    const onStart = vi.fn();
+    render(<NewGameSetup entry={wide} onStart={onStart} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add player' }));
+    const [first, second, third] = nameFields();
+    expect(first).toHaveAttribute('enterkeyhint', 'next');
+    expect(second).toHaveAttribute('enterkeyhint', 'next');
+    expect(third).toHaveAttribute('enterkeyhint', 'go');
+    type(first!, 'Ann');
+    first!.focus();
+    // fireEvent returns false when the handler stops the browser's default: here, submitting the form.
+    expect(fireEvent.keyDown(first!, { key: 'Enter' })).toBe(false);
+    expect(second).toHaveFocus();
+    expect(onStart).not.toHaveBeenCalled();
+    // In the last field, Return starts the game.
+    fireEvent.keyDown(third!, { key: 'Enter' });
+    expect(onStart).toHaveBeenCalledWith(['Ann', 'Player 2', 'Player 3']);
+  });
+
+  it('ignores the Return that confirms a word in an input method (Return in an input method)', () => {
+    const onStart = vi.fn();
+    render(<NewGameSetup entry={wide} onStart={onStart} />);
+    const [first, second] = nameFields();
+    first!.focus();
+    fireEvent.keyDown(first!, { key: 'Enter', isComposing: true });
+    expect(first).toHaveFocus();
+    fireEvent.keyDown(second!, { key: 'Enter', isComposing: true });
+    expect(onStart).not.toHaveBeenCalled();
+  });
+
+  // Safari ends the composition before this keydown: isComposing is false, and
+  // only keyCode 229 tells it apart (WebKit bug 165004).
+  it('ignores the Return that confirms a word in Safari (Return in an input method)', () => {
+    const onStart = vi.fn();
+    render(<NewGameSetup entry={wide} onStart={onStart} />);
+    const [first, second] = nameFields();
+    first!.focus();
+    fireEvent.keyDown(first!, { key: 'Enter', keyCode: 229, isComposing: false });
+    expect(first).toHaveFocus();
+    fireEvent.keyDown(second!, { key: 'Enter', keyCode: 229, isComposing: false });
+    expect(onStart).not.toHaveBeenCalled();
+  });
+
+  it('does nothing more while Return is held down (Return in the last field)', () => {
+    const onStart = vi.fn();
+    render(<NewGameSetup entry={wide} onStart={onStart} />);
+    const [first, second] = nameFields();
+    first!.focus();
+    // Not passed on to the browser either: its own Return would submit the form.
+    expect(fireEvent.keyDown(first!, { key: 'Enter', repeat: true })).toBe(false);
+    expect(first).toHaveFocus();
+    expect(fireEvent.keyDown(second!, { key: 'Enter', repeat: true })).toBe(false);
+    expect(onStart).not.toHaveBeenCalled();
   });
 });

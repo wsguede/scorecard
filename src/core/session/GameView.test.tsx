@@ -1,6 +1,13 @@
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/preact';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/preact';
 import { defineGame } from '../../games/types';
-import { counterGame, counterModule, tallyGame } from '../../test/counterGame';
+import {
+  counterGame,
+  counterModule,
+  GREEN_THEME,
+  tallyGame,
+  themedGame,
+  themeOf,
+} from '../../test/counterGame';
 import type { CounterAction, CounterState } from '../../test/counterGame';
 import { MemoryStorage } from '../../test/memoryStorage';
 import { currentUrl, renderApp } from '../../test/renderApp';
@@ -16,6 +23,11 @@ function seed(players = ['Ann', 'Bob'], game = counterGame) {
 const addFor = (player: number) =>
   fireEvent.click(screen.getByRole('button', { name: `Add for player ${player}` }));
 const undoButton = () => screen.getByRole('button', { name: 'Undo' });
+const openMenu = () =>
+  fireEvent.click(within(screen.getByRole('banner')).getByText('Game menu', { exact: true }));
+const deleteButton = () => screen.getByRole('button', { name: 'Delete game' });
+const backToGame = () =>
+  within(screen.getByRole('banner')).getByRole('link', { name: 'Back to Counter' });
 
 describe('GameView', () => {
   afterEach(() => vi.restoreAllMocks());
@@ -100,11 +112,12 @@ describe('GameView', () => {
     expect(store.list()[0]?.finished).toBe(false);
   });
 
-  it('deletes after confirming and shows the game page (Delete from the game page)', async () => {
+  it('deletes from the top bar menu after confirming and shows the game page (Delete from the game page)', async () => {
     const { storage, record } = seed();
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     renderApp(`/counter?id=${record.id}`, { storage });
-    fireEvent.click(screen.getByRole('button', { name: 'Delete game' }));
+    openMenu();
+    fireEvent.click(deleteButton());
     expect(storage.getItem(`scorecard:game:${record.id}`)).toBeNull();
     await waitFor(() => expect(currentUrl()).toBe('/counter'));
     expect(await screen.findByRole('heading', { name: 'New game' })).toBeInTheDocument();
@@ -115,9 +128,60 @@ describe('GameView', () => {
     vi.spyOn(window, 'confirm').mockReturnValue(false);
     renderApp(`/counter?id=${record.id}`, { storage });
     const before = storage.getItem(`scorecard:game:${record.id}`);
-    fireEvent.click(screen.getByRole('button', { name: 'Delete game' }));
+    openMenu();
+    fireEvent.click(deleteButton());
     expect(storage.getItem(`scorecard:game:${record.id}`)).toBe(before);
     expect(currentUrl()).toBe(`/counter?id=${record.id}`);
+    expect(screen.getAllByText(/^Count /)).toHaveLength(2);
+  });
+
+  it('shows no Delete control until the menu is opened (Delete is not beside the board)', () => {
+    const { storage, record } = seed();
+    renderApp(`/counter?id=${record.id}`, { storage });
+    expect(screen.queryByRole('button', { name: /delete/i })).not.toBeInTheDocument();
+    openMenu();
+    expect(
+      within(screen.getByRole('banner')).getByRole('button', { name: 'Delete game' }),
+    ).toBeVisible();
+  });
+
+  it('goes up to the game page from a bookmarked game (From an open game)', async () => {
+    const { storage, record } = seed();
+    renderApp(`/counter?id=${record.id}`, { storage });
+    expect(within(screen.getByRole('banner')).getByRole('heading', { level: 1 })).toHaveTextContent(
+      'Counter',
+    );
+    fireEvent.click(backToGame());
+    await waitFor(() => expect(currentUrl()).toBe('/counter'));
+    expect(await screen.findByRole('heading', { name: 'New game' })).toBeInTheDocument();
+  });
+
+  it('goes up to the game page from a game that cannot be opened (Back from a game that cannot be opened)', async () => {
+    const { storage, record } = seed();
+    storage.setItem(`scorecard:game:${record.id}`, '{not json');
+    renderApp(`/counter?id=${record.id}`, { storage });
+    expect(screen.getByRole('heading', { name: 'Game cannot be opened' })).toBeInTheDocument();
+    fireEvent.click(backToGame());
+    await waitFor(() => expect(currentUrl()).toBe('/counter'));
+  });
+
+  it('goes up to the game page from a missing game', async () => {
+    renderApp('/counter?id=missing');
+    fireEvent.click(backToGame());
+    await waitFor(() => expect(currentUrl()).toBe('/counter'));
+  });
+
+  it('goes up to the game page after a change in another tab (Back after a change in another tab)', async () => {
+    const { storage, record } = seed();
+    renderApp(`/counter?id=${record.id}`, { storage });
+    createRecordStore({ storage, games: [counterGame, tallyGame] }).save({
+      ...record,
+      state: { counts: [0, 2] },
+    });
+    addFor(1);
+    expect(screen.getByRole('button', { name: 'Add for player 1' })).toBeDisabled();
+    fireEvent.click(backToGame());
+    await waitFor(() => expect(currentUrl()).toBe('/counter'));
   });
 
   it('shows "could not save" and keeps playing when storage fails', () => {
@@ -166,7 +230,7 @@ describe('GameView', () => {
     expect(JSON.parse(storage.getItem(`scorecard:game:${record.id}`)!)).toEqual(fromOtherTab);
   });
 
-  it('shows that the game cannot be shown when the board fails (Board cannot show the state)', () => {
+  it('shows that the game cannot be shown when the board fails (Board cannot show the state) (Delete when the game cannot be shown)', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const throwing = defineGame<CounterState, CounterAction>({
       ...counterModule,
@@ -181,9 +245,11 @@ describe('GameView', () => {
     expect(screen.getByRole('heading', { name: 'Game cannot be shown' })).toBeInTheDocument();
     // Nothing to undo yet: point to Delete instead.
     expect(screen.queryByText(/undo the last step/i)).not.toBeInTheDocument();
-    expect(screen.getByText(/delete it below/i)).toBeInTheDocument();
+    expect(screen.getByText(/delete it from the game menu/i)).toBeInTheDocument();
     expect(screen.queryByText(/saved data is not valid/i)).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Home' })).toBeInTheDocument();
+    expect(backToGame()).toHaveAttribute('href', '/counter');
+    openMenu();
+    expect(deleteButton()).toBeEnabled();
   });
 
   it('shows the board again after Undo (Undo after a board failure)', () => {
@@ -231,13 +297,6 @@ describe('GameView', () => {
     expect(screen.getAllByText(/^Count /)[0]).toHaveTextContent('Count 0');
   });
 
-  it('draws no frame around the game controls', () => {
-    const { storage, record } = seed();
-    renderApp(`/counter?id=${record.id}`, { storage });
-    const group = undoButton().closest('fieldset')!;
-    expect(group).toHaveStyle({ borderWidth: '0px', padding: '0px', margin: '0px' });
-  });
-
   it('stops accepting actions after a change in another tab and offers Reload (Changed in another tab)', () => {
     const { storage, record } = seed();
     renderApp(`/counter?id=${record.id}`, { storage });
@@ -251,5 +310,136 @@ describe('GameView', () => {
     expect(undoButton()).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Mark finished' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument();
+  });
+});
+
+describe('game theme (Optional theme)', () => {
+  const games = [themedGame, counterGame];
+
+  function open(game = themedGame) {
+    const storage = new MemoryStorage();
+    const record = createRecordStore({ storage, games }).create(game, ['Ann', 'Bob']);
+    return renderApp(`/${game.id}?id=${record.id}`, { storage, games });
+  }
+
+  it('sets the theme on the whole open game, top bar and Undo included (Theme covers the open game)', () => {
+    const { container } = open();
+    const wrapper = container.querySelector('[data-game="themed"]');
+    expect(themeOf(wrapper)).toEqual(GREEN_THEME);
+    expect(wrapper).toHaveAttribute('data-scheme', 'dark');
+    // The selector the neutral-look tests below rely on finds a themed page.
+    expect(container.querySelector('[style*="--surface"]')).toBe(wrapper);
+    expect(wrapper).toContainElement(screen.getByRole('banner'));
+    expect(wrapper).toContainElement(undoButton());
+    expect(wrapper).toContainElement(screen.getByRole('button', { name: 'Add for player 1' }));
+  });
+
+  it('sets the theme on the game page, setup and saved games included (Theme covers the game page)', () => {
+    const storage = new MemoryStorage();
+    createRecordStore({ storage, games }).create(themedGame, ['Ann', 'Bob']);
+    const { container } = renderApp('/themed', { storage, games });
+    const wrapper = container.querySelector('[data-game="themed"]');
+    expect(themeOf(wrapper)).toEqual(GREEN_THEME);
+    expect(wrapper).toHaveAttribute('data-scheme', 'dark');
+    expect(wrapper).toContainElement(screen.getByRole('banner'));
+    expect(wrapper).toContainElement(screen.getByRole('heading', { name: 'New game' }));
+    expect(wrapper).toContainElement(screen.getByRole('heading', { name: /^Saved games/ }));
+  });
+
+  it('themes the footer and the page behind it in an open game (Theme covers the open game)', async () => {
+    open();
+    const footer = screen.getByRole('contentinfo');
+    expect(themeOf(footer.closest('[data-scheme]'))).toEqual(GREEN_THEME);
+    // The page itself, so pulling past the top or bottom shows the theme too.
+    const root = document.documentElement;
+    expect(root).toHaveAttribute('data-scheme', 'dark');
+    expect(themeOf(root)).toEqual(GREEN_THEME);
+    fireEvent.click(within(screen.getByRole('banner')).getByRole('link', { name: /^Back/ }));
+    const home = await screen.findByRole('link', { name: 'Back to home' });
+    // Back on the game page: the open game's cleanup must not remove the page's theme.
+    expect(root).toHaveAttribute('data-scheme', 'dark');
+    expect(themeOf(root)).toEqual(GREEN_THEME);
+    fireEvent.click(home);
+    await waitFor(() => expect(currentUrl()).toBe('/'));
+    expect(root).not.toHaveAttribute('data-scheme');
+    expect(themeOf(root).surface).toBe('');
+  });
+
+  it('themes the footer and the page behind it on the game page (Theme covers the game page)', () => {
+    renderApp('/themed', { games });
+    expect(themeOf(screen.getByRole('contentinfo').closest('[data-scheme]'))).toEqual(GREEN_THEME);
+    expect(themeOf(document.documentElement)).toEqual(GREEN_THEME);
+  });
+
+  const NEUTRAL_BAR = ['#15181d', '#f6f7f9'];
+  /** The two `theme-color` tags of index.html, for the dark and the light setting. */
+  function addThemeColorTags() {
+    return NEUTRAL_BAR.map((color) => {
+      const meta = document.createElement('meta');
+      meta.name = 'theme-color';
+      meta.content = color;
+      document.head.append(meta);
+      return meta;
+    });
+  }
+  afterEach(() => {
+    for (const meta of document.querySelectorAll('meta[name="theme-color"]')) meta.remove();
+  });
+
+  it('colors the browser bar with the theme while the game page is open (Theme covers the game page)', () => {
+    const metas = addThemeColorTags();
+    const { unmount } = renderApp('/themed', { games });
+    for (const meta of metas) expect(meta.content).toBe(GREEN_THEME.surface);
+    unmount();
+    expect(metas.map((meta) => meta.content)).toEqual(NEUTRAL_BAR);
+  });
+
+  it('colors the browser bar on the way from home to an open game and back (Theme covers the open game)', async () => {
+    const metas = addThemeColorTags();
+    const bar = () => metas.map((meta) => meta.content);
+    const green = [GREEN_THEME.surface, GREEN_THEME.surface];
+    const storage = new MemoryStorage();
+    const record = createRecordStore({ storage, games }).create(themedGame, ['Ann', 'Bob']);
+    renderApp('/themed', { storage, games });
+    expect(bar()).toEqual(green);
+    fireEvent.click(screen.getByRole('button', { name: /^Saved games/ }));
+    const saved = screen.getByRole('link', { name: /^Themed ·/ });
+    expect(saved).toHaveAttribute('href', `/themed?id=${record.id}`);
+    fireEvent.click(saved);
+    await screen.findByRole('button', { name: 'Undo' });
+    expect(bar()).toEqual(green);
+    fireEvent.click(within(screen.getByRole('banner')).getByRole('link', { name: /^Back/ }));
+    const home = await screen.findByRole('link', { name: 'Back to home' });
+    expect(bar()).toEqual(green);
+    fireEvent.click(home);
+    await waitFor(() => expect(currentUrl()).toBe('/'));
+    expect(bar()).toEqual(NEUTRAL_BAR);
+  });
+
+  it('leaves the page neutral after the game page closes', () => {
+    const { unmount } = renderApp('/themed', { games });
+    unmount();
+    expect(document.documentElement).not.toHaveAttribute('data-scheme');
+    expect(document.documentElement).not.toHaveAttribute('data-game');
+    expect(themeOf(document.documentElement).surface).toBe('');
+  });
+
+  it('sets no theme for a module without one (Module without a theme)', () => {
+    const { container } = open(counterGame);
+    expect(undoButton()).toBeInTheDocument();
+    expect(container.querySelector('[style*="--surface"]')).toBeNull();
+    expect(container.querySelector('[data-scheme]')).toBeNull();
+    expect(document.documentElement).not.toHaveAttribute('data-scheme');
+    cleanup();
+    const setup = renderApp('/counter', { games });
+    expect(setup.container.querySelector('[style*="--surface"]')).toBeNull();
+  });
+
+  it('applies the theme when the game cannot be opened', () => {
+    const storage = new MemoryStorage();
+    const record = createRecordStore({ storage, games }).create(themedGame, ['Ann', 'Bob']);
+    storage.setItem(`scorecard:game:${record.id}`, '{not json');
+    const { container } = renderApp(`/themed?id=${record.id}`, { storage, games });
+    expect(themeOf(container.querySelector('[data-game="themed"]'))).toEqual(GREEN_THEME);
   });
 });
