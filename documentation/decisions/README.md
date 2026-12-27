@@ -68,4 +68,4 @@ What becomes easier, what becomes harder, and what we must now do.
 | [0018](0018-plain-css-and-game-themes-as-variables.md)    | Plain CSS with custom properties; game themes as variables       | Accepted |
 | [0019](0019-agent-files-in-agents-folder.md)              | Agent personas and skills live in .agents/, linked from .claude/ | Accepted |
 | [0020](0020-agents-never-merge-or-deploy.md)              | Agents never merge to main or deploy                             | Accepted |
-| [0021](0021-pull-request-previews-on-their-own-worker.md) | Pull request previews on their own Worker                        | Proposed |
+| [0021](0021-pull-request-previews-on-their-own-worker.md) | Pull request previews on their own Worker                        | Accepted |

@@ -1,6 +1,6 @@
 # 0021. Pull request previews on their own Worker
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-26
 
 ## Context
