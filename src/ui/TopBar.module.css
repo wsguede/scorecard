@@ -12,7 +12,8 @@
 
 .inner {
   display: grid;
-  grid-template-columns: var(--tap) minmax(0, 1fr) minmax(var(--tap), auto);
+  /* Equal sides center the title. The right side never gets narrower than its icons. */
+  grid-template-columns: minmax(var(--tap), 1fr) minmax(0, auto) minmax(max-content, 1fr);
   align-items: center;
   gap: 4px;
   max-width: var(--content);
@@ -50,4 +51,5 @@
 .actions {
   display: flex;
   justify-content: flex-end;
+  min-width: var(--tap);
 }

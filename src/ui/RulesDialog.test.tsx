@@ -2,7 +2,7 @@ import { act, fireEvent, screen } from '@testing-library/preact';
 import { createRecordStore } from '../core/records/store';
 import { games } from '../games/registry';
 import { defineGame } from '../games/types';
-import { counterGame, counterModule } from '../test/counterGame';
+import { counterGame, counterModule, GREEN_THEME, themeOf } from '../test/counterGame';
 import { MemoryStorage } from '../test/memoryStorage';
 import { renderApp } from '../test/renderApp';
 
@@ -63,6 +63,23 @@ describe('Game rules', () => {
     expect(dialog()).not.toBeInTheDocument();
     fireEvent.click(icon());
     expect(screen.getByText('First to 3 wins.')).toBeInTheDocument();
+  });
+
+  it("shows the rules in the game's theme (Rules during a game)", () => {
+    openGame(defineGame({ ...counterModule, id: 'green', theme: GREEN_THEME, Rules: () => <p /> }));
+    fireEvent.click(icon('Counter rules'));
+    expect(themeOf(dialog()!.closest('[data-game]'))).toEqual(GREEN_THEME);
+  });
+
+  // A real browser throws when a modal dialog is opened twice.
+  it('does not open a dialog that is already open', () => {
+    renderApp('/ruled', { games: [ruledGame] });
+    const element = screen.getByRole<HTMLDialogElement>('dialog', { hidden: true });
+    element.showModal();
+    const showModal = vi.spyOn(element, 'showModal');
+    fireEvent.click(icon());
+    expect(screen.getByText('First to 3 wins.')).toBeInTheDocument();
+    expect(showModal).not.toHaveBeenCalled();
   });
 
   it('shows no icon without rules (Module without rules)', () => {

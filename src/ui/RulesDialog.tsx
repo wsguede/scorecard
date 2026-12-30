@@ -15,7 +15,7 @@ export function RulesDialog({ name, Rules }: { name: string; Rules: ComponentTyp
   const title = `${name} rules`;
 
   useEffect(() => {
-    if (open) dialog.current?.showModal();
+    if (open && dialog.current && !dialog.current.open) dialog.current.showModal();
   }, [open]);
 
   const close = () => dialog.current?.close();

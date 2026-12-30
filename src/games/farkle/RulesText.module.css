@@ -1,7 +1,8 @@
 /* Die-face characters: larger than the text, so the pips can be counted. */
 .dice {
   display: block;
-  font-size: 2rem;
+  /* Six dice and the points fit side by side on a 320 px screen, also with a larger system font. */
+  font-size: min(2rem, 9vw);
   line-height: 1;
   letter-spacing: 0.06em;
   white-space: nowrap;
