@@ -32,7 +32,7 @@ When people play table games such as Qwixx, Farkle, or Rummy, they keep score on
 - No user accounts, login, or server-side storage.
 - No sync between devices. JSON export and import is the way to move a game.
 - No multiplayer over the network. Each phone is separate.
-- No game rules tutorials or dice rolling (at first).
+- No step-by-step tutorials or dice rolling (at first). A game may show a short summary of its rules (section 6.8).
 
 ## 5. Games
 
@@ -115,6 +115,7 @@ An import that is not a valid scorecard file, or is for a game the app does not 
 - **Mobile first:** pages are designed for a phone about 360 px wide and work at 320 px with no sideways scroll. Every control is at least 44 by 44 px. Content stays clear of the notch, rounded corners, and home bar.
 - **Color scheme:** home, not found, and the pages of a game without a theme follow the phone's light or dark setting. Dark is used when the phone states no preference.
 - **Game themes:** a game module may give four colors: a surface, text on it, an accent, and text on the accent. On the game's page (setup and its saved games) and while one of its games is open, the theme covers the whole page, including the top bar, Undo, the footer, and the browser's address bar where the browser colors it, and looks the same in light and dark. On the home page, the parts that belong to one game use its theme: its tile, the Continue card for one of its games, and its saved games entries. A module may also give small art, such as Farkle's dice, for its tile and setup header. Each text color must reach a 4.5 to 1 contrast ratio on its background. Farkle looks like a dice table: green felt, decorative dice, and a gold accent with a visible marker on the current player.
+- **Game rules:** a game module may give its rules. An info icon in the top bar of the game's page and its open games then opens them over the page, so the open game and typed points stay as they were. Farkle's rules cover the turn, a scoring table, hot dice, the final round, and common house rules. The app does not enforce them.
 - **Farkle score sheet:** Farkle scores look like the paper sheet the game replaces: one column per player, one row per round filled from the top down, and totals at the bottom. The sheet starts with 3 rows and adds one when a new round starts. The rows sit in a window 3 whole rows tall that shows the newest rounds, with a shade at its top while older rounds are above. Only the user's own scroll up inside it grows it to 10 rows: a bounce at the end or a sideways swipe does not. After the next turn it is 3 rows again, and the points field stays where it was on the screen. The board's top (rail edge, dice, and names) stays below the top bar while the page scrolls, until the totals reach it. Each player's earlier turns are crossed out. A farkle shows "Farkle" and the points lost. With many players, the sheet scrolls sideways inside its own area, keeps the current player in view, and keeps the round numbers pinned at the left.
 
 How it is styled is in [ADR 0018](decisions/0018-plain-css-and-game-themes-as-variables.md).

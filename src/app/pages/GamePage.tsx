@@ -3,6 +3,7 @@ import { useCore } from '../../core/context';
 import { HistoryList } from '../../core/history/HistoryList';
 import { GameView } from '../../core/session/GameView';
 import { NewGameSetup } from '../../core/setup/NewGameSetup';
+import { RulesDialog } from '../../ui/RulesDialog';
 import { ThemeScope } from '../../ui/ThemeScope';
 import { TopBar } from '../../ui/TopBar';
 import { NotFound } from './NotFound';
@@ -27,7 +28,11 @@ export function GamePage() {
 
   return (
     <ThemeScope key={entry.id} id={entry.id} theme={entry.theme}>
-      <TopBar title={entry.name} back={{ href: '/', label: 'home' }} />
+      <TopBar
+        title={entry.name}
+        back={{ href: '/', label: 'home' }}
+        actions={entry.Rules && <RulesDialog name={entry.name} Rules={entry.Rules} />}
+      />
       <main class="page">
         <NewGameSetup entry={entry} onStart={start} />
         <HistoryList game={entry.id} />

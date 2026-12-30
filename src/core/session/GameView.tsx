@@ -6,6 +6,7 @@ import { useCore } from '../context';
 import type { RecordStore } from '../records/store';
 import type { GameRecord } from '../records/types';
 import { Menu } from '../../ui/Menu';
+import { RulesDialog } from '../../ui/RulesDialog';
 import { ThemeScope } from '../../ui/ThemeScope';
 import { TopBar } from '../../ui/TopBar';
 import { unreadableMessage, winnersText } from '../text';
@@ -31,7 +32,12 @@ function GameFrame({
       <TopBar
         title={entry.name}
         back={{ href: `/${entry.id}`, label: entry.name }}
-        actions={menu && <Menu label="Game menu">{menu}</Menu>}
+        actions={
+          <>
+            {entry.Rules && <RulesDialog name={entry.name} Rules={entry.Rules} />}
+            {menu && <Menu label="Game menu">{menu}</Menu>}
+          </>
+        }
       />
       <main class="page">{children}</main>
     </ThemeScope>

@@ -91,6 +91,12 @@ export interface GameModule<State, Action> {
    * readers. Keep it about 40 px tall.
    */
   Art?: ComponentType;
+  /**
+   * Optional. The game's rules. The core shows them in a dialog, opened from an
+   * info icon in the top bar of the game's page and its open games. Use plain
+   * elements (`h3`, `p`, `ul`, `ol`, `table`): the dialog styles them.
+   */
+  Rules?: ComponentType;
   Board: ComponentType<BoardProps<State, Action>>;
 }
 

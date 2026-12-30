@@ -56,12 +56,14 @@ Paths marked _planned_ do not exist yet. They are added by the change named next
 |   |       +-- index.ts            the module object, made with defineGame
 |   |       +-- rules.ts            state, actions, reduce, score, result
 |   |       +-- Board.tsx           the custom layout, styled by Board.module.css
+|   |       +-- RulesText.tsx       optional: the rules shown behind the info icon
 |   |       +-- *.test.ts(x)        rules, scoring, and board tests
 |   +-- ui/                         shared styles and components (ADR 0018)
 |   |   +-- global.css              reset, color tokens, light override, base elements
 |   |   +-- contrast.ts             WCAG contrast ratio, used to check game themes
 |   |   +-- TopBar.tsx              top bar with the back link and the game menu
 |   |   +-- Menu.tsx                the top bar's <details> menu
+|   |   +-- RulesDialog.tsx         top bar info icon and the dialog with a game's rules
 |   |   +-- Collapsible.tsx         section with a title and a count that opens and closes
 |   |   +-- ThemeScope.tsx          applies a game theme to a page or a tile
 |   +-- test/                       test setup and helpers: in-memory Storage, a test game, renderApp
@@ -124,6 +126,7 @@ Defined in `src/games/types.ts`. A module is typed `GameModule<State, Action>` a
 - `isState(state, players)` (optional, recommended): whether a stored state has the shape the module expects for these player names. The core calls it before it opens a record. A state it rejects is shown as "cannot be opened" instead of reaching `reduce`, `score`, or `Board`.
 - `theme` (optional): four `#rrggbb` colors, `{ surface, onSurface, accent, onAccent }`. On the game's page (`/<game>`: setup and its saved games) and while one of its games is open, the core sets them on the whole page, top bar, core controls, footer, and browser bar (`theme-color`) included. On the home page the core themes each part that belongs to the game: its tile, the Continue card, and its saved games entries. Each text color must reach a 4.5 to 1 contrast ratio on its background; `src/games/registry.test.ts` checks it. Anything richer than flat colors (a texture, a gradient) the `Board` paints in its own CSS Module ([ADR 0018](documentation/decisions/0018-plain-css-and-game-themes-as-variables.md)).
 - `Art` (optional): a small decoration component (about 40 px tall), for example dice. The core shows it in the game's home tile and setup header and hides it from screen readers. Without it, the tile shows the game's first letter.
+- `Rules` (optional): the game's rules, in plain elements (`h3`, `p`, `ul`, `ol`, `table`). The core shows an info icon in the top bar of the game's page and its open games, which opens them in a dialog. Without it, there is no icon.
 - `Board`: the layout component. It receives `state`, `dispatch`, and `players` (the names from the record).
 
 Register a module with `defineGame(module)` in `src/games/registry.ts`. `defineGame` hides the state and action types, so the registry can hold every game without casts.
