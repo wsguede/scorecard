@@ -105,11 +105,14 @@ You do this once per repository. Do the Cloudflare and GitHub dashboard steps in
 6. Under **Account Resources**, include your account.
 7. Under **Zone Resources**, include the `wsguede.com` zone.
 8. Create the token and copy it.
-9. In the GitHub repository, open **Settings**, then **Environments**.
-10. Create an environment named `production`.
-11. Under **Deployment branches and tags**, allow only `main`.
-12. Add the environment secret `CLOUDFLARE_API_TOKEN` with the token.
-13. Add the environment secret `CLOUDFLARE_ACCOUNT_ID` with the account ID.
+9. In the GitHub repository, open **Settings**, then **Secrets and variables**, then **Actions**.
+10. Add the repository secret `CLOUDFLARE_API_TOKEN` with the token.
+11. Add the repository secret `CLOUDFLARE_ACCOUNT_ID` with the account ID.
+12. Open **Settings**, then **Environments**.
+13. Create an environment named `production`.
+14. Under **Deployment branches and tags**, allow only `main`.
+
+The release and the pull request previews use the same two secrets ([ADR 0022](documentation/decisions/0022-one-cloudflare-token-as-repository-secrets.md)). Do not add them to an environment too: an environment secret wins over a repository secret with the same name.
 
 **Caution:** Do not create a `scorecard` DNS record in the `wsguede.com` zone by hand. The deploy creates it. A record that already exists makes the deploy fail.
 
@@ -173,15 +176,13 @@ Previews are public. They run on a separate Worker, `scorecard-dev`, set in `wra
 
 ### Set up previews
 
-You do this once per repository. Use a browser on your own computer.
+Previews use the same repository secrets as the release. Do steps 1 to 11 of [Set up the release workflow](#set-up-the-release-workflow) once per repository. GitHub creates the `preview` environment on the first run.
 
-1. Create a second Cloudflare API token. Use steps 3 to 8 of [Set up the release workflow](#set-up-the-release-workflow).
-2. In the GitHub repository, open **Settings**, then **Environments**.
-3. Open the environment named `preview`. If it does not exist, create it.
-4. Add the environment secret `CLOUDFLARE_API_TOKEN` with the second token.
-5. Add the environment secret `CLOUDFLARE_ACCOUNT_ID` with the account ID.
-6. Open the latest CI run of the pull request.
-7. Select **Re-run failed jobs**.
+If a preview failed because the secrets were missing:
+
+1. Add the secrets.
+2. Open the latest CI run of the pull request.
+3. Select **Re-run failed jobs**.
 
 **Caution:** The first preview deploy replaces any DNS record for `scorecard-dev` in the `wsguede.com` zone.
 

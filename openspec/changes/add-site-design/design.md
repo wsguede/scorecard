@@ -197,7 +197,7 @@ The reasons for a separate Worker are in [ADR 0021](../../../documentation/decis
 - [A theme's four colors pass contrast, but derived shades may not] → Derived shades are used only for lines and secondary text. The manual check covers them for each theme.
 - [The theme wrapper sets colors inline, so a board can override core colors only through the same four variables] → This is intended. It keeps core parts readable on every theme.
 - [A pull request that closes while `check` runs can leave a preview behind] → Cloudflare keeps 100 previews and deletes the oldest.
-- [The preview token can also deploy to production] → Use a separate token that can be revoked alone, and give no secrets to forks.
+- [The preview token can also deploy to production] → Accepted: previews and production share one token (ADR 0022). Forks get no secrets.
 
 ## Migration Plan
 

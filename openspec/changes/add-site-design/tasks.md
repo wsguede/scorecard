@@ -124,7 +124,7 @@
 - [x] 17.1 Write failing tests in `scripts/preview-deploy.test.ts`: previews use their own Worker and domain, serve the build as production does, never run Wrangler with the production config, and skip forks; verify they fail because the config and the workflow do not exist
 - [x] 17.2 Add `wrangler.preview.jsonc`, the `preview` job in `ci.yml`, and `preview-cleanup.yml`; verify the tests from 17.1 pass and `yq` parses both workflows
 - [x] 17.3 Write ADR 0021 and update the ADR index, README.md, and AGENTS.md; verify `npx prettier --check .` passes
-- [ ] 17.4 Add the `preview` environment secrets, then run CI on PR #3; verify the preview and a deep link load on a phone, the response has `X-Robots-Tag: noindex`, and the production site is unchanged (Preview after passing checks) (Not indexed) (Production is unchanged)
+- [ ] 17.4 Add the Cloudflare repository secrets (ADR 0022), then run CI on a pull request; verify the preview and a deep link load on a phone, the response has `X-Robots-Tag: noindex`, and the production site is unchanged (Preview after passing checks) (Not indexed) (Production is unchanged)
 
 ## 18. Fixes from the third PR #3 review
 
