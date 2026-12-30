@@ -65,6 +65,21 @@ describe('Farkle module', () => {
     expect(screen.getByText('500')).toBeInTheDocument();
   });
 
+  it('undoes the last turn of a finished game after a reload (Undo a result after a reload)', () => {
+    const { storage, record } = openFarkle();
+    for (const points of ['10000', '50', '100']) {
+      typePoints(points);
+      tap('Bank');
+    }
+    expect(screen.getByText('Winner: Ann')).toBeInTheDocument();
+    cleanup();
+    renderApp(`/farkle?id=${record.id}`, { storage, games });
+    expect(screen.getByText('Winner: Ann')).toBeInTheDocument();
+    tap('Undo');
+    expect(screen.queryByText('Winner: Ann')).not.toBeInTheDocument();
+    expect(turnText()).toBe("Cy's turn");
+  });
+
   it('undoes a Bank back to the buffer (Undo a Bank)', () => {
     openFarkle();
     typePoints('500');

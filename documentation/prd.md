@@ -94,7 +94,7 @@ Every game ever started is part of the history. There is no separate "save to hi
 
 - The user can undo their most recent changes, one step at a time.
 - Undo works the same way in every game. Game modules do not build their own undo.
-- Undo covers only the changes made since the game was opened. A refresh or reopening the game starts with an empty undo history. Undo can reverse an automatic finish, such as the last turn of a Farkle game.
+- Undo survives a refresh, and leaving the game and coming back in the same tab. It covers up to 100 changes. A new tab, or an app that was closed, starts with an empty undo history. Undo can reverse an automatic finish, such as the last turn of a Farkle game.
 
 ### 6.6 Export and import
 
@@ -181,7 +181,7 @@ The core does everything else. The app is a static site (Vite, Preact, TypeScrip
 | Question           | Answer                                                                                                                                                                  |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Scope              | Three changes: the core with Farkle, then export and import, then offline support. See section 10.                                                                      |
-| Undo after refresh | Undo starts empty when a game is opened or reloaded ([ADR 0014](decisions/0014-undo-history-in-memory-only.md)).                                                        |
+| Undo after refresh | Undo survives a refresh, until the tab is closed ([ADR 0026](decisions/0026-undo-survives-a-reload.md)).                                                                |
 | Farkle entry       | Points are typed turn by turn, with Add for hot dice, Bank, and Farkle (section 5.1).                                                                                   |
 | Farkle win         | Detected. The game is finished automatically after the final round ([ADR 0015](decisions/0015-game-result-derived-from-state.md)). The winning score is 10,000 for now. |
 | Delete             | Ask for confirmation first.                                                                                                                                             |

@@ -524,3 +524,64 @@ describe('record store: module state check', () => {
     expect(store.load(record.id)).toEqual({ status: 'unreadable', reason: 'invalid' });
   });
 });
+
+describe('record store: undo history', () => {
+  function setupUndo() {
+    const storage = new MemoryStorage();
+    const session = new MemoryStorage();
+    const make = () => createRecordStore({ storage, session, games: [counterGame] });
+    const record = make().create(counterGame, ['Ann', 'Bob']);
+    const states = [{ counts: [0, 0] }, { counts: [1, 0] }];
+    return { storage, session, make, record, states };
+  }
+
+  it('gives back the history of the same record, and keeps it out of the record (Reload keeps undo)', () => {
+    const { storage, make, record, states } = setupUndo();
+    const before = storage.getItem(`scorecard:game:${record.id}`);
+    make().saveUndo(record, states);
+    expect(make().loadUndo(record)).toEqual(states);
+    expect(storage.getItem(`scorecard:game:${record.id}`)).toBe(before);
+    expect(storage.length).toBe(2);
+  });
+
+  it('drops the history when the record changed since (Undo history out of date)', () => {
+    const { make, record, states } = setupUndo();
+    make().saveUndo(record, states);
+    expect(make().loadUndo({ ...record, updatedAt: '2027-01-01T00:00:00.000Z' })).toEqual([]);
+    expect(make().loadUndo({ ...record, gameVersion: 2 })).toEqual([]);
+  });
+
+  it.each([
+    ['not JSON', '{'],
+    ['not an object', '[]'],
+    ['no list of states', '{"states":1}'],
+  ])('ignores a stored history that is %s', (_, raw) => {
+    const { session, make, record, states } = setupUndo();
+    make().saveUndo(record, states);
+    session.setItem(session.key(0)!, raw);
+    expect(make().loadUndo(record)).toEqual([]);
+  });
+
+  it('ignores states the game cannot read', () => {
+    const { make, record } = setupUndo();
+    make().saveUndo(record, [{ counts: null }]);
+    expect(make().loadUndo(record)).toEqual([]);
+  });
+
+  it('is removed with the game', () => {
+    const { session, make, record, states } = setupUndo();
+    make().saveUndo(record, states);
+    make().remove(record.id);
+    expect(session.length).toBe(0);
+  });
+
+  it('works without session storage, and when it is full', () => {
+    const { storage, session, make, record, states } = setupUndo();
+    session.failWrites = true;
+    expect(() => make().saveUndo(record, states)).not.toThrow();
+    expect(make().loadUndo(record)).toEqual([]);
+    const store = createRecordStore({ storage, games: [counterGame] });
+    store.saveUndo(record, states);
+    expect(store.loadUndo(record)).toEqual([]);
+  });
+});

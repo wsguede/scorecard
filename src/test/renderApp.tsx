@@ -7,7 +7,8 @@ import { MemoryStorage } from './memoryStorage';
 
 /**
  * Renders the whole app at `url` over an in-memory storage, with test games by
- * default. Pass `now` to fix the clock the pages read (not the store's save times).
+ * default. Undo history goes to the real `sessionStorage`, so rendering again
+ * with the same storage acts like a reload. Pass `now` to fix the clock the pages read (not the store's save times).
  */
 export function renderApp(
   url: string,
@@ -19,7 +20,12 @@ export function renderApp(
 ) {
   window.history.replaceState(null, '', url);
   let time = Date.parse('2026-03-01T12:00:00.000Z');
-  const store = createRecordStore({ storage, games, now: () => new Date((time += 1000)) });
+  const store = createRecordStore({
+    storage,
+    session: window.sessionStorage,
+    games,
+    now: () => new Date((time += 1000)),
+  });
   const view = render(<App services={{ store, games, now }} />);
   return { ...view, storage, store, games };
 }

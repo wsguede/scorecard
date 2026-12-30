@@ -3,7 +3,7 @@ import type { GameEntry, GameResult } from '../../games/types';
 import type { RecordStore } from '../records/store';
 import type { GameRecord } from '../records/types';
 import { ConflictError, SaveError } from '../records/types';
-import { emptyStack, pop, push } from '../undo/stack';
+import { pop, push } from '../undo/stack';
 import type { UndoStack } from '../undo/stack';
 
 interface SessionState {
@@ -47,8 +47,8 @@ export interface GameSession {
 
 /**
  * An open game (design Decision 5): applies actions with the module's `reduce`,
- * saves after every change, and keeps an in-memory undo stack that starts
- * empty each time a game is opened (ADR 0014).
+ * saves after every change, and keeps an undo stack that survives a reload of
+ * the page (ADR 0026).
  */
 export function useGameSession(
   store: RecordStore,
@@ -56,9 +56,10 @@ export function useGameSession(
   initial: GameRecord,
 ): GameSession {
   // The ref holds the latest state, so several calls in one event see each other's changes.
+  const [stored] = useState(() => store.loadUndo(initial));
   const current = useRef<SessionState>({
     record: initial,
-    stack: emptyStack,
+    stack: stored,
     saveError: null,
     version: 0,
   });
@@ -68,7 +69,10 @@ export function useGameSession(
     let next: SessionState;
     const version = current.current.version + 1;
     try {
-      next = { record: store.save(record), stack, saveError: null, version };
+      const saved = store.save(record);
+      // Only after a save: the history must match the stored state.
+      store.saveUndo(saved, stack);
+      next = { record: saved, stack, saveError: null, version };
     } catch (error) {
       if (!(error instanceof SaveError)) throw error;
       // On a conflict the change is not applied: the page keeps showing the last saved state.

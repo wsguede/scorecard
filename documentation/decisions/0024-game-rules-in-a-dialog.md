@@ -5,7 +5,7 @@
 
 ## Context
 
-Players forget what a roll or a card is worth, and leave the scorecard to look it up. The rules belong to a game, but every game needs the same way to open them. An open game also holds things that leaving the page would lose: the undo history is only in memory ([ADR 0014](0014-undo-history-in-memory-only.md)), and typed points are not saved until the user adds them.
+Players forget what a roll or a card is worth, and leave the scorecard to look it up. The rules belong to a game, but every game needs the same way to open them. Leaving an open game to read them would lose the typed points, which are not saved until the user adds them.
 
 ## Decision
 
@@ -15,7 +15,7 @@ The rules are text to read. The app does not enforce them.
 
 ## Alternatives considered
 
-- A separate rules page: simple to link to, but leaving the open game loses the undo history and the typed points.
+- A separate rules page: simple to link to, but leaving the open game loses the typed points.
 - Each game builds its own button and dialog: more freedom, but repeated work, and closing or focus could differ from game to game.
 - Rules as Markdown or plain data: needs a parser or a format of our own, and could not show things like example dice as easily.
 

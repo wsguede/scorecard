@@ -23,7 +23,7 @@ function setup() {
 }
 
 describe('useGameSession', () => {
-  it('starts with an empty undo history (Undo history starts empty)', () => {
+  it('starts a new game with an empty undo history', () => {
     const { session } = setup();
     expect(session().canUndo).toBe(false);
   });
@@ -131,6 +131,21 @@ describe('useGameSession', () => {
     act(() => session().dispatch(inc(0)));
     expect(session().saveError).toBeNull();
     expect(stored().state).toEqual({ counts: [2, 0] });
+  });
+
+  // Otherwise the history would belong to a state that was never stored.
+  it('keeps the saved undo history in step with the last saved state', () => {
+    const storage = new MemoryStorage();
+    const session = new MemoryStorage();
+    const store = createRecordStore({ storage, session, games: [counterGame] });
+    const record = store.create(counterGame, ['Ann', 'Bob']);
+    const hook = renderHook(() => useGameSession(store, counterGame, record));
+    act(() => hook.result.current.dispatch(inc(0)));
+    storage.failWrites = true;
+    act(() => hook.result.current.dispatch(inc(1)));
+    const saved = JSON.parse(storage.getItem(`scorecard:game:${record.id}`)!) as GameRecord;
+    expect(saved.state).toEqual({ counts: [1, 0] });
+    expect(store.loadUndo(saved)).toEqual([{ counts: [0, 0] }]);
   });
 
   it('ignores actions after a change in another tab', () => {

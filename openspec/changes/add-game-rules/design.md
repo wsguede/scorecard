@@ -10,7 +10,7 @@ The lasting decision is recorded in [ADR 0024](../../../documentation/decisions/
 
 ### 2. A native modal `<dialog>`
 
-`showModal()` keeps focus inside, closes on Escape, returns focus to the icon, and shows above the sticky bars. A separate page was rejected: leaving the open game drops its undo history and the typed points. The dialog sits inside the game's `ThemeScope`, so it takes the game's colors.
+`showModal()` keeps focus inside, closes on Escape, returns focus to the icon, and shows above the sticky bars. A separate page was rejected: leaving the open game drops the typed points. The dialog sits inside the game's `ThemeScope`, so it takes the game's colors.
 
 ### 3. Which Farkle rules
 

@@ -32,6 +32,18 @@ describe('startApp', () => {
     expect(screen.queryByText('No games yet.')).not.toBeInTheDocument();
   });
 
+  it('keeps undo when the page is reloaded (Reload keeps undo)', () => {
+    const storage = new MemoryStorage();
+    const record = createRecordStore({ storage, games }).create(farkle, ['Ann', 'Bob']);
+    window.history.replaceState(null, '', `/farkle?id=${record.id}`);
+    startApp(root, storage);
+    fireEvent.click(screen.getByRole('button', { name: 'Farkle' }));
+    render(null, root);
+    startApp(root, storage);
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(screen.getByText("Ann's turn")).toBeInTheDocument();
+  });
+
   it('still starts when the repaired index cannot be written', () => {
     const storage = new MemoryStorage();
     createRecordStore({ storage, games }).create(farkle, ['Ann', 'Bob']);

@@ -61,7 +61,7 @@ What becomes easier, what becomes harder, and what we must now do.
 | [0011](0011-new-game-setup-in-the-core.md)                 | New-game setup in the core                                       | Accepted           |
 | [0012](0012-qwixx-one-player-sheet.md)                     | Qwixx is a one-player sheet                                      | Accepted           |
 | [0013](0013-tests-first.md)                                | Write tests first                                                | Accepted           |
-| [0014](0014-undo-history-in-memory-only.md)                | Undo history is kept in memory only                              | Accepted           |
+| [0014](0014-undo-history-in-memory-only.md)                | Undo history is kept in memory only                              | Superseded by 0026 |
 | [0015](0015-game-result-derived-from-state.md)             | Game result is derived from state                                | Accepted           |
 | [0016](0016-continuous-deploy-with-calver-releases.md)     | Continuous deploy from main with CalVer releases                 | Accepted           |
 | [0017](0017-one-site-address.md)                           | One site address: scorecard.wsguede.com                          | Accepted           |
@@ -73,3 +73,4 @@ What becomes easier, what becomes harder, and what we must now do.
 | [0023](0023-previews-on-the-production-worker.md)          | Pull request previews on the production Worker                   | Accepted           |
 | [0024](0024-game-rules-in-a-dialog.md)                     | Modules give their rules; the core shows them in a dialog        | Accepted           |
 | [0025](0025-finished-mark-locks-the-scores.md)             | The finished mark locks the scores                               | Accepted           |
+| [0026](0026-undo-survives-a-reload.md)                     | Undo survives a reload                                           | Accepted           |

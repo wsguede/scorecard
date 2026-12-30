@@ -5,7 +5,7 @@
 
 ## Context
 
-A game marked finished still took points, so a stray tap in an old game changed its final scores. After a reload nothing could undo that ([ADR 0014](0014-undo-history-in-memory-only.md)). A game can also be finished by its own result, which is worked out from the state and never stored ([ADR 0015](0015-game-result-derived-from-state.md)). Boards could not tell that a game was marked finished, so they went on showing whose turn it was.
+A game marked finished still took points, so a stray tap in an old game changed its final scores. Once the undo history was gone, nothing could reverse that ([ADR 0026](0026-undo-survives-a-reload.md)). A game can also be finished by its own result, which is worked out from the state and never stored ([ADR 0015](0015-game-result-derived-from-state.md)). Boards could not tell that a game was marked finished, so they went on showing whose turn it was.
 
 ## Decision
 
@@ -25,4 +25,4 @@ The core gives each `Board` a `finished` prop, true for the mark or a result. A 
 
 - New games are locked without any code of their own. Their boards only have to use `finished`.
 - No change to stored data: the mark was already saved.
-- The buttons of a finished game differ. A marked game shows "Mark in progress". A game with a result does not, and after a reload Undo has nothing left to reverse, so its scores are final.
+- The buttons of a finished game differ. A marked game shows "Mark in progress". A game with a result does not, so Undo is the only way to reopen it.

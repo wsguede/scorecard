@@ -66,13 +66,43 @@ describe('GameView', () => {
     expect(screen.getByText(/saved by a newer version of the app/i)).toBeInTheDocument();
   });
 
-  it('undoes, and undo is not available after a reload (Reload clears undo)', () => {
+  it('undoes the last action after a reload (Reload keeps undo)', () => {
     const { storage, record } = seed();
     renderApp(`/counter?id=${record.id}`, { storage });
     expect(undoButton()).toBeDisabled();
     addFor(1);
-    expect(undoButton()).toBeEnabled();
+    addFor(2);
     cleanup();
+    renderApp(`/counter?id=${record.id}`, { storage });
+    expect(undoButton()).toBeEnabled();
+    fireEvent.click(undoButton());
+    fireEvent.click(undoButton());
+    expect(screen.getAllByText(/^Count /).map((el) => el.textContent)).toEqual([
+      'Count 0',
+      'Count 0',
+    ]);
+    expect(undoButton()).toBeDisabled();
+  });
+
+  it('reopens a game finished by its result after a reload (Undo a result after a reload)', () => {
+    const { storage, record } = seed();
+    renderApp(`/counter?id=${record.id}`, { storage });
+    [1, 1, 1].forEach(addFor);
+    cleanup();
+    renderApp(`/counter?id=${record.id}`, { storage });
+    expect(screen.getByText('Winner: Ann')).toBeInTheDocument();
+    fireEvent.click(undoButton());
+    expect(screen.getByText('In progress')).toBeInTheDocument();
+    addFor(2);
+    expect(screen.getAllByText(/^Count /)[1]).toHaveTextContent('Count 1');
+  });
+
+  it('starts with no undo in a new tab (New tab starts without undo)', () => {
+    const { storage, record } = seed();
+    renderApp(`/counter?id=${record.id}`, { storage });
+    addFor(1);
+    cleanup();
+    window.sessionStorage.clear();
     renderApp(`/counter?id=${record.id}`, { storage });
     expect(undoButton()).toBeDisabled();
     expect(screen.getAllByText(/^Count /)[0]).toHaveTextContent('Count 1');
