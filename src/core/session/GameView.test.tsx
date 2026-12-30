@@ -176,6 +176,10 @@ describe('GameView', () => {
       expect(screen.queryByRole('button', { name: 'New game' })).not.toBeInTheDocument();
       finish();
       const saved = storage.getItem(`scorecard:game:${record.id}`);
+      // The only highlighted control: it is the likely next step.
+      expect(screen.getAllByRole('button').filter((b) => b.matches('.primary'))).toEqual([
+        screen.getByRole('button', { name: 'New game' }),
+      ]);
       fireEvent.click(screen.getByRole('button', { name: 'New game' }));
       expect(await screen.findByRole('heading', { name: 'New game' })).toBeInTheDocument();
       expect(

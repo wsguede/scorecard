@@ -203,6 +203,7 @@ function OpenGame({
           {session.finished && (
             <button
               type="button"
+              class="primary"
               onClick={() => route(`/${entry.id}?from=${encodeURIComponent(record.id)}`)}
             >
               New game

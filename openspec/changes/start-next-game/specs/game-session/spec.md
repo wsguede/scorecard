@@ -4,7 +4,7 @@
 
 ### Requirement: New game from a finished game
 
-While a game is finished, by its result or because the user marked it finished, the game page SHALL offer New game. It SHALL open the game's setup with the same players filled in, and SHALL NOT change the finished game. While a game is in progress, the page SHALL NOT offer it.
+While a game is finished, by its result or because the user marked it finished, the game page SHALL offer New game, highlighted as the main action. It SHALL open the game's setup with the same players filled in, and SHALL NOT change the finished game. While a game is in progress, the page SHALL NOT offer it.
 
 #### Scenario: New game with the same players
 
