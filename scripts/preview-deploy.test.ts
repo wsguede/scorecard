@@ -1,5 +1,13 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import ts from 'typescript';
@@ -25,6 +33,10 @@ function readConfig(file: string): WranglerConfig {
 }
 
 const workflows = ['.github/workflows/ci.yml', '.github/workflows/preview-cleanup.yml'];
+/** Every workflow but the release, so a new one is checked too (ADR 0022, ADR 0023). */
+const notRelease = readdirSync('.github/workflows')
+  .filter((file) => /\.ya?ml$/.test(file) && file !== 'release.yml')
+  .map((file) => `.github/workflows/${file}`);
 
 describe('pull request previews', () => {
   const config = readConfig('wrangler.jsonc');
@@ -51,13 +63,22 @@ describe('pull request previews', () => {
   });
 
   // `wrangler deploy` changes the live site. `wrangler preview` does not.
-  it.each(workflows)('%s never deploys to production (Production is unchanged)', (file) => {
+  it.each(notRelease)('%s never deploys to production (Production is unchanged)', (file) => {
     const commands = readFileSync(file, 'utf8')
       .split('\n')
-      .filter((line) => !line.trim().startsWith('#') && /wrangler|npm run deploy/.test(line));
-    expect(commands.length).toBeGreaterThan(0);
+      .filter(
+        (line) =>
+          !line.trim().startsWith('#') && /wrangler|npm run deploy|api\.cloudflare\.com/.test(line),
+      );
     for (const command of commands) {
       expect(command).toMatch(/npx wrangler preview (delete )?--name "\$PREVIEW_NAME"/);
+    }
+  });
+
+  it('come from the two preview workflows', () => {
+    expect(notRelease).toEqual(expect.arrayContaining(workflows));
+    for (const file of workflows) {
+      expect(readFileSync(file, 'utf8')).toContain('npx wrangler preview ');
     }
   });
 

@@ -119,7 +119,9 @@ describe('GameView', () => {
     expect(screen.queryByText(/scores are locked/i)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Mark finished' }));
     const expectLocked = () => {
-      expect(screen.getByText(/scores are locked/i)).toBeInTheDocument();
+      expect(screen.getByText(/scores are locked/i)).toHaveTextContent(
+        /mark the game in progress to change them/i,
+      );
       expect(screen.getByRole('button', { name: 'Add for player 1' })).toBeDisabled();
       expect(undoButton()).toBeDisabled();
       expect(screen.getAllByText(/^Count /)[0]).toHaveTextContent('Count 1');
@@ -128,6 +130,22 @@ describe('GameView', () => {
     cleanup();
     renderApp(`/counter?id=${record.id}`, { storage });
     expectLocked();
+  });
+
+  it('can still leave and delete a locked game (Finished game is locked)', async () => {
+    const { storage, record } = seed();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    renderApp(`/counter?id=${record.id}`, { storage });
+    fireEvent.click(screen.getByRole('button', { name: 'Mark finished' }));
+    fireEvent.click(backToGame());
+    await waitFor(() => expect(currentUrl()).toBe('/counter'));
+    cleanup();
+    renderApp(`/counter?id=${record.id}`, { storage });
+    expect(screen.getByText(/scores are locked/i)).toBeInTheDocument();
+    openMenu();
+    fireEvent.click(deleteButton());
+    expect(storage.getItem(`scorecard:game:${record.id}`)).toBeNull();
+    await waitFor(() => expect(currentUrl()).toBe('/counter'));
   });
 
   it('unlocks the scores when marked in progress (Unlock)', () => {
