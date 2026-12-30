@@ -20,9 +20,9 @@ export interface GameSession {
   /** Marked finished by the user, or the module reports a result. */
   finished: boolean;
   /**
-   * Marked finished by the user, so the scores cannot change: actions and undo
-   * are ignored until the mark is removed. A result alone does not lock, so
-   * undo can still reverse it.
+   * Marked finished by the user, so the scores cannot change: actions are
+   * ignored until the mark is removed, with `undo` or `setFinished`. A result
+   * alone does not lock, so undo can still reverse it.
    */
   locked: boolean;
   result: GameResult | null;
@@ -41,6 +41,7 @@ export interface GameSession {
   /** Goes up with every commit. Views use it to notice a new state. */
   version: number;
   dispatch(action: unknown): void;
+  /** Removes the finished mark if it is set, else takes back the last action. */
   undo(): void;
   setFinished(finished: boolean): void;
 }
@@ -96,11 +97,22 @@ export function useGameSession(
   }
   const conflict = saveError instanceof ConflictError;
   const hasConflict = () => current.current.saveError instanceof ConflictError;
-  const scoresLocked = () => hasConflict() || current.current.record.finished;
+  const hasResult = (state: unknown) => {
+    try {
+      return (entry.result?.(state) ?? null) !== null;
+    } catch {
+      return false;
+    }
+  };
+  /**
+   * Whether Undo only removes the mark. With a result too, that would leave the
+   * game finished, so Undo takes back the last action along with the mark.
+   */
+  const undoesMark = (record: GameRecord) => record.finished && !hasResult(record.state);
 
   return {
     record,
-    canUndo: !conflict && !record.finished && stack.length > 0,
+    canUndo: !conflict && (undoesMark(record) || stack.length > 0),
     finished: record.finished || result !== null,
     locked: record.finished,
     result,
@@ -109,18 +121,22 @@ export function useGameSession(
     gameError,
     version,
     dispatch(action) {
-      if (scoresLocked()) return;
       const { record, stack } = current.current;
+      if (hasConflict() || record.finished) return;
       const state = entry.reduce(record.state, action);
       if (state === record.state) return;
       commit({ ...record, state }, push(stack, record.state));
     },
     undo() {
-      if (scoresLocked()) return;
+      if (hasConflict()) return;
       const { record, stack } = current.current;
+      if (undoesMark(record)) {
+        commit({ ...record, finished: false }, stack);
+        return;
+      }
       const popped = pop(stack);
       if (!popped) return;
-      commit({ ...record, state: popped.state }, popped.stack);
+      commit({ ...record, state: popped.state, finished: false }, popped.stack);
     },
     setFinished(finished) {
       if (hasConflict()) return;

@@ -6,8 +6,8 @@ A game marked finished still accepts points. A stray tap on Bank, Farkle, or Und
 
 ## What Changes
 
-- While a game is marked finished, its scores are locked: the board and Undo do not accept input. A line on the page says so.
-- "Mark in progress" unlocks the scores.
+- While a game is marked finished, its scores are locked: the board does not accept input. A line on the page says so.
+- "Mark in progress" unlocks the scores. Undo does too: it first removes the mark, and only then takes back scores.
 - The board is told when the game is finished. Farkle then shows no turn box and no current player, and highlights the total of a clear winner.
 - A game that ends by its own result works as before: the board takes no more points, and Undo can reverse the last step.
 

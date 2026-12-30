@@ -9,7 +9,7 @@ A game marked finished still took points, so a stray tap in an old game changed 
 
 ## Decision
 
-The user's finished mark is the lock. While it is set, the core ignores actions and Undo for every game, and disables the board. "Mark in progress" unlocks it.
+The user's finished mark is the lock. While it is set, the core ignores actions for every game, and disables the board. "Mark in progress" unlocks it. Undo does too: the mark is the last thing the user did, so Undo removes it first and keeps the scores.
 
 A result alone does not lock. The last entry may have been a mistake, so Undo must still be able to reverse it. The core offers no mark while there is a result, because the mark could not change it.
 
@@ -19,6 +19,8 @@ The core gives each `Board` a `finished` prop, true for the mark or a result. A 
 
 - A separate lock switch: one more state to store and explain, for the same purpose.
 - Each game locks itself: a game could forget, and the mark is in the record, which a board does not see.
+- Lock Undo too: a greyed out Undo looked broken to the user, who expects it to reverse the last step.
+- Let Undo take back the last score of a marked game at once: a mistaken tap on "Mark finished" would then cost points.
 - Lock after a result too: a wrong last entry could not be corrected.
 
 ## Consequences

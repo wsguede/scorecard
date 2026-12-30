@@ -10,7 +10,7 @@ The mark already means "this game is over", is saved in the record, and has a bu
 
 ### 2. The core locks, for every game
 
-`useGameSession` ignores `dispatch` and `undo` while the mark is set, so no game can change a locked state. `GameView` also puts the board in a disabled `<fieldset>`, as it does after a conflict, so the controls look and act disabled. Games need no code for this. The undo history is kept, so Undo works again after "Mark in progress".
+`useGameSession` ignores `dispatch` while the mark is set, so no game can change a locked state. `GameView` also puts the board in a disabled `<fieldset>`, as it does after a conflict, so the controls look and act disabled. Games need no code for this. Undo stays available. The mark is the last thing the user did, so Undo removes it first and keeps the scores. This needs no undo history, so it works for every marked game.
 
 ### 3. The core tells the board that the game is finished
 

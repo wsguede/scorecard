@@ -8,3 +8,4 @@
 - [x] 1.6 Write failing tests for the scenarios under "Finished game on the board" and "Board knows when the game is finished"; verify they fail
 - [x] 1.7 Add `finished` to `BoardProps`, hide the turn on a finished Farkle board, and highlight a clear winner's total; verify the tests from 1.6 and `npm run check` pass
 - [ ] 1.8 On a phone, finish a Farkle game with a clear winner; verify that the highlighted total is easy to read and that no gold outline is left on a column
+- [x] 1.9 Write failing tests for "Undo the finished mark", then let Undo remove the mark; verify the tests pass

@@ -4,18 +4,25 @@
 
 ### Requirement: Scores locked while marked finished
 
-While a game is marked finished by the user, the game page SHALL NOT accept actions on the board or Undo, and SHALL say that the scores are locked and how to unlock them. Marking the game in progress SHALL unlock the board and Undo. Delete and navigation SHALL still work. A game that is finished only by its result SHALL NOT be locked this way, so that Undo can reverse the result.
+While a game is marked finished by the user, the game page SHALL NOT accept actions on the board, and SHALL say that the scores are locked and how to unlock them. Marking the game in progress SHALL unlock the board. Undo SHALL be available, and SHALL first remove the mark and keep the scores. Delete and navigation SHALL still work. A game that is finished only by its result SHALL NOT be locked this way, so that Undo can reverse the result.
 
 #### Scenario: Finished game is locked
 
 - **GIVEN** the user applied an action and then marked the game finished
-- **THEN** the board and Undo do not accept input, the page says that the scores are locked, and the saved scores stay the same
+- **THEN** the board does not accept input, the page says that the scores are locked, and the saved scores stay the same
 
 #### Scenario: Locked after a reload
 
 - **GIVEN** a game marked finished
 - **WHEN** the user opens it again
 - **THEN** its scores are still locked
+
+#### Scenario: Undo the finished mark
+
+- **GIVEN** the user applied an action and then marked the game finished
+- **WHEN** the user taps Undo
+- **THEN** the game is in progress again with the same scores
+- **AND** when the user taps Undo again, the action is undone
 
 #### Scenario: Unlock
 
@@ -27,7 +34,7 @@ While a game is marked finished by the user, the game page SHALL NOT accept acti
 
 ### Requirement: Mark finished by hand
 
-The game page SHALL let the user mark a game finished and mark it in progress again. This mark SHALL be saved in the record and SHALL NOT be part of the undo history. While the module reports a result, the game is finished either way, so the page SHALL NOT offer the mark.
+The game page SHALL let the user mark a game finished and mark it in progress again. This mark SHALL be saved in the record and SHALL NOT take up a step of the undo history. While the module reports a result, the game is finished either way, so the page SHALL NOT offer the mark.
 
 #### Scenario: Mark and unmark
 

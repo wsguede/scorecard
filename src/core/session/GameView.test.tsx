@@ -153,7 +153,6 @@ describe('GameView', () => {
         /mark the game in progress to change them/i,
       );
       expect(screen.getByRole('button', { name: 'Add for player 1' })).toBeDisabled();
-      expect(undoButton()).toBeDisabled();
       expect(screen.getAllByText(/^Count /)[0]).toHaveTextContent('Count 1');
     };
     expectLocked();
@@ -209,12 +208,27 @@ describe('GameView', () => {
     await waitFor(() => expect(currentUrl()).toBe('/counter'));
   });
 
+  it('reopens a game marked finished with Undo, also after a reload (Undo the finished mark)', () => {
+    const { storage, record } = seed();
+    renderApp(`/counter?id=${record.id}`, { storage });
+    addFor(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Mark finished' }));
+    expect(undoButton()).toBeEnabled();
+    cleanup();
+    renderApp(`/counter?id=${record.id}`, { storage });
+    fireEvent.click(undoButton());
+    expect(screen.getByText('In progress')).toBeInTheDocument();
+    expect(screen.queryByText(/scores are locked/i)).not.toBeInTheDocument();
+    expect(screen.getAllByText(/^Count /)[0]).toHaveTextContent('Count 1');
+    fireEvent.click(undoButton());
+    expect(screen.getAllByText(/^Count /)[0]).toHaveTextContent('Count 0');
+  });
+
   it('unlocks the scores when marked in progress (Unlock)', () => {
     const { storage, record } = seed();
     renderApp(`/counter?id=${record.id}`, { storage });
     addFor(1);
     fireEvent.click(screen.getByRole('button', { name: 'Mark finished' }));
-    expect(undoButton()).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Mark in progress' }));
     expect(screen.queryByText(/scores are locked/i)).not.toBeInTheDocument();
     expect(undoButton()).toBeEnabled();
