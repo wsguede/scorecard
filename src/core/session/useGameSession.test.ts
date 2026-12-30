@@ -86,10 +86,23 @@ describe('useGameSession', () => {
     const { session, stored } = setup();
     act(() => session().dispatch(inc(0)));
     act(() => session().setFinished(true));
+    act(() => session().setFinished(false));
     act(() => session().undo());
     expect(stored().state).toEqual({ counts: [0, 0] });
-    expect(stored().finished).toBe(true);
-    expect(session().finished).toBe(true);
+    expect(stored().finished).toBe(false);
+    expect(session().finished).toBe(false);
+  });
+
+  it('ignores actions and undo while marked finished (Finished game is locked)', () => {
+    const { session, stored } = setup();
+    act(() => session().dispatch(inc(0)));
+    act(() => session().setFinished(true));
+    expect(session().locked).toBe(true);
+    expect(session().canUndo).toBe(false);
+    act(() => session().dispatch(inc(1)));
+    act(() => session().undo());
+    expect(session().record.state).toEqual({ counts: [1, 0] });
+    expect(stored().state).toEqual({ counts: [1, 0] });
   });
 
   it('is finished with a result, and undo reverses it (Undo reverses an automatic finish)', () => {

@@ -86,7 +86,7 @@ Every game ever started is part of the history. There is no separate "save to hi
 - Each entry shows the game, the date, and a short summary: the scores and, for whole-table games, the winner. A Qwixx entry shows only that player's score, because a Qwixx sheet holds one player.
 - Clicking an entry opens that game with its board and state. The user can keep playing it.
 - The user can delete an entry. Delete asks for confirmation first. On an open game, Delete is in the top bar menu, away from the controls used during play.
-- The user can mark a game as finished. Unfinished games are shown as "in progress". A game whose module detects the end (for example, a Farkle win) is finished automatically.
+- The user can mark a game as finished. This locks its scores: the board and Undo take no input until the user marks the game in progress again. Unfinished games are shown as "in progress". A game whose module detects the end (for example, a Farkle win) is finished automatically.
 
 ### 6.5 Undo
 

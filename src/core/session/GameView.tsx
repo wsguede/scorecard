@@ -167,16 +167,22 @@ function OpenGame({
           <strong class={styles.pill}>{session.finished ? 'Finished' : 'In progress'}</strong>
         </p>
         {winners.length > 0 && <p class={styles.winners}>{winnersText(winners)}</p>}
+        {session.locked && result === null && (
+          <p>Scores are locked. Mark the game in progress to change them.</p>
+        )}
       </div>
       {/* A disabled fieldset disables every control of the board after a conflict. */}
       <fieldset class={styles.play} disabled={session.conflict}>
-        {session.gameError ? (
-          <GameFailed canUndo={session.canUndo} />
-        ) : (
-          <BoardBoundary resetKey={session.version} canUndo={session.canUndo}>
-            <Board state={record.state} dispatch={session.dispatch} players={record.players} />
-          </BoardBoundary>
-        )}
+        {/* Only the board: "Mark in progress" below must stay enabled to unlock it. */}
+        <fieldset disabled={session.locked}>
+          {session.gameError ? (
+            <GameFailed canUndo={session.canUndo} />
+          ) : (
+            <BoardBoundary resetKey={session.version} canUndo={session.canUndo}>
+              <Board state={record.state} dispatch={session.dispatch} players={record.players} />
+            </BoardBoundary>
+          )}
+        </fieldset>
         <div class={styles.controls}>
           <button type="button" onClick={session.undo} disabled={!session.canUndo}>
             Undo

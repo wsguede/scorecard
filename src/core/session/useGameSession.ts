@@ -19,6 +19,12 @@ export interface GameSession {
   canUndo: boolean;
   /** Marked finished by the user, or the module reports a result. */
   finished: boolean;
+  /**
+   * Marked finished by the user, so the scores cannot change: actions and undo
+   * are ignored until the mark is removed. A result alone does not lock, so
+   * undo can still reverse it.
+   */
+  locked: boolean;
   result: GameResult | null;
   /** Set when the last save failed. The state is still kept in memory. */
   saveError: SaveError | null;
@@ -85,33 +91,35 @@ export function useGameSession(
     gameError = true;
   }
   const conflict = saveError instanceof ConflictError;
-  const locked = () => current.current.saveError instanceof ConflictError;
+  const hasConflict = () => current.current.saveError instanceof ConflictError;
+  const scoresLocked = () => hasConflict() || current.current.record.finished;
 
   return {
     record,
-    canUndo: !conflict && stack.length > 0,
+    canUndo: !conflict && !record.finished && stack.length > 0,
     finished: record.finished || result !== null,
+    locked: record.finished,
     result,
     saveError,
     conflict,
     gameError,
     version,
     dispatch(action) {
-      if (locked()) return;
+      if (scoresLocked()) return;
       const { record, stack } = current.current;
       const state = entry.reduce(record.state, action);
       if (state === record.state) return;
       commit({ ...record, state }, push(stack, record.state));
     },
     undo() {
-      if (locked()) return;
+      if (scoresLocked()) return;
       const { record, stack } = current.current;
       const popped = pop(stack);
       if (!popped) return;
       commit({ ...record, state: popped.state }, popped.stack);
     },
     setFinished(finished) {
-      if (locked()) return;
+      if (hasConflict()) return;
       const { record, stack } = current.current;
       if (record.finished === finished) return;
       commit({ ...record, finished }, stack);

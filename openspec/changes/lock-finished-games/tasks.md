@@ -1,0 +1,7 @@
+# Tasks
+
+- [x] 1.1 Write failing tests for the scenarios under "Scores locked while marked finished", and update the test for "Undo does not change the mark"; verify the new tests fail because the board still accepts input
+- [x] 1.2 Ignore `dispatch` and `undo` in `useGameSession` while the mark is set, and disable the board and show the message in `GameView`; verify the tests from 1.1 pass
+- [x] 1.3 Update the PRD; verify `npx prettier --check .` passes
+- [x] 1.4 Run `npm run check` and `openspec validate lock-finished-games --strict`; verify both pass
+- [ ] 1.5 On a phone, mark a Farkle game finished; verify that the board looks locked, the score sheet still scrolls, and "Mark in progress" unlocks it
