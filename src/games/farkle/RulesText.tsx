@@ -1,17 +1,27 @@
 import { WINNING_SCORE } from './rules';
+import styles from './RulesText.module.css';
+
+interface ScoringRoll {
+  name: string;
+  /** Example dice for the roll. */
+  dice: string;
+  points: number;
+  /** The dice are one example of a pattern, so the name is shown too. */
+  pattern?: boolean;
+}
 
 /** Common base scores. Groups differ, so the text below names the usual house rules. */
-const SCORES: readonly (readonly [roll: string, points: number])[] = [
-  ['Single 1', 100],
-  ['Single 5', 50],
-  ['Three 1s', 1000],
-  ['Three 2s', 200],
-  ['Three 3s', 300],
-  ['Three 4s', 400],
-  ['Three 5s', 500],
-  ['Three 6s', 600],
-  ['Three pairs', 1000],
-  ['Straight (1 to 6)', 1500],
+const SCORES: readonly ScoringRoll[] = [
+  { name: 'Single 1', dice: '⚀', points: 100 },
+  { name: 'Single 5', dice: '⚄', points: 50 },
+  { name: 'Three 1s', dice: '⚀⚀⚀', points: 1000 },
+  { name: 'Three 2s', dice: '⚁⚁⚁', points: 200 },
+  { name: 'Three 3s', dice: '⚂⚂⚂', points: 300 },
+  { name: 'Three 4s', dice: '⚃⚃⚃', points: 400 },
+  { name: 'Three 5s', dice: '⚄⚄⚄', points: 500 },
+  { name: 'Three 6s', dice: '⚅⚅⚅', points: 600 },
+  { name: 'Three pairs', dice: '⚁⚁⚂⚂⚅⚅', points: 1000, pattern: true },
+  { name: 'Straight', dice: '⚀⚁⚂⚃⚄⚅', points: 1500, pattern: true },
 ];
 
 const format = (points: number) => points.toLocaleString('en-US');
@@ -43,9 +53,14 @@ export function RulesText() {
           </tr>
         </thead>
         <tbody>
-          {SCORES.map(([roll, points]) => (
-            <tr key={roll}>
-              <th scope="row">{roll}</th>
+          {SCORES.map(({ name, dice, points, pattern }) => (
+            <tr key={name}>
+              <th scope="row">
+                <span class={styles.dice} aria-hidden="true">
+                  {dice}
+                </span>
+                <span class={pattern ? styles.name : 'visually-hidden'}>{name}</span>
+              </th>
               <td>{format(points)}</td>
             </tr>
           ))}

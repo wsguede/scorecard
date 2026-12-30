@@ -20,3 +20,7 @@ Farkle has no single official rule set. Sources read on 2026-12-30:
 The scoring table follows the Wikipedia base rules. The two sources differ on three 1s (1,000 or 300) and on a 500-point opening turn, and the second lists straights and three pairs only as variations. The rules name these as house rules to agree on. The app does not enforce any of them: it records the points the user types.
 
 The final round text matches what the app does (`farkle` spec): each other player gets one more turn, and a tie has more than one winner. The text is written for this app, not copied from a source.
+
+### 4. Dice as text characters
+
+The scoring table shows rolls with the Unicode die faces (⚀ to ⚅). They take the text color, scale with the text, and need no images. The only dice emoji, 🎲, cannot show a chosen number. The existing `Dice` component was rejected here: it is tilted decoration, and larger than a table row needs. The characters come from the phone's own fonts, so the phone check covers them.
