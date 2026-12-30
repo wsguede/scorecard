@@ -39,7 +39,7 @@ function GameFrame({
           </>
         }
       />
-      <main class="page">{children}</main>
+      <main class={`page ${styles.open}`}>{children}</main>
     </ThemeScope>
   );
 }
@@ -172,21 +172,23 @@ function OpenGame({
         )}
       </div>
       {/* A disabled fieldset disables every control of the board after a conflict. */}
-      <fieldset class={styles.play} disabled={session.conflict}>
+      <fieldset class={styles.lock} disabled={session.conflict}>
         {/* Only the board: "Mark in progress" below must stay enabled to unlock it. */}
-        <fieldset disabled={session.locked}>
-          {session.gameError ? (
-            <GameFailed canUndo={session.canUndo} />
-          ) : (
-            <BoardBoundary resetKey={session.version} canUndo={session.canUndo}>
-              <Board
-                state={record.state}
-                dispatch={session.dispatch}
-                players={record.players}
-                finished={session.finished}
-              />
-            </BoardBoundary>
-          )}
+        <fieldset class={styles.lock} disabled={session.locked}>
+          <div class={styles.board}>
+            {session.gameError ? (
+              <GameFailed canUndo={session.canUndo} />
+            ) : (
+              <BoardBoundary resetKey={session.version} canUndo={session.canUndo}>
+                <Board
+                  state={record.state}
+                  dispatch={session.dispatch}
+                  players={record.players}
+                  finished={session.finished}
+                />
+              </BoardBoundary>
+            )}
+          </div>
         </fieldset>
         <div class={styles.controls}>
           <button type="button" onClick={session.undo} disabled={!session.canUndo}>

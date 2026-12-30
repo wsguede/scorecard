@@ -84,14 +84,12 @@ export function Board({
         totals={totals}
         current={finished ? null : turn}
         winner={finished ? soleLeader(totals) : null}
-        top={<Dice />}
+        top={
+          <div class={styles.dice}>
+            <Dice />
+          </div>
+        }
       />
-
-      {inFinalRound && (
-        <p class={styles.banner} role="status">
-          Final round: everyone else gets one more turn.
-        </p>
-      )}
 
       {!finished && (
         <form
@@ -102,12 +100,18 @@ export function Board({
           }}
           noValidate
         >
-          <p class={styles.whose}>{`${name(players, turn)}'s turn`}</p>
-          {state.current.length > 0 && <p class={styles.buffer}>{partsText(state.current)}</p>}
-          <label class={styles.label} for={fieldId}>
-            Points
-          </label>
+          <div>
+            <p class={styles.whose}>{`${name(players, turn)}'s turn`}</p>
+            {inFinalRound && (
+              <p class={styles.banner} role="status">
+                Final round<span class="visually-hidden">: last turn</span>
+              </p>
+            )}
+            {state.current.length > 0 && <p class={styles.buffer}>{partsText(state.current)}</p>}
+          </div>
           <input
+            aria-label="Points"
+            placeholder="Points"
             id={fieldId}
             class={styles.points}
             type="text"

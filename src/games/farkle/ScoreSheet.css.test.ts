@@ -21,11 +21,15 @@ describe('row window CSS', () => {
     expect(window).not.toMatch(/overscroll-behavior-y:\s*(contain|none)/);
   });
 
-  it('shows 3 rows, or 10 once grown (Newest rounds in view) (Scrolling up shows more rounds)', () => {
-    expect(rule('.window')).toMatch(/max-height:\s*calc\(3 \* var\(--row\)\)/);
-    expect(rule(".window[data-expanded='true']")).toMatch(
-      /max-height:\s*calc\(10 \* var\(--row\)\)/,
-    );
+  // Every level passes the height on, and the window's own rows never push the page.
+  it('takes the height that is left, and at least 2 rows (No page scroll on a phone) (Screen too short)', () => {
+    expect(rule('.window')).toMatch(/flex:\s*1 1 0/);
+    expect(rule('.window')).toMatch(/min-height:\s*calc\(2 \* var\(--row\)\)/);
+    expect(rule('.window')).not.toMatch(/max-height/);
+    for (const level of [rule('.sheet'), rule('.table', board)]) {
+      expect(level).toMatch(/flex:\s*1/);
+      expect(level).toMatch(/flex-direction:\s*column/);
+    }
   });
 
   // The header, the totals, and the caption for screen readers are absolutely
@@ -33,12 +37,6 @@ describe('row window CSS', () => {
   // clip them, and those of the last columns widen the page.
   it('keeps its hidden text inside, so the page does not scroll sideways (Many players) (Narrow phone)', () => {
     expect(rule('.window')).toMatch(/position:\s*relative/);
-  });
-
-  // The scroll to the newest round runs once the window is 3 rows tall. An
-  // animated shrink would leave it scrolled to a position inside the old height.
-  it('shrinks at once, with no animation', () => {
-    expect(rule('.window')).not.toMatch(/transition/);
   });
 
   // A scrollbar in the window but not in the strips makes the window's

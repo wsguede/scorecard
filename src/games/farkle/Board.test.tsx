@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/preact';
+import { act, fireEvent, render, screen, within } from '@testing-library/preact';
 import { useState } from 'preact/hooks';
 import { Board } from './Board';
 import { initialState, reduce, result } from './rules';
@@ -298,7 +298,7 @@ describe('Farkle score sheet', () => {
     expect(cell(1, 'Ann').textContent).toBe('Farkle');
   });
 
-  it('starts with 3 empty rows and zero totals (Three rows at the start)', () => {
+  it('starts with empty rows and zero totals (Sheet filled at the start)', () => {
     renderBoard();
     expect(roundRows()).toHaveLength(3);
     for (const row of roundRows()) {
@@ -380,24 +380,29 @@ describe('Farkle score sheet', () => {
 });
 
 describe('Farkle row window', () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-    vi.unstubAllGlobals();
-  });
-
-  const ROWS_HEIGHT = 500;
-  const height = (box: Element) => (box.getAttribute('data-expanded') === 'true' ? 440 : 132);
+  /** The window's height, and what to call when it changes. */
+  let windowHeight = 0;
+  let resized = () => {};
+  const ROW = 40;
 
   /**
-   * jsdom does no layout. The rows are 500 px tall. The window shows 132 px
-   * (3 rows), or 440 px (10 rows) once grown, and clamps `scrollTop` like a browser.
+   * jsdom does no layout. Here the window is `windowHeight` px tall, each row
+   * is 40 px, and `scrollTop` is clamped like in a browser.
    */
-  function mockLayout(rowsHeight = ROWS_HEIGHT) {
+  beforeEach(() => {
     const tops = new WeakMap<Element, number>();
-    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(rowsHeight);
-    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(function (this: Element) {
-      return height(this);
-    });
+    const rowsHeight = (box: Element) => box.querySelectorAll('tbody tr').length * ROW;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          resized = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(() => windowHeight);
     vi.spyOn(Element.prototype, 'scrollTop', 'get').mockImplementation(function (this: Element) {
       return tops.get(this) ?? 0;
     });
@@ -405,212 +410,98 @@ describe('Farkle row window', () => {
       this: Element,
       value: number,
     ) {
-      tops.set(this, Math.max(0, Math.min(value, rowsHeight - height(this))));
+      tops.set(this, Math.max(0, Math.min(value, rowsHeight(this) - windowHeight)));
     });
-  }
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element,
+    ) {
+      if (!(this instanceof HTMLTableRowElement)) return { bottom: windowHeight } as DOMRect;
+      const top = this.sectionRowIndex * ROW - this.closest('[role="region"]')!.scrollTop;
+      return { top, bottom: top + ROW } as DOMRect;
+    });
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
   const rowWindow = () => screen.getByRole('region', { name: 'Score sheet' });
-  const atBottom = () => rowWindow().scrollTop >= ROWS_HEIGHT - height(rowWindow());
-  const scrollUp = () => {
-    fireEvent.wheel(rowWindow(), { deltaY: -60 });
-    rowWindow().scrollTop -= 60;
+  const resize = (height: number) => {
+    windowHeight = height;
+    act(() => resized());
+  };
+  const scrollTo = (top: number) => {
+    rowWindow().scrollTop = top;
     fireEvent.scroll(rowWindow());
   };
+  /** 5 full rounds of 3 players, so round 6 is next. */
+  const FIVE_ROUNDS = Array.from({ length: 15 }, () => bank(50));
 
-  it('shows the newest rounds (Newest rounds in view)', () => {
-    mockLayout();
-    renderBoard(Array.from({ length: 15 }, () => bank(50)));
-    expect(rowWindow()).toHaveAttribute('data-expanded', 'false');
-    expect(atBottom()).toBe(true);
-    // Its own scroll to the newest rounds does not grow it.
-    fireEvent.scroll(rowWindow());
-    expect(rowWindow()).toHaveAttribute('data-expanded', 'false');
-  });
-
-  it('grows when the user scrolls up inside it (Scrolling up shows more rounds)', () => {
-    mockLayout();
-    renderBoard(Array.from({ length: 15 }, () => bank(50)));
-    scrollUp();
-    expect(rowWindow()).toHaveAttribute('data-expanded', 'true');
-  });
-
-  it('grows when the user drags the rows down with a finger (Scrolling up shows more rounds)', () => {
-    mockLayout();
-    renderBoard(Array.from({ length: 15 }, () => bank(50)));
-    fireEvent.touchStart(rowWindow(), { touches: [{ clientX: 50, clientY: 100 }] });
-    fireEvent.touchMove(rowWindow(), { touches: [{ clientX: 50, clientY: 140 }] });
-    expect(rowWindow()).toHaveAttribute('data-expanded', 'true');
-  });
-
-  it('grows on a slow drag, with small steps (A slow drag grows the window)', () => {
-    mockLayout();
-    renderBoard(Array.from({ length: 15 }, () => bank(50)));
-    fireEvent.touchStart(rowWindow(), { touches: [{ clientX: 50, clientY: 100 }] });
-    for (const y of [102, 104, 106]) {
-      fireEvent.touchMove(rowWindow(), { touches: [{ clientX: 50, clientY: y }] });
-    }
-    expect(rowWindow()).toHaveAttribute('data-expanded', 'true');
-  });
-
-  it('does not grow on a sideways swipe that drifts down (A sideways swipe does not grow the window)', () => {
-    mockLayout();
-    renderBoard(Array.from({ length: 15 }, () => bank(50)));
-    fireEvent.touchStart(rowWindow(), { touches: [{ clientX: 100, clientY: 100 }] });
-    fireEvent.touchMove(rowWindow(), { touches: [{ clientX: 160, clientY: 106 }] });
-    expect(rowWindow()).toHaveAttribute('data-expanded', 'false');
-  });
-
-  it('still grows once a sideways drag has reached the oldest round (Scrolling up shows more rounds)', () => {
-    mockLayout();
-    renderBoard(Array.from({ length: 15 }, () => bank(50)));
-    rowWindow().scrollTop = 0;
-    fireEvent.scroll(rowWindow());
-    expect(rowWindow()).toHaveAttribute('data-expanded', 'false');
-    fireEvent.touchStart(rowWindow(), { touches: [{ clientX: 50, clientY: 100 }] });
-    fireEvent.touchMove(rowWindow(), { touches: [{ clientX: 50, clientY: 140 }] });
-    expect(rowWindow()).toHaveAttribute('data-expanded', 'true');
-  });
-
-  it('does not grow while every round is in view', () => {
-    mockLayout(132);
-    renderBoard([bank(50)]);
-    fireEvent.wheel(rowWindow(), { deltaY: -60 });
-    expect(rowWindow()).toHaveAttribute('data-expanded', 'false');
-  });
-
-  it.each(['ArrowUp', 'PageUp', 'Home'])(
-    'grows when the user presses %s (Scrolling up shows more rounds)',
-    (key) => {
-      mockLayout();
-      renderBoard(Array.from({ length: 15 }, () => bank(50)));
-      fireEvent.keyDown(rowWindow(), { key: 'ArrowDown' });
-      expect(rowWindow()).toHaveAttribute('data-expanded', 'false');
-      fireEvent.keyDown(rowWindow(), { key });
-      expect(rowWindow()).toHaveAttribute('data-expanded', 'true');
-    },
-  );
-
-  /** Gives round row `index` (0-based) the height `rowHeight(index)`, fractions included. */
-  function mockRows(rowHeight: (index: number) => number) {
-    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
-      this: Element,
-    ) {
-      const isRow = this instanceof HTMLTableRowElement && this.parentElement?.tagName === 'TBODY';
-      return { height: isRow ? rowHeight(this.sectionRowIndex) : 0, bottom: 0 } as DOMRect;
-    });
-  }
-
-  it('fits whole rows when a row is taller than the others (A tall row in the window)', () => {
-    // 5 rounds with 3 players, plus the next row: 6 rows. Round 5 has wrapped parts.
-    mockLayout();
-    mockRows((index) => (index === 4 ? 66.5 : 48));
-    renderBoard(Array.from({ length: 15 }, () => bank(50)));
-    expect(rowWindow().style.maxHeight).toBe('162.5px');
-    fireEvent.keyDown(rowWindow(), { key: 'Home' });
-    expect(rowWindow().style.maxHeight).toBe('306.5px');
-  });
-
-  it('grows to the newest 10 rows only, with their real heights (Scrolling up shows more rounds)', () => {
-    // 13 rows. Row 2 is tall but outside the newest 10. Row 6 is tall and inside.
-    mockLayout();
-    mockRows((index) => (index === 1 ? 200 : index === 5 ? 70 : 48));
-    renderBoard(Array.from({ length: 36 }, () => bank(50)));
-    expect(roundRows()).toHaveLength(13);
-    fireEvent.keyDown(rowWindow(), { key: 'Home' });
-    expect(rowWindow().style.maxHeight).toBe(`${9 * 48 + 70}px`);
-  });
-
-  it('fits the rows again when their size changes (A tall row in the window)', () => {
-    let resized = () => {};
-    const observed: Element[] = [];
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        constructor(callback: () => void) {
-          resized = callback;
-        }
-        observe(element: Element) {
-          observed.push(element);
-        }
-        disconnect() {}
-      },
-    );
-    mockLayout();
-    let tall = 48;
-    mockRows((index) => (index === 4 ? tall : 48));
-    renderBoard(Array.from({ length: 15 }, () => bank(50)));
-    expect(rowWindow().style.maxHeight).toBe('144px');
-    expect(observed).toContain(sheet());
-    // A turned phone or a larger text size wraps the parts of round 5.
-    tall = 66;
-    rowWindow().scrollTop = 0;
-    resized();
-    expect(rowWindow().style.maxHeight).toBe('162px');
-    // Still at the newest rounds, so no row is cut off.
-    expect(atBottom()).toBe(true);
-  });
-
-  // Chrome and Firefox can move the page themselves when something above shrinks.
-  // Together with our own move after a turn, Bank would jump twice.
-  it("turns off the browser's own scroll anchoring while the sheet is open", () => {
-    const anchor = () => document.documentElement.style.getPropertyValue('overflow-anchor');
-    const { unmount } = renderBoard();
-    expect(anchor()).toBe('none');
-    unmount();
-    expect(anchor()).toBe('');
-  });
-
-  it('listens to the wheel without blocking the scroll', () => {
-    const listen = vi.spyOn(HTMLElement.prototype, 'addEventListener');
+  it('fills the window with numbered empty rows (Sheet filled at the start)', () => {
+    windowHeight = 330;
     renderBoard();
-    const wheel = listen.mock.calls.filter(([type]) => type === 'wheel');
-    expect(wheel).toHaveLength(1);
-    expect(wheel[0]![2]).toEqual({ passive: true });
+    expect(roundRows()).toHaveLength(8);
+    expect(within(roundRows()[7]!).getByRole('rowheader')).toHaveTextContent('8');
+    // 8 rows of 41.25 px fill 330 px, so no row is cut off at the totals.
+    expect(rowWindow().style.getPropertyValue('--row-fit')).toBe('41.25px');
+    expect(rowWindow().scrollTop).toBe(0);
   });
 
-  it('keeps the turn box in place when it shrinks after a turn (Back to the newest rounds after a turn)', () => {
-    mockLayout();
-    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
-      this: Element,
-    ) {
-      return { height: 0, top: 100, bottom: 100 + height(this) } as DOMRect;
-    });
-    const scrollBy = vi.spyOn(window, 'scrollBy').mockImplementation(() => {});
-    renderBoard(Array.from({ length: 15 }, () => bank(50)));
-    scrollUp();
+  it('has more or fewer empty rows when the window changes size', () => {
+    windowHeight = 330;
+    renderBoard();
+    resize(200);
+    expect(roundRows()).toHaveLength(5);
+    resize(400);
+    expect(roundRows()).toHaveLength(10);
+  });
+
+  it('adds a row only when the rows are full (Row added for a new round)', () => {
+    windowHeight = 6 * ROW;
+    renderBoard([...FIVE_ROUNDS, bank(50), bank(50)]);
+    expect(roundRows()).toHaveLength(6);
     typePoints('50');
     tap('Bank');
-    // 10 rows (440 px) down to 3 rows (132 px): the page moves up by the difference.
-    expect(scrollBy).toHaveBeenCalledWith(0, -308);
+    expect(roundRows()).toHaveLength(7);
+  });
+
+  it('shows the newest rounds (Newest rounds in view)', () => {
+    windowHeight = 3 * ROW;
+    renderBoard(FIVE_ROUNDS);
+    expect(roundRows()).toHaveLength(6);
+    expect(rowWindow().scrollTop).toBe(3 * ROW);
+  });
+
+  it('returns to the newest rounds after a turn (Back to the newest rounds after a turn)', () => {
+    windowHeight = 3 * ROW;
+    renderBoard(FIVE_ROUNDS);
+    scrollTo(0);
+    typePoints('50');
+    tap('Bank');
+    expect(rowWindow().scrollTop).toBe(3 * ROW);
+  });
+
+  it('follows the newest rounds when its size changes (Newest rounds in view)', () => {
+    windowHeight = 4 * ROW;
+    renderBoard(FIVE_ROUNDS);
+    // A message in the turn box makes the window shorter.
+    resize(3 * ROW);
+    expect(rowWindow().scrollTop).toBe(3 * ROW);
+  });
+
+  it('leaves the rows alone while the user looks at older rounds (Older rounds stay in view)', () => {
+    windowHeight = 4 * ROW;
+    renderBoard(FIVE_ROUNDS);
+    scrollTo(10);
+    resize(3 * ROW);
+    expect(rowWindow().scrollTop).toBe(10);
   });
 
   it('marks that older rounds are above the window (Older rounds above)', () => {
-    mockLayout();
-    renderBoard(Array.from({ length: 15 }, () => bank(50)));
+    windowHeight = 3 * ROW;
+    renderBoard(FIVE_ROUNDS);
     expect(rowWindow()).toHaveAttribute('data-older', 'true');
-    rowWindow().scrollTop = 0;
-    fireEvent.scroll(rowWindow());
+    scrollTo(0);
     expect(rowWindow()).toHaveAttribute('data-older', 'false');
-  });
-
-  it('does not grow when a bounce at the end lowers the scroll position (A bounce does not grow the window)', () => {
-    mockLayout();
-    renderBoard(Array.from({ length: 15 }, () => bank(50)));
-    // A finger pushes past the end (it moves up), then the bounce scrolls back.
-    fireEvent.touchStart(rowWindow(), { touches: [{ clientX: 50, clientY: 140 }] });
-    fireEvent.touchMove(rowWindow(), { touches: [{ clientX: 50, clientY: 100 }] });
-    rowWindow().scrollTop -= 20;
-    fireEvent.scroll(rowWindow());
-    expect(rowWindow()).toHaveAttribute('data-expanded', 'false');
-  });
-
-  it('returns to 3 rows at the newest rounds after a turn (Back to the newest rounds after a turn)', () => {
-    mockLayout();
-    renderBoard(Array.from({ length: 15 }, () => bank(50)));
-    scrollUp();
-    expect(rowWindow()).toHaveAttribute('data-expanded', 'true');
-    typePoints('50');
-    tap('Bank');
-    expect(rowWindow()).toHaveAttribute('data-expanded', 'false');
-    expect(atBottom()).toBe(true);
   });
 });
