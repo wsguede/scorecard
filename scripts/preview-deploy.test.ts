@@ -135,6 +135,53 @@ describe('pull request previews', () => {
     expect(runCleanup(output, code).status).toBe(expected);
   });
 
+  /**
+   * Runs the deploy step's own script, with an `npx` that prints `output` and exits with `code`.
+   * Returns the exit status and what the step wrote for the pull request page.
+   */
+  function runDeploy(output: string, code = 0) {
+    const step = previewJob.slice(previewJob.indexOf('- name: Deploy the preview\n'));
+    const script = step.slice(step.indexOf('run: |\n') + 'run: |\n'.length).replace(/^ {10}/gm, '');
+    const bin = mkdtempSync(join(tmpdir(), 'npx-'));
+    try {
+      writeFileSync(join(bin, 'output'), output);
+      writeFileSync(join(bin, 'npx'), `#!/bin/sh\ncat '${join(bin, 'output')}'\nexit ${code}\n`);
+      chmodSync(join(bin, 'npx'), 0o755);
+      const github = join(bin, 'github');
+      writeFileSync(github, '');
+      const { status } = spawnSync('bash', ['-e', '-c', script], {
+        env: {
+          PATH: `${bin}:${process.env['PATH']}`,
+          PREVIEW_NAME: 'pr-3',
+          GITHUB_OUTPUT: github,
+          GITHUB_STEP_SUMMARY: join(bin, 'summary'),
+        },
+      });
+      return { status, written: readFileSync(github, 'utf8') };
+    } finally {
+      rmSync(bin, { recursive: true });
+    }
+  }
+
+  const address = 'https://pr-3.scorecard-dev.wsguede.com';
+  const json = (urls: string[]) => JSON.stringify({ preview: { urls } }, null, 2);
+
+  it('pass on the address although Wrangler logs before its JSON (Preview after passing checks)', () => {
+    const log = '🌀 Building list of assets...\n✨ Read 12 files from the assets directory\n';
+    expect(runDeploy(`${log}${json([address])}\n`)).toEqual({
+      status: 0,
+      written: `url=${address}\n`,
+    });
+  });
+
+  it.each([
+    ['the preview domain is missing', json([]), 0],
+    ['the preview is at another address', json(['https://pr-3.example.com']), 0],
+    ['Wrangler fails', 'Authentication error', 1],
+  ])('fail when %s', (_, output, code) => {
+    expect(runDeploy(output, code)).toEqual({ status: 1, written: '' });
+  });
+
   it('leave production off workers.dev (workers.dev is off)', () => {
     expect(readConfig('wrangler.jsonc').workers_dev).toBe(false);
   });

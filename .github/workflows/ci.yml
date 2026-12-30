@@ -61,7 +61,9 @@ jobs:
           fi
           printf '%s\n' "$output"
           url="https://$PREVIEW_NAME.scorecard-dev.wsguede.com"
-          if ! jq -e --arg url "$url" '.preview.urls // [] | index($url)' <<< "$output" > /dev/null; then
+          # Wrangler logs a few lines before its JSON, also with --json.
+          json="$(sed -n '/^{/,$p' <<< "$output")"
+          if ! jq -e --arg url "$url" '.preview.urls // [] | index($url)' <<< "$json" > /dev/null; then
             echo "::error::The preview is not at $url. See 'Set up previews' in README.md."
             exit 1
           fi
