@@ -5,13 +5,15 @@
 
 ## Context
 
-[ADR 0016](0016-continuous-deploy-with-calver-releases.md) keeps the Cloudflare token in a `production` environment, and [ADR 0021](0021-pull-request-previews-on-their-own-worker.md) asks for a second token in a `preview` environment. Both tokens need the same permissions, and either one can deploy to production. Two tokens are more work to create and replace, and the second one was never set, so every preview failed.
+[ADR 0016](0016-continuous-deploy-with-calver-releases.md) keeps the Cloudflare token in a `production` environment, and [ADR 0021](0021-pull-request-previews-on-their-own-worker.md) asks for a second token in a `preview` environment. Either token can deploy to production. Two tokens are more work to create and replace, and the second one was never set, so every preview failed.
 
 ## Decision
 
 Production and previews use one Cloudflare token. It is stored once, with the account ID, as the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The `production` and `preview` environments hold no secrets. They only show on GitHub where each deploy went, and link to it.
 
-This replaces only the parts of ADR 0016 and ADR 0021 about where the token is kept. The rest of both still holds.
+The token is limited to the `scorecard` Worker (Editor) and the `wsguede.com` zone (Workers Routes Write). [ADR 0023](0023-previews-on-the-production-worker.md) makes this possible.
+
+This replaces only the part of ADR 0016 about where the token is kept. The rest still holds.
 
 ## Alternatives considered
 

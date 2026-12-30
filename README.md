@@ -116,6 +116,8 @@ The release and the pull request previews use the same two secrets ([ADR 0022](d
 
 **Caution:** Do not create a `scorecard` DNS record in the `wsguede.com` zone by hand. The deploy creates it. A record that already exists makes the deploy fail.
 
+The template gives the token access to every Worker in the account. After the first deploy has created the `scorecard` Worker, you can limit the token to that Worker with the **Editor** role. Keep **Workers Routes Write** for the `wsguede.com` zone.
+
 If a deploy fails with a permission error on the zone, edit the token. Add **Zone → DNS → Edit** for `wsguede.com`.
 
 ### Deploy by hand
@@ -172,19 +174,29 @@ Each pull request is deployed to its own address, so you can see a change on a p
 
 The preview is deployed after the checks pass, and each new push updates it. It is deleted when the pull request closes. Games saved in a preview stay in that preview. Pull requests from forks get no preview.
 
-Previews are public. They run on a separate Worker, `scorecard-dev`, set in `wrangler.preview.jsonc`. See [ADR 0021](documentation/decisions/0021-pull-request-previews-on-their-own-worker.md).
+Previews are public. They are Worker Previews of the production Worker, and they do not change the live site. See [ADR 0023](documentation/decisions/0023-previews-on-the-production-worker.md).
 
 ### Set up previews
 
-Previews use the same repository secrets as the release. Do steps 1 to 11 of [Set up the release workflow](#set-up-the-release-workflow) once per repository. GitHub creates the `preview` environment on the first run.
+Previews use the same repository secrets as the release. Do steps 1 to 11 of [Set up the release workflow](#set-up-the-release-workflow) first. GitHub creates the `preview` environment on the first run.
 
-If a preview failed because the secrets were missing:
+Then add the preview domain once. A release also adds it from `wrangler.jsonc`, but previews need it before the first merge.
 
-1. Add the secrets.
+1. In the Cloudflare dashboard, open **Workers & Pages**.
+2. Select the `scorecard` Worker.
+3. Open the **Domains** tab.
+4. Under **Custom Domains and Routes**, select **Add Domain**.
+5. Enter `scorecard-dev.wsguede.com`.
+6. For **Enable for**, select only **Preview**.
+7. Select **Add domain**.
+
+If a preview failed because the secrets or the domain were missing:
+
+1. Add what was missing.
 2. Open the latest CI run of the pull request.
 3. Select **Re-run failed jobs**.
 
-**Caution:** The first preview deploy replaces any DNS record for `scorecard-dev` in the `wsguede.com` zone.
+**Caution:** Do not create a `scorecard-dev` DNS record in the `wsguede.com` zone by hand. Cloudflare creates it with the domain.
 
 Cloudflare makes the certificate after the first preview deploy. Until it is ready, the browser shows a security error for the preview address.
 

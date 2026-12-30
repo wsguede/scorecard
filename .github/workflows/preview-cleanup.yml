@@ -1,4 +1,4 @@
-# When a pull request closes, delete its preview. See ADR 0021.
+# When a pull request closes, delete its preview. See ADR 0023.
 name: Preview cleanup
 
 on:
@@ -32,7 +32,7 @@ jobs:
         # No preview (10025) or no preview Worker yet (10007) is fine: a pull request whose
         # checks never passed has nothing to delete. Any other error fails the run.
         run: |
-          if output="$(npx wrangler preview delete --config wrangler.preview.jsonc --name "$PREVIEW_NAME" --skip-confirmation 2>&1)"; then
+          if output="$(npx wrangler preview delete --name "$PREVIEW_NAME" --skip-confirmation 2>&1)"; then
             printf '%s\n' "$output"
           elif grep -qE '\[code: (10025|10007)\]' <<< "$output"; then
             echo "There is no preview named $PREVIEW_NAME to delete."

@@ -71,8 +71,7 @@ Paths marked _planned_ do not exist yet. They are added by the change named next
 |   +-- favicon.ico                 16, 32, 48 px
 |   +-- icons/                      icon.svg (source) and PNGs: small 64, medium 192, large 512, x-large 1024
 +-- vite.config.ts                  Vite and Vitest config
-+-- wrangler.jsonc                  Cloudflare deploy config: production
-+-- wrangler.preview.jsonc          Cloudflare deploy config: pull request previews (ADR 0021)
++-- wrangler.jsonc                  Cloudflare deploy config: production, and the domain for pull request previews (ADR 0023)
 +-- scripts/                        Node scripts for tooling, with tests (next-version.ts: next CalVer tag; preview-deploy.test.ts: preview config rules)
 +-- .github/ISSUE_TEMPLATE/        bug report and feature request
 +-- .github/PULL_REQUEST_TEMPLATE.md  PR body sections (the create-pr skill fills them)
@@ -100,7 +99,7 @@ Use npm, not pnpm or yarn. Commit `package-lock.json`.
 
 **Merging to `main` deploys to production** at <https://scorecard.wsguede.com> and creates a release ([ADR 0016](documentation/decisions/0016-continuous-deploy-with-calver-releases.md)). Do not merge a change that is not ready to go live. Do not change the site address or turn `workers_dev` back on without a new ADR ([ADR 0017](documentation/decisions/0017-one-site-address.md)).
 
-**Each pull request gets a preview** at `https://pr-<number>.scorecard-dev.wsguede.com` once its checks pass ([ADR 0021](documentation/decisions/0021-pull-request-previews-on-their-own-worker.md)). Every Wrangler command for previews must name `wrangler.preview.jsonc` with `--config`. Without it, Wrangler acts on production.
+**Each pull request gets a preview** at `https://pr-<number>.scorecard-dev.wsguede.com` once its checks pass ([ADR 0023](documentation/decisions/0023-previews-on-the-production-worker.md)). Previews run on the production Worker, so a pull request workflow may run only `wrangler preview` commands. Any other Wrangler command can change the live site.
 
 ## Testing strategy
 

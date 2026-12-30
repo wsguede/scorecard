@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import ts from 'typescript';
@@ -9,13 +9,13 @@ interface WranglerConfig {
   compatibility_date: string;
   workers_dev: boolean;
   preview_urls?: boolean;
+  previews?: Record<string, unknown>;
   routes: {
     pattern: string;
     custom_domain: boolean;
     enabled?: boolean;
     previews_enabled?: boolean;
   }[];
-  assets: Record<string, unknown>;
 }
 
 function readConfig(file: string): WranglerConfig {
@@ -27,14 +27,19 @@ function readConfig(file: string): WranglerConfig {
 const workflows = ['.github/workflows/ci.yml', '.github/workflows/preview-cleanup.yml'];
 
 describe('pull request previews', () => {
-  it('use their own Worker, not the production one', () => {
-    expect(readConfig('wrangler.preview.jsonc').name).toBe('scorecard-dev');
-    expect(readConfig('wrangler.jsonc').name).toBe('scorecard');
+  const config = readConfig('wrangler.jsonc');
+
+  // One Worker, so the Cloudflare token needs access to that Worker only (ADR 0023).
+  it('use the production Worker and its config', () => {
+    expect(config.name).toBe('scorecard');
+    expect(existsSync('wrangler.preview.jsonc')).toBe(false);
+    // `wrangler preview` needs this block.
+    expect(config.previews).toEqual({});
   });
 
-  it('are served only under scorecard-dev.wsguede.com', () => {
-    const config = readConfig('wrangler.preview.jsonc');
+  it('are served only under scorecard-dev.wsguede.com, which never serves production', () => {
     expect(config.routes).toEqual([
+      { pattern: 'scorecard.wsguede.com', custom_domain: true },
       {
         pattern: 'scorecard-dev.wsguede.com',
         custom_domain: true,
@@ -42,29 +47,19 @@ describe('pull request previews', () => {
         previews_enabled: true,
       },
     ]);
-    expect(config.workers_dev).toBe(false);
     expect(config.preview_urls).toBe(false);
   });
 
-  it('serve the build the same way as production', () => {
-    const preview = readConfig('wrangler.preview.jsonc');
-    const production = readConfig('wrangler.jsonc');
-    expect(preview.assets).toEqual(production.assets);
-    expect(preview.compatibility_date).toBe(production.compatibility_date);
+  // `wrangler deploy` changes the live site. `wrangler preview` does not.
+  it.each(workflows)('%s never deploys to production (Production is unchanged)', (file) => {
+    const commands = readFileSync(file, 'utf8')
+      .split('\n')
+      .filter((line) => !line.trim().startsWith('#') && /wrangler|npm run deploy/.test(line));
+    expect(commands.length).toBeGreaterThan(0);
+    for (const command of commands) {
+      expect(command).toMatch(/npx wrangler preview (delete )?--name "\$PREVIEW_NAME"/);
+    }
   });
-
-  it.each(workflows)(
-    '%s never runs Wrangler with the production config (Production is unchanged)',
-    (file) => {
-      const commands = readFileSync(file, 'utf8')
-        .split('\n')
-        .filter((line) => line.includes('npx wrangler'));
-      expect(commands.length).toBeGreaterThan(0);
-      for (const command of commands) {
-        expect(command).toContain('--config wrangler.preview.jsonc');
-      }
-    },
-  );
 
   it.each(workflows)('%s skips pull requests from forks (Pull request from a fork)', (file) => {
     expect(readFileSync(file, 'utf8')).toContain(
@@ -88,7 +83,6 @@ describe('pull request previews', () => {
   it.each(workflows)('%s names the preview after the pull request', (file) => {
     const text = readFileSync(file, 'utf8');
     expect(text).toContain('PREVIEW_NAME: pr-${{ github.event.pull_request.number }}');
-    expect(text).toMatch(/npx wrangler preview .*--name "\$PREVIEW_NAME"/);
   });
 
   it('link from the pull request page (Preview after passing checks)', () => {
