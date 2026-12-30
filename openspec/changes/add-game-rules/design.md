@@ -1,5 +1,7 @@
 # Design
 
+The lasting decision is recorded in [ADR 0024](../../../documentation/decisions/0024-game-rules-in-a-dialog.md).
+
 ## Decisions
 
 ### 1. The module gives the content, the core gives the button and dialog

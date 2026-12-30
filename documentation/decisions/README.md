@@ -71,3 +71,5 @@ What becomes easier, what becomes harder, and what we must now do.
 | [0021](0021-pull-request-previews-on-their-own-worker.md)  | Pull request previews on their own Worker                        | Superseded by 0023 |
 | [0022](0022-one-cloudflare-token-as-repository-secrets.md) | One Cloudflare token, kept as repository secrets                 | Accepted           |
 | [0023](0023-previews-on-the-production-worker.md)          | Pull request previews on the production Worker                   | Accepted           |
+| [0024](0024-game-rules-in-a-dialog.md)                     | Modules give their rules; the core shows them in a dialog        | Accepted           |
+| [0025](0025-finished-mark-locks-the-scores.md)             | The finished mark locks the scores                               | Accepted           |

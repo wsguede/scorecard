@@ -1,5 +1,7 @@
 # Design
 
+The lasting decision is recorded in [ADR 0025](../../../documentation/decisions/0025-finished-mark-locks-the-scores.md).
+
 ## Decisions
 
 ### 1. The finished mark is the lock
