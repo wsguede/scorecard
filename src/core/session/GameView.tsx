@@ -200,6 +200,14 @@ function OpenGame({
               {record.finished ? 'Mark in progress' : 'Mark finished'}
             </button>
           )}
+          {session.finished && (
+            <button
+              type="button"
+              onClick={() => route(`/${entry.id}?from=${encodeURIComponent(record.id)}`)}
+            >
+              New game
+            </button>
+          )}
         </div>
       </fieldset>
     </GameFrame>

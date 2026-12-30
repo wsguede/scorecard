@@ -58,6 +58,30 @@ describe('NewGameSetup', () => {
     expect(screen.queryByRole('button', { name: 'Add player' })).not.toBeInTheDocument();
   });
 
+  it.each([
+    ['fills in the names', ['Ann', 'Bob', 'Cy'], ['Ann', 'Bob', 'Cy']],
+    ['leaves a default name as the placeholder', ['Ann', 'Player 2'], ['Ann', '']],
+    ['adds fields up to the minimum', ['Ann'], ['Ann', '']],
+  ])('%s of an earlier game (New game with the same players)', (_, players, values) => {
+    render(<NewGameSetup entry={wide} players={players} onStart={vi.fn()} />);
+    expect(nameFields().map((field) => (field as HTMLInputElement).value)).toEqual(values);
+  });
+
+  it('takes no more players than the game allows', () => {
+    render(<NewGameSetup entry={tallyGame} players={['Ann', 'Bob']} onStart={vi.fn()} />);
+    expect(nameFields()).toHaveLength(1);
+  });
+
+  it('can add, change, and remove players that were filled in (New game with the same players)', () => {
+    const onStart = vi.fn();
+    render(<NewGameSetup entry={wide} players={['Ann', 'Bob', 'Cy']} onStart={onStart} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove player 2' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add player' }));
+    type(nameFields()[2]!, 'Di');
+    start();
+    expect(onStart).toHaveBeenCalledWith(['Ann', 'Cy', 'Di']);
+  });
+
   it('shows each default name as a placeholder (Minimum fields shown) (Placeholders)', () => {
     render(<NewGameSetup entry={wide} onStart={vi.fn()} />);
     expect(nameFields().map((f) => f.getAttribute('placeholder'))).toEqual([

@@ -8,7 +8,10 @@ import { ThemeScope } from '../../ui/ThemeScope';
 import { TopBar } from '../../ui/TopBar';
 import { NotFound } from './NotFound';
 
-/** `/<game>`: setup and history. `/<game>?id=<id>`: the open game. */
+/**
+ * `/<game>`: setup and history. `/<game>?from=<id>`: the same, with the players
+ * of that game filled in. `/<game>?id=<id>`: the open game.
+ */
 export function GamePage() {
   const { params, query } = useRoute();
   const { route } = useLocation();
@@ -26,6 +29,8 @@ export function GamePage() {
     route(`/${entry.id}?id=${encodeURIComponent(record.id)}`);
   };
 
+  const earlier = query.from ? store.load(query.from, { game: entry.id }) : null;
+
   return (
     <ThemeScope key={entry.id} id={entry.id} theme={entry.theme}>
       <TopBar
@@ -34,7 +39,12 @@ export function GamePage() {
         actions={entry.Rules && <RulesDialog name={entry.name} Rules={entry.Rules} />}
       />
       <main class="page">
-        <NewGameSetup entry={entry} onStart={start} />
+        <NewGameSetup
+          key={query.from ?? ''}
+          entry={entry}
+          players={earlier?.status === 'ok' ? earlier.record.players : []}
+          onStart={start}
+        />
         <HistoryList game={entry.id} />
       </main>
     </ThemeScope>

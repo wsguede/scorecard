@@ -60,12 +60,14 @@ More games can be added later. Each game is a separate module (see section 8).
 ```
 /                  Home: start a new game, history of all games
 /<game>            Start or play that game, history of that game
+/<game>?from=<id>  Start that game with the players of a saved game
 /<game>?id=<id>    A specific saved game, loaded with its board and state
 ```
 
 ### 6.2 New-game setup
 
 - The user picks a game, then enters player names. The setup starts with a header in the game's look that says how many players the game allows. Each player is one row: the name field and a remove button. The fields have no visible titles or numbers, because each placeholder already says which player it is. Start stays at the bottom of the screen while the player list is in view. Each field shows a default name, "Player 1", "Player 2", and so on. A field left empty uses its default, so a game can start without typing any name. Two players cannot have the same name. Return in a name field moves to the next field; Return in the last field starts the game.
+- A finished game offers New game. It opens the setup with the same players filled in, and the user can change them before Start.
 - Each game states how many players it allows. For example, Qwixx allows exactly 1 and Farkle allows 2 or more.
 - Setup is the same screen for every game. Game-specific options, if any, belong to that game's module.
 

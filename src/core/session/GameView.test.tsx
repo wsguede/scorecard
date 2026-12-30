@@ -132,6 +132,33 @@ describe('GameView', () => {
     expectLocked();
   });
 
+  it.each([
+    [
+      'marked finished',
+      () => fireEvent.click(screen.getByRole('button', { name: 'Mark finished' })),
+    ],
+    ['finished by its result', () => [1, 1, 1].forEach(addFor)],
+  ])(
+    'offers a new game with the same players when %s (New game with the same players) (New game only when finished)',
+    async (_, finish) => {
+      const { storage, record } = seed(['Ann', 'Bob', 'Cy']);
+      const { store } = renderApp(`/counter?id=${record.id}`, { storage });
+      expect(screen.queryByRole('button', { name: 'New game' })).not.toBeInTheDocument();
+      finish();
+      const saved = storage.getItem(`scorecard:game:${record.id}`);
+      fireEvent.click(screen.getByRole('button', { name: 'New game' }));
+      expect(await screen.findByRole('heading', { name: 'New game' })).toBeInTheDocument();
+      expect(
+        screen.getAllByRole('textbox').map((field) => (field as HTMLInputElement).value),
+      ).toEqual(['Ann', 'Bob', 'Cy']);
+      // The finished game stays as it was, and no new one exists before Start.
+      expect(storage.getItem(`scorecard:game:${record.id}`)).toBe(saved);
+      expect(store.list()).toHaveLength(1);
+      fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+      await waitFor(() => expect(store.list()).toHaveLength(2));
+    },
+  );
+
   it('can still leave and delete a locked game (Finished game is locked)', async () => {
     const { storage, record } = seed();
     vi.spyOn(window, 'confirm').mockReturnValue(true);
