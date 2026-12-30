@@ -12,14 +12,11 @@
 
 ### 3. Which Farkle rules
 
-Farkle has no single official rule set. Sources read on 2026-12-30:
+Farkle has no single official rule set. The rules follow the printed leaflet of the game the scorecard replaces, Pocket Farkel, which the owner filmed on 2026-12-30. The first version followed <https://en.wikipedia.org/wiki/Farkle>, which gives other values for three 1s and three pairs, and none for four or more of a kind.
 
-- <https://en.wikipedia.org/wiki/Farkle> (base rules, from Arnold's _Playing Grandma's Games_)
-- <https://officialgamerules.org/game-rules/farkle/>
+The leaflet's 500-point opening turn, lower winning scores, high stakes, and partners are shown as text only. The app does not enforce them: it records the points the user types, and it always plays to its own winning score. The rules say so where it matters.
 
-The scoring table follows the Wikipedia base rules. The two sources differ on three 1s (1,000 or 300) and on a 500-point opening turn, and the second lists straights and three pairs only as variations. The rules name these as house rules to agree on. The app does not enforce any of them: it records the points the user types.
-
-The final round text matches what the app does (`farkle` spec): each other player gets one more turn, and a tie has more than one winner. The text is written for this app, not copied from a source.
+The leaflet says both "reaches 10,000" and "more than 10,000". The app starts the final round at 10,000 or more, so the rules say "reaches". A tie has more than one winner, which the leaflet does not cover (`farkle` spec). The text is written for this app, not copied from the leaflet, and uses the app's spelling, "Farkle".
 
 ### 4. Dice as text characters
 

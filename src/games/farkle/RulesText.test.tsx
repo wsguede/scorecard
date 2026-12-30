@@ -13,14 +13,18 @@ describe('Farkle rules', () => {
   it.each([
     ['Single 1', '100'],
     ['Single 5', '50'],
-    ['Three 1s', '1,000'],
+    ['Three 1s', '300'],
     ['Three 2s', '200'],
     ['Three 3s', '300'],
     ['Three 4s', '400'],
     ['Three 5s', '500'],
     ['Three 6s', '600'],
-    ['Three pairs', '1,000'],
+    ['Four of a kind', '1,000'],
+    ['Five of a kind', '2,000'],
+    ['Six of a kind', '3,000'],
     ['Straight', '1,500'],
+    ['Three pairs', '1,500'],
+    ['Two triplets', '2,500'],
   ])('shows %s as %s points (Look up a score)', (roll, points) => {
     const row = openRules().getByRole('rowheader', { name: roll }).closest('tr')!;
     expect(within(row).getByRole('cell')).toHaveTextContent(new RegExp(`^${points}$`));
@@ -35,8 +39,12 @@ describe('Farkle rules', () => {
     ['Three 4s', '⚃⚃⚃'],
     ['Three 5s', '⚄⚄⚄'],
     ['Three 6s', '⚅⚅⚅'],
-    ['Three pairs', '⚁⚁⚂⚂⚅⚅'],
+    ['Four of a kind', '⚁⚁⚁⚁'],
+    ['Five of a kind', '⚁⚁⚁⚁⚁'],
+    ['Six of a kind', '⚁⚁⚁⚁⚁⚁'],
     ['Straight', '⚀⚁⚂⚃⚄⚅'],
+    ['Three pairs', '⚁⚁⚂⚂⚅⚅'],
+    ['Two triplets', '⚂⚂⚂⚅⚅⚅'],
   ])('shows %s as dice (Scoring rolls shown as dice)', (roll, dice) => {
     // The row keeps its spoken name, so the dice themselves are hidden from screen readers.
     const row = openRules().getByRole('rowheader', { name: roll });
@@ -46,14 +54,30 @@ describe('Farkle rules', () => {
   it('names only the patterns in visible text (Scoring rolls shown as dice)', () => {
     const rules = openRules();
     expect(rules.getByText('Three 3s')).toHaveClass('visually-hidden');
-    expect(rules.getByText('Three pairs')).not.toHaveClass('visually-hidden');
-    expect(rules.getByText('Straight')).not.toHaveClass('visually-hidden');
+    for (const name of ['Four of a kind', 'Straight', 'Three pairs', 'Two triplets']) {
+      expect(rules.getByText(name)).not.toHaveClass('visually-hidden');
+    }
   });
 
-  it('names common house rules (House rules named)', () => {
+  it('asks for 500 points in one turn to get into the game (Getting into the game)', () => {
     const rules = openRules();
-    expect(rules.getByRole('heading', { name: 'House rules' })).toBeInTheDocument();
+    expect(rules.getByRole('heading', { name: 'Getting into the game' })).toBeInTheDocument();
+    expect(rules.getByText(/at least 500 points in one turn/i)).toBeInTheDocument();
+    expect(rules.getByText(/app does not check this/i)).toBeInTheDocument();
+  });
+
+  it('names the optional rules (Optional rules named)', () => {
+    const rules = openRules();
+    expect(rules.getByRole('heading', { name: 'Optional rules' })).toBeInTheDocument();
     expect(rules.getByText(/agree on these before you start/i)).toBeInTheDocument();
+    for (const rule of [
+      /5,000 or 7,500/,
+      /four of a kind and a pair/i,
+      /high stakes/i,
+      /partners/i,
+    ]) {
+      expect(rules.getByText(rule)).toBeInTheDocument();
+    }
   });
 
   it('uses the winning score of the app', () => {

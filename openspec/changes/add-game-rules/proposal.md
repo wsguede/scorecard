@@ -7,7 +7,7 @@ Players forget what a roll is worth, and then leave the scorecard to look it up.
 ## What Changes
 
 - A game module may provide its rules (`Rules`). The core then shows an info icon in the top bar of the game's page and of its open games. Tapping it opens the rules over the page.
-- Farkle provides its rules: goal, turn, scoring table, hot dice, final round, and the house rules that differ most often.
+- Farkle provides its rules: goal, getting into the game, turn, scoring table, hot dice, final round, and optional rules, as in the leaflet of the Pocket Farkel game.
 - The PRD no longer lists game rules as a non-goal. Step-by-step tutorials and dice rolling stay out.
 
 Out of scope: choosing house rules in the app, and calculating points from dice (see TODO.md).

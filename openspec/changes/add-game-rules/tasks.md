@@ -10,6 +10,7 @@
 - [x] 2.1 Write failing tests for the scenarios under "Farkle rules"; verify they fail
 - [x] 2.2 Add `src/games/farkle/RulesText.tsx`; verify the tests from 2.1 pass
 - [x] 2.3 Write failing tests for "Scoring rolls shown as dice", then show the rolls as dice in the scoring table; verify the tests pass
+- [x] 2.4 Change the tests to the scores and rules of the Pocket Farkel leaflet, then update `RulesText.tsx`; verify the tests pass
 
 ## 3. Documentation and checks
 
