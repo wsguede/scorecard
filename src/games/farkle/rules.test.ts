@@ -258,6 +258,8 @@ describe('soleLeader', () => {
     [[300, 0, 500], 2],
     [[500, 300, 500], null],
     [[0, 0], null],
+    [[], null],
+    [[NaN, 100], null],
   ])('of %j is %j', (totals, leader) => {
     expect(soleLeader(totals)).toBe(leader);
   });

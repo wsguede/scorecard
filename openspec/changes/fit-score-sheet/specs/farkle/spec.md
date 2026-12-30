@@ -16,6 +16,11 @@ The open Farkle game SHALL look like a dice table: a green felt surface, a row o
 - **WHEN** a screen reader reads the Farkle board
 - **THEN** it does not announce the dice
 
+#### Scenario: Short screen
+
+- **WHEN** the user opens a Farkle game on a screen at most 640 px tall
+- **THEN** the board shows no dice
+
 ### Requirement: Rounds on the sheet
 
 The sheet SHALL show enough round rows to fill its window, and at least one row for each round. When the rows are full, it SHALL add a row when a new round starts, so the current round always has a row. After the result, it SHALL NOT start a new round.
@@ -61,6 +66,12 @@ The rows SHALL be in a window that takes the height the rest of the page leaves,
 - **GIVEN** the user scrolled up to older rounds
 - **WHEN** the window changes size
 - **THEN** the window still shows the older rounds
+
+#### Scenario: Newest rounds back in view
+
+- **GIVEN** the user scrolled up to older rounds
+- **WHEN** the window gets tall enough to show the newest round, and then shorter again
+- **THEN** the window shows the newest rounds
 
 ### Requirement: Older rounds above the row window
 

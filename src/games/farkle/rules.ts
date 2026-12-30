@@ -100,12 +100,13 @@ export function result(state: FarkleState): GameResult | null {
 }
 
 /**
- * The one player with the highest total, or `null` for a tie. Unlike `result`,
+ * The one player with the highest total, or `null` for a tie or no totals. Unlike `result`,
  * it also works for a game that the user finished early.
  */
 export function soleLeader(totals: readonly number[]): number | null {
   const best = Math.max(...totals);
   const leader = totals.indexOf(best);
+  if (leader === -1) return null;
   return totals.lastIndexOf(best) === leader ? leader : null;
 }
 

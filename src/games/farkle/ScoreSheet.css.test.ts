@@ -112,6 +112,16 @@ describe('sheet colors', () => {
 });
 
 describe('board CSS', () => {
+  // jsdom ignores media queries. Without this rule the page scrolls on a short phone.
+  it('leaves out the dice on a short screen (Short screen)', () => {
+    const short = board.slice(board.indexOf('@media (max-height: 640px) {'));
+    expect(short).toMatch(/^@media [^{]*\{\s*\.dice \{\s*display: none;\s*\}/);
+  });
+
+  it('wraps a long buffer, so it does not cover the points field', () => {
+    expect(rule('.buffer', board)).toMatch(/overflow-wrap:\s*anywhere/);
+  });
+
   it('wraps a long name with no spaces in "<name>\'s turn" (Narrow phone)', () => {
     expect(rule('.whose', board)).toMatch(/overflow-wrap:\s*anywhere/);
   });
@@ -191,7 +201,8 @@ describe('totals label CSS', () => {
 describe('winner CSS', () => {
   // The registry test checks the contrast of this pair for every theme.
   it('shows the highlighted total in the accent pair (Clear winner highlighted)', () => {
-    const winner = rule('.totals .winner');
+    // The board test checks this attribute, so the style and the test use the same hook.
+    const winner = rule(".totals [data-winner='true']");
     expect(winner).toMatch(/background:\s*var\(--accent\)/);
     expect(winner).toMatch(/color:\s*var\(--on-accent\)/);
   });

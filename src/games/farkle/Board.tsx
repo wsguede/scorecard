@@ -128,7 +128,7 @@ export function Board({
           />
           {invalid && (
             <span class={styles.error} id={`${fieldId}-error`}>
-              Enter a multiple of 50, such as 350.
+              Enter a multiple of 50.
             </span>
           )}
           <div class={styles.buttons}>

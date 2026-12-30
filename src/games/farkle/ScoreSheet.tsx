@@ -92,12 +92,29 @@ export function ScoreSheet({
 
   const strips = () => [namesStrip.current, rowWindow.current, totalsStrip.current];
 
+  /** `usedRows` for the observer below, which outlives the render that made it. */
+  const newestRow = useRef(usedRows);
+
   /** How far down the newest round is at the bottom of the window. Empty rows may follow it. */
   const newestTop = (box: HTMLElement) => {
-    const newest = box.querySelector('tbody')?.rows[usedRows - 1];
+    const newest = box.querySelector('tbody')?.rows[newestRow.current - 1];
     if (!newest) return 0;
     const below = newest.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom;
     return Math.max(0, box.scrollTop + below);
+  };
+
+  /** Whether the newest round is in view. A scroll position can be a fraction of a pixel off. */
+  const showsNewest = (box: HTMLElement) => box.scrollTop >= newestTop(box) - 2;
+
+  /**
+   * After the rows or the window changed size: keeps the newest round in view,
+   * unless the user is looking at older ones. A taller window can bring the
+   * newest round back without a scroll event, so this checks for it.
+   */
+  const settle = (box: HTMLElement) => {
+    atNewest.current ||= showsNewest(box);
+    if (atNewest.current) box.scrollTop = newestTop(box);
+    setOlder(box.scrollTop > 1);
   };
 
   // The window takes the height that is left on the page, which changes with the
@@ -106,16 +123,18 @@ export function ScoreSheet({
     const box = rowWindow.current;
     const table = box?.querySelector('table');
     if (!box || !table) return;
+    let measured = 0;
     const measure = () => {
-      setHeight(box.clientHeight);
-      if (atNewest.current) box.scrollTop = newestTop(box);
+      // With a new height, the rows get a new size first. The effect below settles them.
+      if (box.clientHeight === measured) settle(box);
+      else setHeight((measured = box.clientHeight));
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(box);
     observer.observe(table);
     return () => observer.disconnect();
-  }, [usedRows]);
+  }, []);
 
   // After every turn: the newest rounds.
   useLayoutEffect(() => {
@@ -124,10 +143,8 @@ export function ScoreSheet({
 
   // Also after a new height, once the rows have their new size.
   useLayoutEffect(() => {
-    const box = rowWindow.current;
-    if (!box || !atNewest.current) return;
-    box.scrollTop = newestTop(box);
-    setOlder(box.scrollTop > 1);
+    newestRow.current = usedRows;
+    if (rowWindow.current) settle(rowWindow.current);
   }, [state.turns.length, usedRows, height]);
 
   // Keeps the current player's column in view. Sets scrollLeft, not
@@ -148,8 +165,7 @@ export function ScoreSheet({
     const box = event.currentTarget;
     syncLeft(box, strips());
     setOlder(box.scrollTop > 1);
-    // A scroll position can be a fraction of a pixel off.
-    atNewest.current = box.scrollTop >= newestTop(box) - 2;
+    atNewest.current = showsNewest(box);
   };
   const onStripScroll = (event: TargetedEvent<HTMLDivElement, Event>) =>
     syncLeft(event.currentTarget, strips());
@@ -284,13 +300,7 @@ export function ScoreSheet({
               {columns.map((player) => (
                 <td
                   key={player}
-                  class={
-                    player === winner
-                      ? styles.winner
-                      : player === current
-                        ? styles.current
-                        : undefined
-                  }
+                  class={player === current ? styles.current : undefined}
                   data-winner={player === winner ? 'true' : undefined}
                 >
                   {format(totals[player] ?? 0)}

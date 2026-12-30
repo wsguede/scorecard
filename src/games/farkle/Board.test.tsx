@@ -383,6 +383,8 @@ describe('Farkle row window', () => {
   /** The window's height, and what to call when it changes. */
   let windowHeight = 0;
   let resized = () => {};
+  /** How many observers were made. */
+  let observers = 0;
   const ROW = 40;
 
   /**
@@ -397,6 +399,7 @@ describe('Farkle row window', () => {
       class {
         constructor(callback: () => void) {
           resized = callback;
+          observers += 1;
         }
         observe() {}
         disconnect() {}
@@ -495,6 +498,39 @@ describe('Farkle row window', () => {
     scrollTo(10);
     resize(3 * ROW);
     expect(rowWindow().scrollTop).toBe(10);
+  });
+
+  // The browser sends no scroll event when a taller window shows every round.
+  it('follows the newest rounds again once a taller window shows them (Newest rounds back in view)', () => {
+    windowHeight = 3 * ROW;
+    renderBoard(FIVE_ROUNDS);
+    scrollTo(ROW);
+    expect(rowWindow()).toHaveAttribute('data-older', 'true');
+    resize(8 * ROW);
+    expect(rowWindow()).toHaveAttribute('data-older', 'false');
+    resize(3 * ROW);
+    expect(rowWindow().scrollTop).toBe(3 * ROW);
+    expect(rowWindow()).toHaveAttribute('data-older', 'true');
+  });
+
+  it('stays at older rounds when a taller window still hides the newest (Older rounds stay in view)', () => {
+    windowHeight = 2 * ROW;
+    renderBoard(FIVE_ROUNDS);
+    scrollTo(0);
+    resize(4 * ROW);
+    resize(2 * ROW);
+    expect(rowWindow().scrollTop).toBe(0);
+  });
+
+  it('keeps one observer for the whole game', () => {
+    windowHeight = 3 * ROW;
+    observers = 0;
+    renderBoard([...FIVE_ROUNDS, bank(50), bank(50)]);
+    typePoints('50');
+    tap('Bank');
+    expect(roundRows()).toHaveLength(7);
+    expect(rowWindow().scrollTop).toBe(4 * ROW);
+    expect(observers).toBe(1);
   });
 
   it('marks that older rounds are above the window (Older rounds above)', () => {

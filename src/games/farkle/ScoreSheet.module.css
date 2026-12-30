@@ -299,7 +299,7 @@
 }
 
 /* A clear winner's total, once the game is finished. */
-.totals .winner {
+.totals [data-winner='true'] {
   background: var(--accent);
   color: var(--on-accent);
 }

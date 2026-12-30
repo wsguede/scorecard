@@ -70,6 +70,7 @@
 }
 
 .buffer {
+  overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
@@ -105,5 +106,10 @@
 @media (max-height: 640px) {
   .dice {
     display: none;
+  }
+
+  .turn {
+    gap: 6px;
+    padding: 6px 8px;
   }
 }
