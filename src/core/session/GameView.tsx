@@ -6,6 +6,7 @@ import { useCore } from '../context';
 import type { RecordStore } from '../records/store';
 import type { GameRecord } from '../records/types';
 import { Menu } from '../../ui/Menu';
+import { RulesDialog } from '../../ui/RulesDialog';
 import { ThemeScope } from '../../ui/ThemeScope';
 import { TopBar } from '../../ui/TopBar';
 import { unreadableMessage, winnersText } from '../text';
@@ -31,9 +32,14 @@ function GameFrame({
       <TopBar
         title={entry.name}
         back={{ href: `/${entry.id}`, label: entry.name }}
-        actions={menu && <Menu label="Game menu">{menu}</Menu>}
+        actions={
+          <>
+            {entry.Rules && <RulesDialog name={entry.name} Rules={entry.Rules} />}
+            {menu && <Menu label="Game menu">{menu}</Menu>}
+          </>
+        }
       />
-      <main class="page">{children}</main>
+      <main class={`page ${styles.open}`}>{children}</main>
     </ThemeScope>
   );
 }
@@ -161,16 +167,29 @@ function OpenGame({
           <strong class={styles.pill}>{session.finished ? 'Finished' : 'In progress'}</strong>
         </p>
         {winners.length > 0 && <p class={styles.winners}>{winnersText(winners)}</p>}
+        {session.locked && result === null && (
+          <p>Scores are locked. Mark the game in progress to change them.</p>
+        )}
       </div>
       {/* A disabled fieldset disables every control of the board after a conflict. */}
-      <fieldset class={styles.play} disabled={session.conflict}>
-        {session.gameError ? (
-          <GameFailed canUndo={session.canUndo} />
-        ) : (
-          <BoardBoundary resetKey={session.version} canUndo={session.canUndo}>
-            <Board state={record.state} dispatch={session.dispatch} players={record.players} />
-          </BoardBoundary>
-        )}
+      <fieldset class={styles.lock} disabled={session.conflict}>
+        {/* Only the board: "Mark in progress" below must stay enabled to unlock it. */}
+        <fieldset class={styles.lock} disabled={session.locked}>
+          <div class={styles.board}>
+            {session.gameError ? (
+              <GameFailed canUndo={session.canUndo} />
+            ) : (
+              <BoardBoundary resetKey={session.version} canUndo={session.canUndo}>
+                <Board
+                  state={record.state}
+                  dispatch={session.dispatch}
+                  players={record.players}
+                  finished={session.finished}
+                />
+              </BoardBoundary>
+            )}
+          </div>
+        </fieldset>
         <div class={styles.controls}>
           <button type="button" onClick={session.undo} disabled={!session.canUndo}>
             Undo
@@ -179,6 +198,15 @@ function OpenGame({
           {result === null && (
             <button type="button" onClick={() => session.setFinished(!record.finished)}>
               {record.finished ? 'Mark in progress' : 'Mark finished'}
+            </button>
+          )}
+          {session.finished && (
+            <button
+              type="button"
+              class="primary"
+              onClick={() => route(`/${entry.id}?from=${encodeURIComponent(record.id)}`)}
+            >
+              New game
             </button>
           )}
         </div>

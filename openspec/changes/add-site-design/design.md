@@ -181,9 +181,9 @@ The review of PR #3 (engineer, architect, uat, designer) found these. Each fix h
 
 ### 20. Pull request previews
 
-The reasons for a separate Worker are in [ADR 0021](../../../documentation/decisions/0021-pull-request-previews-on-their-own-worker.md).
+Previews run on the production Worker. The reasons are in [ADR 0023](../../../documentation/decisions/0023-previews-on-the-production-worker.md).
 
-- **The base Worker is deployed on every run.** Wrangler registers a preview domain only on `wrangler deploy`. The route has `"enabled": false`, so this deploy serves no traffic. Running it each time needs no manual first step and applies config changes.
+- **Pull requests never deploy.** They run only `wrangler preview`. The preview domain is in `wrangler.jsonc` and serves no production traffic (`"enabled": false`). It is added once by hand, and each release keeps it in place.
 - **The job is in `ci.yml` and needs `check`**, so a preview appears only for code that passes the checks. It builds again instead of passing `dist/` between jobs, because the build takes seconds.
 - **The link comes from a GitHub environment.** No comment is posted, and the workflow needs no write permission.
 - **Cleanup has its own workflow.** A `closed` event in `ci.yml` would run the checks again. Both jobs share one concurrency group, so a close stops a preview deploy that is running.
@@ -197,7 +197,7 @@ The reasons for a separate Worker are in [ADR 0021](../../../documentation/decis
 - [A theme's four colors pass contrast, but derived shades may not] → Derived shades are used only for lines and secondary text. The manual check covers them for each theme.
 - [The theme wrapper sets colors inline, so a board can override core colors only through the same four variables] → This is intended. It keeps core parts readable on every theme.
 - [A pull request that closes while `check` runs can leave a preview behind] → Cloudflare keeps 100 previews and deletes the oldest.
-- [The preview token can also deploy to production] → Use a separate token that can be revoked alone, and give no secrets to forks.
+- [The preview token can also deploy to production] → Accepted: previews and production share one token (ADR 0022). Forks get no secrets.
 
 ## Migration Plan
 

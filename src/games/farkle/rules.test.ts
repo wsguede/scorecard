@@ -7,6 +7,8 @@ import {
   reduce,
   result,
   score,
+  soleLeader,
+  undonePoints,
   WINNING_SCORE,
 } from './rules';
 import type { FarkleAction, FarkleState } from './rules';
@@ -248,5 +250,40 @@ describe('farkle isState', () => {
     ['text points', { playerCount: 2, turns: [], current: ['500'] }],
   ])('rejects %s', (_label, state) => {
     expect(isState(state, names)).toBe(false);
+  });
+});
+
+describe('soleLeader', () => {
+  it.each([
+    [[500, 300, 0], 0],
+    [[300, 0, 500], 2],
+    [[500, 300, 500], null],
+    [[0, 0], null],
+    [[], null],
+    [[NaN, 100], null],
+  ])('of %j is %j', (totals, leader) => {
+    expect(soleLeader(totals)).toBe(leader);
+  });
+});
+
+describe('undonePoints', () => {
+  const turn = (parts: number[], farkled = false) => ({ parts, farkled });
+  const state = (turns: ReturnType<typeof turn>[], current: number[] = []): FarkleState => ({
+    playerCount: 2,
+    turns,
+    current,
+  });
+
+  it.each([
+    ['a Bank of typed points', state([turn([300])]), state([]), 300],
+    ['a Bank with a buffer', state([turn([500, 200])]), state([], [500]), 200],
+    ['a Bank of the buffer only', state([turn([500])]), state([], [500]), null],
+    ['an Add', state([], [500, 350]), state([], [500]), 350],
+    ['a Farkle', state([turn([500], true)]), state([], [500]), null],
+    ['a new Bank', state([]), state([turn([300])]), undefined],
+    ['a new Add', state([]), state([], [300]), undefined],
+    ['no change', state([turn([300])]), state([turn([300])]), undefined],
+  ])('after %s', (_, before, after, expected) => {
+    expect(undonePoints(before, after)).toBe(expected);
   });
 });

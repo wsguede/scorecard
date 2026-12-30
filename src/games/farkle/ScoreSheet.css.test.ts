@@ -21,11 +21,15 @@ describe('row window CSS', () => {
     expect(window).not.toMatch(/overscroll-behavior-y:\s*(contain|none)/);
   });
 
-  it('shows 3 rows, or 10 once grown (Newest rounds in view) (Scrolling up shows more rounds)', () => {
-    expect(rule('.window')).toMatch(/max-height:\s*calc\(3 \* var\(--row\)\)/);
-    expect(rule(".window[data-expanded='true']")).toMatch(
-      /max-height:\s*calc\(10 \* var\(--row\)\)/,
-    );
+  // Every level passes the height on, and the window's own rows never push the page.
+  it('takes the height that is left, and at least 2 rows (No page scroll on a phone) (Screen too short)', () => {
+    expect(rule('.window')).toMatch(/flex:\s*1 1 0/);
+    expect(rule('.window')).toMatch(/min-height:\s*calc\(2 \* var\(--row\)\)/);
+    expect(rule('.window')).not.toMatch(/max-height/);
+    for (const level of [rule('.sheet'), rule('.table', board)]) {
+      expect(level).toMatch(/flex:\s*1/);
+      expect(level).toMatch(/flex-direction:\s*column/);
+    }
   });
 
   // The header, the totals, and the caption for screen readers are absolutely
@@ -33,12 +37,6 @@ describe('row window CSS', () => {
   // clip them, and those of the last columns widen the page.
   it('keeps its hidden text inside, so the page does not scroll sideways (Many players) (Narrow phone)', () => {
     expect(rule('.window')).toMatch(/position:\s*relative/);
-  });
-
-  // The scroll to the newest round runs once the window is 3 rows tall. An
-  // animated shrink would leave it scrolled to a position inside the old height.
-  it('shrinks at once, with no animation', () => {
-    expect(rule('.window')).not.toMatch(/transition/);
   });
 
   // A scrollbar in the window but not in the strips makes the window's
@@ -114,6 +112,16 @@ describe('sheet colors', () => {
 });
 
 describe('board CSS', () => {
+  // jsdom ignores media queries. Without this rule the page scrolls on a short phone.
+  it('leaves out the dice on a short screen (Short screen)', () => {
+    const short = board.slice(board.indexOf('@media (max-height: 640px) {'));
+    expect(short).toMatch(/^@media [^{]*\{\s*\.dice \{\s*display: none;\s*\}/);
+  });
+
+  it('wraps a long buffer, so it does not cover the points field', () => {
+    expect(rule('.buffer', board)).toMatch(/overflow-wrap:\s*anywhere/);
+  });
+
   it('wraps a long name with no spaces in "<name>\'s turn" (Narrow phone)', () => {
     expect(rule('.whose', board)).toMatch(/overflow-wrap:\s*anywhere/);
   });
@@ -187,5 +195,15 @@ describe('totals label CSS', () => {
     expect(rule(".window[data-older='true']::before")).toMatch(/opacity:\s*1/);
     expect(rule('.window::before')).toMatch(/position:\s*sticky/);
     expect(rule('.window::before')).toMatch(/rgb\(0 0 0/);
+  });
+});
+
+describe('winner CSS', () => {
+  // The registry test checks the contrast of this pair for every theme.
+  it('shows the highlighted total in the accent pair (Clear winner highlighted)', () => {
+    // The board test checks this attribute, so the style and the test use the same hook.
+    const winner = rule(".totals [data-winner='true']");
+    expect(winner).toMatch(/background:\s*var\(--accent\)/);
+    expect(winner).toMatch(/color:\s*var\(--on-accent\)/);
   });
 });

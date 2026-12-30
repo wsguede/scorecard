@@ -1,6 +1,6 @@
 # 0021. Pull request previews on their own Worker
 
-- Status: Accepted
+- Status: Superseded by 0023
 - Date: 2026-12-26
 
 ## Context

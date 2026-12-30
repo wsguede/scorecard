@@ -9,6 +9,17 @@ globalThis.ResizeObserver ??= class {
   disconnect() {}
 };
 
+// jsdom has no modal dialogs. Escape, the focus trap, and the backdrop are the
+// browser's work, so this covers only opening, closing, and the `close` event.
+HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+  this.open = true;
+};
+HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+  if (!this.open) return;
+  this.open = false;
+  this.dispatchEvent(new Event('close'));
+};
+
 afterEach(() => {
   cleanup();
   window.history.replaceState(null, '', '/');

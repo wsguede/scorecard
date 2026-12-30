@@ -15,6 +15,7 @@ function openFarkle(storage = new MemoryStorage()) {
 
 const typePoints = (value: string) =>
   fireEvent.input(screen.getByRole('textbox', { name: 'Points' }), { target: { value } });
+const points = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Points' }).value;
 const tap = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 const turnText = () => screen.getByText(/'s turn$/).textContent;
 
@@ -65,6 +66,21 @@ describe('Farkle module', () => {
     expect(screen.getByText('500')).toBeInTheDocument();
   });
 
+  it('undoes the last turn of a finished game after a reload (Undo a result after a reload)', () => {
+    const { storage, record } = openFarkle();
+    for (const points of ['10000', '50', '100']) {
+      typePoints(points);
+      tap('Bank');
+    }
+    expect(screen.getByText('Winner: Ann')).toBeInTheDocument();
+    cleanup();
+    renderApp(`/farkle?id=${record.id}`, { storage, games });
+    expect(screen.getByText('Winner: Ann')).toBeInTheDocument();
+    tap('Undo');
+    expect(screen.queryByText('Winner: Ann')).not.toBeInTheDocument();
+    expect(turnText()).toBe("Cy's turn");
+  });
+
   it('undoes a Bank back to the buffer (Undo a Bank)', () => {
     openFarkle();
     typePoints('500');
@@ -75,6 +91,53 @@ describe('Farkle module', () => {
     tap('Undo');
     expect(turnText()).toBe("Ann's turn");
     expect(screen.getByText('500')).toBeInTheDocument();
+    // Only the typed part: the 500 is still in the buffer.
+    expect(points()).toBe('200');
+    tap('Undo');
+    expect(points()).toBe('500');
+    expect(screen.queryByText('500')).not.toBeInTheDocument();
+  });
+
+  it('puts the last score of a finished game back in the field, also after a reload (Undone points can be corrected)', () => {
+    const { storage, record } = openFarkle();
+    for (const value of ['10000', '50', '100']) {
+      typePoints(value);
+      tap('Bank');
+    }
+    cleanup();
+    renderApp(`/farkle?id=${record.id}`, { storage, games });
+    tap('Undo');
+    expect(turnText()).toBe("Cy's turn");
+    expect(points()).toBe('100');
+    typePoints('150');
+    tap('Bank');
+    expect(screen.getByText('Winner: Ann')).toBeInTheDocument();
+    tap('Undo');
+    expect(points()).toBe('150');
+  });
+
+  it('clears points of another turn when a farkle is undone (Undo a Farkle)', () => {
+    openFarkle();
+    tap('Farkle');
+    typePoints('300');
+    tap('Bank');
+    tap('Undo');
+    expect(points()).toBe('300');
+    tap('Undo');
+    expect(turnText()).toBe("Ann's turn");
+    expect(points()).toBe('');
+  });
+
+  it('leaves the field empty when only the finished mark is undone (Undo the finished mark)', () => {
+    openFarkle();
+    typePoints('300');
+    tap('Bank');
+    tap('Mark finished');
+    tap('Undo');
+    expect(turnText()).toBe("Bob's turn");
+    expect(points()).toBe('');
+    tap('Undo');
+    expect(points()).toBe('300');
   });
 
   it('keeps the same points field, with focus, after Add (Keyboard stays open)', () => {
@@ -120,5 +183,22 @@ describe('Farkle module with a broken state', () => {
     storage.setItem(`scorecard:game:${record.id}`, JSON.stringify({ ...record, state }));
     renderApp(`/farkle?id=${record.id}`, { storage, games });
     expect(screen.getByRole('heading', { name: 'Game cannot be opened' })).toBeInTheDocument();
+  });
+});
+
+describe('Finished Farkle game', () => {
+  it('shows no turn while marked finished, and the same turn after (Board follows the mark)', () => {
+    openFarkle();
+    typePoints('300');
+    tap('Bank');
+    expect(turnText()).toBe("Bob's turn");
+    typePoints('500');
+    tap('Add');
+    tap('Mark finished');
+    expect(screen.queryByText(/'s turn$/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Points' })).not.toBeInTheDocument();
+    tap('Mark in progress');
+    expect(turnText()).toBe("Bob's turn");
+    expect(screen.getByText('500')).toBeInTheDocument();
   });
 });

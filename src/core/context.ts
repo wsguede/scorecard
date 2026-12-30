@@ -13,9 +13,18 @@ export interface CoreServices {
   now: () => Date;
 }
 
+/** Reading `sessionStorage` throws when the browser blocks it. Undo then ends with the page. */
+function sessionStorageOrNull(): Storage | null {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
 export function createDefaultServices(storage: Storage = window.localStorage): CoreServices {
   return {
-    store: createRecordStore({ storage, games: registeredGames }),
+    store: createRecordStore({ storage, session: sessionStorageOrNull(), games: registeredGames }),
     games: registeredGames,
     now: () => new Date(),
   };

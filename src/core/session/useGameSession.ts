@@ -3,7 +3,7 @@ import type { GameEntry, GameResult } from '../../games/types';
 import type { RecordStore } from '../records/store';
 import type { GameRecord } from '../records/types';
 import { ConflictError, SaveError } from '../records/types';
-import { emptyStack, pop, push } from '../undo/stack';
+import { pop, push } from '../undo/stack';
 import type { UndoStack } from '../undo/stack';
 
 interface SessionState {
@@ -19,6 +19,12 @@ export interface GameSession {
   canUndo: boolean;
   /** Marked finished by the user, or the module reports a result. */
   finished: boolean;
+  /**
+   * Marked finished by the user, so the scores cannot change: actions are
+   * ignored until the mark is removed, with `undo` or `setFinished`. A result
+   * alone does not lock, so undo can still reverse it.
+   */
+  locked: boolean;
   result: GameResult | null;
   /** Set when the last save failed. The state is still kept in memory. */
   saveError: SaveError | null;
@@ -35,14 +41,15 @@ export interface GameSession {
   /** Goes up with every commit. Views use it to notice a new state. */
   version: number;
   dispatch(action: unknown): void;
+  /** Removes the finished mark if it is set, else takes back the last action. */
   undo(): void;
   setFinished(finished: boolean): void;
 }
 
 /**
  * An open game (design Decision 5): applies actions with the module's `reduce`,
- * saves after every change, and keeps an in-memory undo stack that starts
- * empty each time a game is opened (ADR 0014).
+ * saves after every change, and keeps an undo stack that survives a reload of
+ * the page (ADR 0026).
  */
 export function useGameSession(
   store: RecordStore,
@@ -50,9 +57,10 @@ export function useGameSession(
   initial: GameRecord,
 ): GameSession {
   // The ref holds the latest state, so several calls in one event see each other's changes.
+  const [stored] = useState(() => store.loadUndo(initial));
   const current = useRef<SessionState>({
     record: initial,
-    stack: emptyStack,
+    stack: stored,
     saveError: null,
     version: 0,
   });
@@ -62,7 +70,10 @@ export function useGameSession(
     let next: SessionState;
     const version = current.current.version + 1;
     try {
-      next = { record: store.save(record), stack, saveError: null, version };
+      const saved = store.save(record);
+      // Only after a save: the history must match the stored state.
+      store.saveUndo(saved, stack);
+      next = { record: saved, stack, saveError: null, version };
     } catch (error) {
       if (!(error instanceof SaveError)) throw error;
       // On a conflict the change is not applied: the page keeps showing the last saved state.
@@ -85,33 +96,50 @@ export function useGameSession(
     gameError = true;
   }
   const conflict = saveError instanceof ConflictError;
-  const locked = () => current.current.saveError instanceof ConflictError;
+  const hasConflict = () => current.current.saveError instanceof ConflictError;
+  const hasResult = (state: unknown) => {
+    try {
+      return (entry.result?.(state) ?? null) !== null;
+    } catch {
+      return false;
+    }
+  };
+  /**
+   * Whether Undo only removes the mark. With a result too, that would leave the
+   * game finished, so Undo takes back the last action along with the mark.
+   */
+  const undoesMark = (record: GameRecord) => record.finished && !hasResult(record.state);
 
   return {
     record,
-    canUndo: !conflict && stack.length > 0,
+    canUndo: !conflict && (undoesMark(record) || stack.length > 0),
     finished: record.finished || result !== null,
+    locked: record.finished,
     result,
     saveError,
     conflict,
     gameError,
     version,
     dispatch(action) {
-      if (locked()) return;
       const { record, stack } = current.current;
+      if (hasConflict() || record.finished) return;
       const state = entry.reduce(record.state, action);
       if (state === record.state) return;
       commit({ ...record, state }, push(stack, record.state));
     },
     undo() {
-      if (locked()) return;
+      if (hasConflict()) return;
       const { record, stack } = current.current;
+      if (undoesMark(record)) {
+        commit({ ...record, finished: false }, stack);
+        return;
+      }
       const popped = pop(stack);
       if (!popped) return;
-      commit({ ...record, state: popped.state }, popped.stack);
+      commit({ ...record, state: popped.state, finished: false }, popped.stack);
     },
     setFinished(finished) {
-      if (locked()) return;
+      if (hasConflict()) return;
       const { record, stack } = current.current;
       if (record.finished === finished) return;
       commit({ ...record, finished }, stack);

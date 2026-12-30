@@ -99,6 +99,35 @@ export function result(state: FarkleState): GameResult | null {
   return { winners: totals.flatMap((total, player) => (total === best ? [player] : [])) };
 }
 
+/**
+ * The one player with the highest total, or `null` for a tie or no totals. Unlike `result`,
+ * it also works for a game that the user finished early.
+ */
+export function soleLeader(totals: readonly number[]): number | null {
+  const best = Math.max(...totals);
+  const leader = totals.indexOf(best);
+  if (leader === -1) return null;
+  return totals.lastIndexOf(best) === leader ? leader : null;
+}
+
+/**
+ * What Undo took out when `before` became `after`: the points typed for the
+ * undone Add or Bank, or `null` when none were typed for it (a Farkle, or a
+ * Bank of the buffer only). `undefined` when the change was not an undo: only
+ * an undo removes a turn, or a buffered part without ending the turn.
+ */
+export function undonePoints(before: FarkleState, after: FarkleState): number | null | undefined {
+  const turn = before.turns[after.turns.length];
+  if (turn) {
+    const typed = !turn.farkled && turn.parts.length > after.current.length;
+    return typed ? (turn.parts.at(-1) ?? null) : null;
+  }
+  if (before.turns.length === after.turns.length && before.current.length > after.current.length) {
+    return before.current[after.current.length] ?? null;
+  }
+  return undefined;
+}
+
 /** Pure: never changes `state`. Returns the same state for an invalid action or after a result. */
 export function reduce(state: FarkleState, action: FarkleAction): FarkleState {
   if (result(state) !== null) return state;

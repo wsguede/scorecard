@@ -1,12 +1,12 @@
 import type { ComponentChildren, TargetedEvent } from 'preact';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { FarkleState, Turn } from './rules';
 import styles from './ScoreSheet.module.css';
 
-/** The sheet starts with this many round rows (`farkle` spec). */
-export const START_ROWS = 3;
-/** How many rounds the row window shows: 3, or 10 after the user scrolls up. */
-const WINDOW_ROWS = { collapsed: START_ROWS, grown: 10 };
+/** The height of a row in rem, as `--row` in the CSS. */
+const ROW_REM = 2.5;
+/** How many rows to show when the window has no height, for example in tests. */
+const DEFAULT_ROWS = 3;
 
 const format = (points: number) => points.toLocaleString('en-US');
 const sum = (parts: readonly number[]) => parts.reduce((total, part) => total + part, 0);
@@ -55,13 +55,16 @@ export function ScoreSheet({
   players,
   totals,
   current,
+  winner,
   top,
 }: {
   state: FarkleState;
   players: readonly string[];
   totals: readonly number[];
-  /** The current player's index, or `null` when the game is over. */
+  /** The current player's index, or `null` when the game is finished. */
   current: number | null;
+  /** The player whose total is highlighted, or `null` for none. */
+  winner: number | null;
   /** Shown above the names in the sticky top, for example the dice. */
   top?: ComponentChildren;
 }) {
@@ -69,90 +72,80 @@ export function ScoreSheet({
   const rowWindow = useRef<HTMLDivElement>(null);
   const totalsStrip = useRef<HTMLDivElement>(null);
   const roundHeader = useRef<HTMLTableCellElement>(null);
-  const toNewest = useRef(true);
-  /** The window's bottom edge on screen before it shrinks, or null. */
-  const bottomBefore = useRef<number | null>(null);
-  const [expanded, setExpanded] = useState(false);
+  /** Whether the window shows the newest rounds. False while the user looks at older ones. */
+  const atNewest = useRef(true);
+  /** The height of the row window in px. */
+  const [height, setHeight] = useState(0);
   const [older, setOlder] = useState(false);
 
   const count = state.playerCount;
   const over = current === null;
   const nextRow = Math.floor(state.turns.length / count);
   const usedRows = over ? Math.ceil(state.turns.length / count) : nextRow + 1;
-  const rowCount = Math.max(START_ROWS, usedRows);
+  const rootSize = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  /** How many whole rows fill the window. They are stretched a little, so none is cut off. */
+  const fit = height > 0 ? Math.max(1, Math.floor(height / (ROW_REM * rootSize))) : DEFAULT_ROWS;
+  const rowCount = Math.max(fit, usedRows);
   /** Index of each player's latest turn, or -1. */
   const latest = Array.from({ length: count }, () => -1);
   state.turns.forEach((_, index) => (latest[index % count] = index));
 
-  /**
-   * Sizes the window to whole rows: the newest 3, or 10 once grown. A row with
-   * wrapped hot dice parts is taller than the others, so the CSS height alone
-   * would cut the oldest row in view.
-   */
-  const fitRows = () => {
-    const box = rowWindow.current;
-    const body = box?.querySelector('tbody');
-    if (!box || !body) return;
-    const shown = expanded ? WINDOW_ROWS.grown : WINDOW_ROWS.collapsed;
-    // Not offsetHeight: it rounds, and a few rounded rows would show a sliver of the next one.
-    const heights = Array.from(body.rows, (row) => row.getBoundingClientRect().height);
-    const total = sum(heights.slice(-shown));
-    // No layout (for example in tests): keep the CSS height.
-    box.style.maxHeight = total > 0 ? `${total}px` : '';
-  };
-
   const strips = () => [namesStrip.current, rowWindow.current, totalsStrip.current];
 
-  // After every turn: back to 3 rows, then scrolled to the newest round.
-  useLayoutEffect(() => {
-    const box = rowWindow.current;
-    toNewest.current = true;
-    bottomBefore.current = expanded && box ? box.getBoundingClientRect().bottom : null;
-    setExpanded(false);
-    // Only a new turn starts this, not a change of `expanded`.
-  }, [state.turns.length]);
+  /** `usedRows` for the observer below, which outlives the render that made it. */
+  const newestRow = useRef(usedRows);
 
-  useLayoutEffect(fitRows);
+  /** How far down the newest round is at the bottom of the window. Empty rows may follow it. */
+  const newestTop = (box: HTMLElement) => {
+    const newest = box.querySelector('tbody')?.rows[newestRow.current - 1];
+    if (!newest) return 0;
+    const below = newest.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom;
+    return Math.max(0, box.scrollTop + below);
+  };
 
-  // A turned phone or a larger text size can wrap the parts differently, with no
-  // new render. The table changes size then, but not when the window does.
+  /** Whether the newest round is in view. A scroll position can be a fraction of a pixel off. */
+  const showsNewest = (box: HTMLElement) => box.scrollTop >= newestTop(box) - 2;
+
+  /**
+   * After the rows or the window changed size: keeps the newest round in view,
+   * unless the user is looking at older ones. A taller window can bring the
+   * newest round back without a scroll event, so this checks for it.
+   */
+  const settle = (box: HTMLElement) => {
+    atNewest.current ||= showsNewest(box);
+    if (atNewest.current) box.scrollTop = newestTop(box);
+    setOlder(box.scrollTop > 1);
+  };
+
+  // The window takes the height that is left on the page, which changes with the
+  // screen and the turn box. A row also gets taller when its parts wrap.
   useLayoutEffect(() => {
     const box = rowWindow.current;
     const table = box?.querySelector('table');
     if (!box || !table) return;
-    const observer = new ResizeObserver(() => {
-      fitRows();
-      // The 3-row window always shows the newest rounds.
-      if (!expanded) box.scrollTop = box.scrollHeight;
-    });
+    let measured = 0;
+    const measure = () => {
+      // With a new height, the rows get a new size first. The effect below settles them.
+      if (box.clientHeight === measured) settle(box);
+      else setHeight((measured = box.clientHeight));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(box);
     observer.observe(table);
     return () => observer.disconnect();
-  }, [expanded]);
-
-  // Scrolls only once the window is 3 rows tall again. While it is still 10
-  // rows tall, the bottom is a different scroll position.
-  useLayoutEffect(() => {
-    const box = rowWindow.current;
-    if (!box || expanded || !toNewest.current) return;
-    toNewest.current = false;
-    box.scrollTop = box.scrollHeight;
-    setOlder(box.scrollTop > 0);
-    // The window lost up to 7 rows. Move the page by the same amount, so the
-    // turn box below (Bank, the points field) stays under the user's finger.
-    if (bottomBefore.current !== null) {
-      const moved = box.getBoundingClientRect().bottom - bottomBefore.current;
-      bottomBefore.current = null;
-      if (moved !== 0) window.scrollBy(0, moved);
-    }
-  }, [state.turns.length, expanded]);
-
-  // The move above is the only one: with the browser's own scroll anchoring
-  // (Chrome, Firefox; not Safari), Bank could move twice.
-  useLayoutEffect(() => {
-    const root = document.documentElement;
-    root.style.setProperty('overflow-anchor', 'none');
-    return () => root.style.removeProperty('overflow-anchor');
   }, []);
+
+  // After every turn: the newest rounds.
+  useLayoutEffect(() => {
+    atNewest.current = true;
+  }, [state.turns.length]);
+
+  // Also after a new height, once the rows have their new size.
+  useLayoutEffect(() => {
+    newestRow.current = usedRows;
+    if (rowWindow.current) settle(rowWindow.current);
+  }, [state.turns.length, usedRows, height]);
 
   // Keeps the current player's column in view. Sets scrollLeft, not
   // scrollIntoView, so the page does not jump up or down.
@@ -168,61 +161,11 @@ export function ScoreSheet({
     syncLeft(box, strips());
   }, [current, count]);
 
-  /*
-   * Only the user's own move toward older rounds grows the window: a wheel or
-   * key up, or a finger dragging the rows down. A drop in scrollTop alone is
-   * not enough: on iOS the bounce at the end of the rows also lowers it.
-   */
-  const grow = () => {
-    const box = rowWindow.current;
-    // Not scrollTop > 0: a sideways drag can reach the oldest round without growing the window.
-    if (box && box.scrollHeight > box.clientHeight) setExpanded(true);
-  };
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (['ArrowUp', 'PageUp', 'Home'].includes(event.key)) grow();
-  };
-
-  /*
-   * A finger dragging the rows down grows the window. The move counts from
-   * where the drag started, so a slow drag in small steps also counts. It is
-   * reset when the finger turns back up. A mostly sideways swipe does not count.
-   * Passive listeners, the wheel's too: none of them blocks the browser's own scrolling.
-   */
-  useEffect(() => {
-    const box = rowWindow.current;
-    if (!box) return;
-    let start: { x: number; y: number } | null = null;
-    let lastY = 0;
-    const onWheel = (event: WheelEvent) => {
-      if (event.deltaY < 0) grow();
-    };
-    const onTouchStart = (event: TouchEvent) => {
-      const touch = event.touches[0];
-      start = touch ? { x: touch.clientX, y: touch.clientY } : null;
-      lastY = start?.y ?? 0;
-    };
-    const onTouchMove = (event: TouchEvent) => {
-      const touch = event.touches[0];
-      if (!touch || !start) return;
-      if (touch.clientY < lastY) start = { x: touch.clientX, y: touch.clientY };
-      lastY = touch.clientY;
-      const down = touch.clientY - start.y;
-      const sideways = Math.abs(touch.clientX - start.x);
-      if (down > 4 && down > sideways) grow();
-    };
-    box.addEventListener('wheel', onWheel, { passive: true });
-    box.addEventListener('touchstart', onTouchStart, { passive: true });
-    box.addEventListener('touchmove', onTouchMove, { passive: true });
-    return () => {
-      box.removeEventListener('wheel', onWheel);
-      box.removeEventListener('touchstart', onTouchStart);
-      box.removeEventListener('touchmove', onTouchMove);
-    };
-  }, []);
-
   const onWindowScroll = (event: TargetedEvent<HTMLDivElement, Event>) => {
-    syncLeft(event.currentTarget, strips());
-    setOlder(event.currentTarget.scrollTop > 0);
+    const box = event.currentTarget;
+    syncLeft(box, strips());
+    setOlder(box.scrollTop > 1);
+    atNewest.current = showsNewest(box);
   };
   const onStripScroll = (event: TargetedEvent<HTMLDivElement, Event>) =>
     syncLeft(event.currentTarget, strips());
@@ -275,11 +218,10 @@ export function ScoreSheet({
         class={styles.window}
         ref={rowWindow}
         onScroll={onWindowScroll}
-        onKeyDown={onKeyDown}
         role="region"
         aria-label="Score sheet"
         tabIndex={0}
-        data-expanded={expanded ? 'true' : 'false'}
+        style={{ '--row-fit': height > 0 ? `${height / fit}px` : undefined }}
         data-older={older ? 'true' : 'false'}
       >
         <table class={styles.grid}>
@@ -338,7 +280,10 @@ export function ScoreSheet({
               </th>
               {columns.map((player) => (
                 <td key={player}>
-                  <span class="visually-hidden">{format(totals[player] ?? 0)}</span>
+                  <span class="visually-hidden">
+                    {format(totals[player] ?? 0)}
+                    {player === winner && ' (winner)'}
+                  </span>
                 </td>
               ))}
             </tr>
@@ -353,7 +298,11 @@ export function ScoreSheet({
             <tr>
               <th class={styles.round}>Total</th>
               {columns.map((player) => (
-                <td key={player} class={player === current ? styles.current : undefined}>
+                <td
+                  key={player}
+                  class={player === current ? styles.current : undefined}
+                  data-winner={player === winner ? 'true' : undefined}
+                >
                   {format(totals[player] ?? 0)}
                 </td>
               ))}

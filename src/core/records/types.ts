@@ -6,6 +6,9 @@ export const INDEX_KEY = 'scorecard:index';
 export const RECORD_PREFIX = 'scorecard:game:';
 export const recordKey = (id: string) => `${RECORD_PREFIX}${id}`;
 
+/** Holds a game's undo history in `sessionStorage`, never in `localStorage` (ADR 0026). */
+export const undoKey = (id: string) => `scorecard:undo:${id}`;
+
 /** One saved game. `state` holds only the module's inputs, never totals (ADR 0007). */
 export interface GameRecord {
   app: typeof APP_ID;

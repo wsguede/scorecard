@@ -22,4 +22,13 @@ describe('open game CSS', () => {
     expect(winners).toMatch(/min-width: 0/);
     expect(winners).toMatch(/overflow-wrap: anywhere/);
   });
+
+  // The core passes the height that is left on to the board.
+  it('lets the board grow to fill the screen (No page scroll on a phone)', () => {
+    const body = (name: string) => new RegExp(`\\n\\.${name} \\{([^}]*)\\}`).exec(css)?.[1];
+    expect(body('board')).toMatch(/flex: 1/);
+    expect(body('board')).toMatch(/flex-direction: column/);
+    // A fieldset does not pass its height on in every browser.
+    expect(body('lock')).toMatch(/display: contents/);
+  });
 });

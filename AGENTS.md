@@ -56,12 +56,14 @@ Paths marked _planned_ do not exist yet. They are added by the change named next
 |   |       +-- index.ts            the module object, made with defineGame
 |   |       +-- rules.ts            state, actions, reduce, score, result
 |   |       +-- Board.tsx           the custom layout, styled by Board.module.css
+|   |       +-- RulesText.tsx       optional: the rules shown behind the info icon
 |   |       +-- *.test.ts(x)        rules, scoring, and board tests
 |   +-- ui/                         shared styles and components (ADR 0018)
 |   |   +-- global.css              reset, color tokens, light override, base elements
 |   |   +-- contrast.ts             WCAG contrast ratio, used to check game themes
 |   |   +-- TopBar.tsx              top bar with the back link and the game menu
 |   |   +-- Menu.tsx                the top bar's <details> menu
+|   |   +-- RulesDialog.tsx         top bar info icon and the dialog with a game's rules
 |   |   +-- Collapsible.tsx         section with a title and a count that opens and closes
 |   |   +-- ThemeScope.tsx          applies a game theme to a page or a tile
 |   +-- test/                       test setup and helpers: in-memory Storage, a test game, renderApp
@@ -69,8 +71,7 @@ Paths marked _planned_ do not exist yet. They are added by the change named next
 |   +-- favicon.ico                 16, 32, 48 px
 |   +-- icons/                      icon.svg (source) and PNGs: small 64, medium 192, large 512, x-large 1024
 +-- vite.config.ts                  Vite and Vitest config
-+-- wrangler.jsonc                  Cloudflare deploy config: production
-+-- wrangler.preview.jsonc          Cloudflare deploy config: pull request previews (ADR 0021)
++-- wrangler.jsonc                  Cloudflare deploy config: production, and the domain for pull request previews (ADR 0023)
 +-- scripts/                        Node scripts for tooling, with tests (next-version.ts: next CalVer tag; preview-deploy.test.ts: preview config rules)
 +-- .github/ISSUE_TEMPLATE/        bug report and feature request
 +-- .github/PULL_REQUEST_TEMPLATE.md  PR body sections (the create-pr skill fills them)
@@ -98,7 +99,7 @@ Use npm, not pnpm or yarn. Commit `package-lock.json`.
 
 **Merging to `main` deploys to production** at <https://scorecard.wsguede.com> and creates a release ([ADR 0016](documentation/decisions/0016-continuous-deploy-with-calver-releases.md)). Do not merge a change that is not ready to go live. Do not change the site address or turn `workers_dev` back on without a new ADR ([ADR 0017](documentation/decisions/0017-one-site-address.md)).
 
-**Each pull request gets a preview** at `https://pr-<number>.scorecard-dev.wsguede.com` once its checks pass ([ADR 0021](documentation/decisions/0021-pull-request-previews-on-their-own-worker.md)). Every Wrangler command for previews must name `wrangler.preview.jsonc` with `--config`. Without it, Wrangler acts on production.
+**Each pull request gets a preview** at `https://pr-<number>.scorecard-dev.wsguede.com` once its checks pass ([ADR 0023](documentation/decisions/0023-previews-on-the-production-worker.md)). Previews run on the production Worker, so a pull request workflow may run only `wrangler preview` commands. Any other Wrangler command can change the live site.
 
 ## Testing strategy
 
@@ -124,7 +125,8 @@ Defined in `src/games/types.ts`. A module is typed `GameModule<State, Action>` a
 - `isState(state, players)` (optional, recommended): whether a stored state has the shape the module expects for these player names. The core calls it before it opens a record. A state it rejects is shown as "cannot be opened" instead of reaching `reduce`, `score`, or `Board`.
 - `theme` (optional): four `#rrggbb` colors, `{ surface, onSurface, accent, onAccent }`. On the game's page (`/<game>`: setup and its saved games) and while one of its games is open, the core sets them on the whole page, top bar, core controls, footer, and browser bar (`theme-color`) included. On the home page the core themes each part that belongs to the game: its tile, the Continue card, and its saved games entries. Each text color must reach a 4.5 to 1 contrast ratio on its background; `src/games/registry.test.ts` checks it. Anything richer than flat colors (a texture, a gradient) the `Board` paints in its own CSS Module ([ADR 0018](documentation/decisions/0018-plain-css-and-game-themes-as-variables.md)).
 - `Art` (optional): a small decoration component (about 40 px tall), for example dice. The core shows it in the game's home tile and setup header and hides it from screen readers. Without it, the tile shows the game's first letter.
-- `Board`: the layout component. It receives `state`, `dispatch`, and `players` (the names from the record).
+- `Rules` (optional): the game's rules, in plain elements (`h3`, `p`, `ul`, `ol`, `table`). The core shows an info icon in the top bar of the game's page and its open games, which opens them in a dialog. Without it, there is no icon ([ADR 0024](documentation/decisions/0024-game-rules-in-a-dialog.md)).
+- `Board`: the layout component. It receives `state`, `dispatch`, `players` (the names from the record), and `finished` (the game has a result, or the user marked it finished). A finished board shows no turn and no controls for one ([ADR 0025](documentation/decisions/0025-finished-mark-locks-the-scores.md)).
 
 Register a module with `defineGame(module)` in `src/games/registry.ts`. `defineGame` hides the state and action types, so the registry can hold every game without casts.
 
@@ -161,13 +163,13 @@ The core then shows the game in its theme everywhere the game appears: its home 
 4. Keep the points field and its buttons in the page flow. Do not fix them to the bottom: the phone keyboard moves them.
 5. Keep the board's header (player names and the board's top edge) in view while the user scrolls through the board. Make it `position: sticky` at `top: var(--top-bar-height)`, inside a wrapper that ends with the totals, so both scroll away together.
 6. Do not put a sticky header inside a box that scrolls sideways: it sticks to that box, not to the page. Put the header in its own strip and sync `scrollLeft` with the rows. Give the strips and the rows the same scrollbar setup, or their columns will not line up. Pin the first column (`position: sticky; left: 0`, on a solid background). See `src/games/farkle/ScoreSheet.tsx`.
-7. Show a long list of rounds in a short window that shows the newest rounds. Let the user scroll up inside it for older rounds. Do not set `overscroll-behavior: contain` on that window: at its end, a vertical scroll must move on to the page. Grow the window only on the user's own move up (wheel, key, or finger), not on any drop in `scrollTop`: the iOS bounce also lowers it. Count a finger drag from where it started, and ignore a mostly sideways swipe. Size the window from the heights of its real rows, so a taller row is not cut off. When it shrinks, move the page by the same amount, so the controls below stay under the user's finger.
+7. Fit the open game on the screen, so that the page does not scroll on a phone held upright. The core gives the board the height that is left: set `flex: 1` on the board's root, pass the height down through flex columns, and give the list of rounds `flex: 1 1 0`, a small `min-height`, and its own scroll. Show the newest rounds after every turn, but do not move the list while the user looks at older ones. Do not set `overscroll-behavior: contain` on that list: on a short screen, a vertical scroll must move on to the page.
 8. Show scores with `font-variant-numeric: tabular-nums`.
 
 ### Labels and decoration
 
 1. Do not show a visible title when a placeholder or the content already says the same thing. Give the control an `aria-label` instead.
-2. Mark the current player with an accent outline and with a visible marker that does not depend on color, such as ▶, in the text color. Set `aria-current="true"` on that player's element. Remove the mark when the game has a result.
+2. Mark the current player with an accent outline and with a visible marker that does not depend on color, such as ▶, in the text color. Set `aria-current="true"` on that player's element. Remove the mark when the game is finished.
 3. Hide decoration (dice, ornaments, markers) from screen readers with `aria-hidden="true"`.
 4. Use `--danger` only for actions that lose data or points, such as Delete or Farkle.
 5. Mark invalid input in the text color with a dashed outline, as the core does. Do not use `--danger` for it: red is faint on a dark theme.

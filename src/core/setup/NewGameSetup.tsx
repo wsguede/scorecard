@@ -28,6 +28,15 @@ export function playerRange(min: number, max: number): string {
   return `For ${min} to ${max} players`;
 }
 
+/** One field per player of an earlier game, within the game's limits. A default name stays a placeholder. */
+function firstFields(players: readonly string[], min: number, max: number): Field[] {
+  const count = Math.min(max, Math.max(min, players.length));
+  return Array.from({ length: count }, (_, key) => {
+    const name = players[key] ?? '';
+    return { key, name: name === defaultName(key) ? '' : name };
+  });
+}
+
 interface Field {
   key: number;
   name: string;
@@ -36,16 +45,17 @@ interface Field {
 /** The new-game setup every game uses (ADR 0011): player names within the game's limits. */
 export function NewGameSetup({
   entry,
+  players = [],
   onStart,
 }: {
   entry: GameEntry;
+  /** Names to start with, from an earlier game. Only the first render reads them. */
+  players?: readonly string[];
   onStart: (players: string[]) => void;
 }) {
   const { min, max } = entry.players;
-  const nextKey = useRef(min);
-  const [fields, setFields] = useState<Field[]>(() =>
-    Array.from({ length: min }, (_, key) => ({ key, name: '' })),
-  );
+  const [fields, setFields] = useState<Field[]>(() => firstFields(players, min, max));
+  const nextKey = useRef(fields.length);
   const [errors, setErrors] = useState<(string | null)[]>([]);
   const idPrefix = useId();
 

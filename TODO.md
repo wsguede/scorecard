@@ -29,10 +29,6 @@ The scorekeeper types points. A later option could let them tap the dice and fil
 
 ## Known technical issues
 
-### The ruleset for `main` protects no branch
-
-The GitHub ruleset "Main" is active, but it names no target branch, so it applies to nothing. A direct push to `main` deploys to production. In the repository settings, add the default branch as its target, and add the rule "Require a pull request before merging" ([ADR 0020](documentation/decisions/0020-agents-never-merge-or-deploy.md)).
-
 ### Start gives no message when storage is full
 
 When `localStorage` cannot be written, the open game shows "could not save" and keeps playing. Start on the setup screen does not handle this yet: `store.create` raises `SaveError`, and nothing visible happens. (Delete is fine: a failed index write is left for index repair, and the history skips records that no longer exist.)

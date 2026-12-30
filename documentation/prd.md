@@ -32,7 +32,7 @@ When people play table games such as Qwixx, Farkle, or Rummy, they keep score on
 - No user accounts, login, or server-side storage.
 - No sync between devices. JSON export and import is the way to move a game.
 - No multiplayer over the network. Each phone is separate.
-- No game rules tutorials or dice rolling (at first).
+- No step-by-step tutorials or dice rolling (at first). A game may show a short summary of its rules (section 6.8).
 
 ## 5. Games
 
@@ -60,12 +60,14 @@ More games can be added later. Each game is a separate module (see section 8).
 ```
 /                  Home: start a new game, history of all games
 /<game>            Start or play that game, history of that game
+/<game>?from=<id>  Start that game with the players of a saved game
 /<game>?id=<id>    A specific saved game, loaded with its board and state
 ```
 
 ### 6.2 New-game setup
 
 - The user picks a game, then enters player names. The setup starts with a header in the game's look that says how many players the game allows. Each player is one row: the name field and a remove button. The fields have no visible titles or numbers, because each placeholder already says which player it is. Start stays at the bottom of the screen while the player list is in view. Each field shows a default name, "Player 1", "Player 2", and so on. A field left empty uses its default, so a game can start without typing any name. Two players cannot have the same name. Return in a name field moves to the next field; Return in the last field starts the game.
+- A finished game offers New game. It opens the setup with the same players filled in, and the user can change them before Start.
 - Each game states how many players it allows. For example, Qwixx allows exactly 1 and Farkle allows 2 or more.
 - Setup is the same screen for every game. Game-specific options, if any, belong to that game's module.
 
@@ -86,13 +88,13 @@ Every game ever started is part of the history. There is no separate "save to hi
 - Each entry shows the game, the date, and a short summary: the scores and, for whole-table games, the winner. A Qwixx entry shows only that player's score, because a Qwixx sheet holds one player.
 - Clicking an entry opens that game with its board and state. The user can keep playing it.
 - The user can delete an entry. Delete asks for confirmation first. On an open game, Delete is in the top bar menu, away from the controls used during play.
-- The user can mark a game as finished. Unfinished games are shown as "in progress". A game whose module detects the end (for example, a Farkle win) is finished automatically.
+- The user can mark a game as finished. This locks its scores: the board takes no input until the user marks the game in progress again or taps Undo. Undo then only reopens the game and keeps the scores. A finished Farkle game shows no turn box and no current player, and highlights the total of a clear winner. A tie has no highlight. Unfinished games are shown as "in progress". A game whose module detects the end (for example, a Farkle win) is finished automatically.
 
 ### 6.5 Undo
 
 - The user can undo their most recent changes, one step at a time.
 - Undo works the same way in every game. Game modules do not build their own undo.
-- Undo covers only the changes made since the game was opened. A refresh or reopening the game starts with an empty undo history. Undo can reverse an automatic finish, such as the last turn of a Farkle game.
+- Undo survives a refresh, and leaving the game and coming back in the same tab. It covers up to 100 changes. A new tab, or an app that was closed, starts with an empty undo history. In Farkle, Undo puts the points it takes back into the points field, so a typing mistake is quick to correct. Undo can reverse an automatic finish, such as the last turn of a Farkle game.
 
 ### 6.6 Export and import
 
@@ -115,7 +117,8 @@ An import that is not a valid scorecard file, or is for a game the app does not 
 - **Mobile first:** pages are designed for a phone about 360 px wide and work at 320 px with no sideways scroll. Every control is at least 44 by 44 px. Content stays clear of the notch, rounded corners, and home bar.
 - **Color scheme:** home, not found, and the pages of a game without a theme follow the phone's light or dark setting. Dark is used when the phone states no preference.
 - **Game themes:** a game module may give four colors: a surface, text on it, an accent, and text on the accent. On the game's page (setup and its saved games) and while one of its games is open, the theme covers the whole page, including the top bar, Undo, the footer, and the browser's address bar where the browser colors it, and looks the same in light and dark. On the home page, the parts that belong to one game use its theme: its tile, the Continue card for one of its games, and its saved games entries. A module may also give small art, such as Farkle's dice, for its tile and setup header. Each text color must reach a 4.5 to 1 contrast ratio on its background. Farkle looks like a dice table: green felt, decorative dice, and a gold accent with a visible marker on the current player.
-- **Farkle score sheet:** Farkle scores look like the paper sheet the game replaces: one column per player, one row per round filled from the top down, and totals at the bottom. The sheet starts with 3 rows and adds one when a new round starts. The rows sit in a window 3 whole rows tall that shows the newest rounds, with a shade at its top while older rounds are above. Only the user's own scroll up inside it grows it to 10 rows: a bounce at the end or a sideways swipe does not. After the next turn it is 3 rows again, and the points field stays where it was on the screen. The board's top (rail edge, dice, and names) stays below the top bar while the page scrolls, until the totals reach it. Each player's earlier turns are crossed out. A farkle shows "Farkle" and the points lost. With many players, the sheet scrolls sideways inside its own area, keeps the current player in view, and keeps the round numbers pinned at the left.
+- **Game rules:** a game module may give its rules. An info icon in the top bar of the game's page and its open games then opens them over the page, so the open game and typed points stay as they were. Farkle's rules follow the Pocket Farkel leaflet: getting into the game, the turn, a scoring table with example dice, hot dice, the final round, and optional rules. The app does not enforce them.
+- **Farkle score sheet:** Farkle scores look like the paper sheet the game replaces: one column per player, one row per round filled from the top down, and totals at the bottom. The open game fits the phone's screen: the sheet takes the height that the rest of the page leaves, with empty rows down to the totals, and only the rounds scroll. After every turn it shows the newest rounds, with a shade at its top while older rounds are above. On a screen that is too short, such as a phone on its side, the page scrolls too, and the board's top (rail edge, dice, and names) stays below the top bar until the totals reach it. Short screens leave out the dice. Each player's earlier turns are crossed out. A farkle shows "Farkle" and the points lost. With many players, the sheet scrolls sideways inside its own area, keeps the current player in view, and keeps the round numbers pinned at the left.
 
 How it is styled is in [ADR 0018](decisions/0018-plain-css-and-game-themes-as-variables.md).
 
@@ -178,7 +181,7 @@ The core does everything else. The app is a static site (Vite, Preact, TypeScrip
 | Question           | Answer                                                                                                                                                                  |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Scope              | Three changes: the core with Farkle, then export and import, then offline support. See section 10.                                                                      |
-| Undo after refresh | Undo starts empty when a game is opened or reloaded ([ADR 0014](decisions/0014-undo-history-in-memory-only.md)).                                                        |
+| Undo after refresh | Undo survives a refresh, until the tab is closed ([ADR 0026](decisions/0026-undo-survives-a-reload.md)).                                                                |
 | Farkle entry       | Points are typed turn by turn, with Add for hot dice, Bank, and Farkle (section 5.1).                                                                                   |
 | Farkle win         | Detected. The game is finished automatically after the final round ([ADR 0015](decisions/0015-game-result-derived-from-state.md)). The winning score is 10,000 for now. |
 | Delete             | Ask for confirmation first.                                                                                                                                             |

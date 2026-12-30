@@ -189,6 +189,14 @@ describe('HistoryList', () => {
     expect(await screen.findByText('Count 3')).toBeInTheDocument();
   });
 
+  it('opens a game marked finished with its scores locked (Reopen a finished game)', async () => {
+    const { storage } = seed({ state: { counts: [2, 1] }, finished: true });
+    renderApp('/', { storage });
+    fireEvent.click(within(entries()[0]!).getByRole('link'));
+    expect(await screen.findByText(/scores are locked/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add for player 1' })).toBeDisabled();
+  });
+
   it('deletes after confirming (Confirm delete)', () => {
     const { storage, records } = seed({ players: ['Ann', 'Bob'] }, { players: ['Cy', 'Di'] });
     vi.spyOn(window, 'confirm').mockReturnValue(true);

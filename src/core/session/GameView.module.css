@@ -1,3 +1,10 @@
+/* The open game fits the screen, so space around its parts is tight. */
+.open {
+  gap: 8px;
+  padding-top: 8px;
+  padding-bottom: 0;
+}
+
 .status {
   display: flex;
   flex-wrap: wrap;
@@ -29,10 +36,16 @@
   min-height: var(--tap);
 }
 
-.play {
+/* Only locks the controls inside. Browsers differ in how a fieldset passes its height on. */
+.lock {
+  display: contents;
+}
+
+/* The height that is left on the screen. A board that wants it sets `flex: 1` on its root. */
+.board {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 16px;
 }
 
 .controls {

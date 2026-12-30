@@ -1,5 +1,13 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import ts from 'typescript';
@@ -9,13 +17,13 @@ interface WranglerConfig {
   compatibility_date: string;
   workers_dev: boolean;
   preview_urls?: boolean;
+  previews?: Record<string, unknown>;
   routes: {
     pattern: string;
     custom_domain: boolean;
     enabled?: boolean;
     previews_enabled?: boolean;
   }[];
-  assets: Record<string, unknown>;
 }
 
 function readConfig(file: string): WranglerConfig {
@@ -25,16 +33,25 @@ function readConfig(file: string): WranglerConfig {
 }
 
 const workflows = ['.github/workflows/ci.yml', '.github/workflows/preview-cleanup.yml'];
+/** Every workflow but the release, so a new one is checked too (ADR 0022, ADR 0023). */
+const notRelease = readdirSync('.github/workflows')
+  .filter((file) => /\.ya?ml$/.test(file) && file !== 'release.yml')
+  .map((file) => `.github/workflows/${file}`);
 
 describe('pull request previews', () => {
-  it('use their own Worker, not the production one', () => {
-    expect(readConfig('wrangler.preview.jsonc').name).toBe('scorecard-dev');
-    expect(readConfig('wrangler.jsonc').name).toBe('scorecard');
+  const config = readConfig('wrangler.jsonc');
+
+  // One Worker, so the Cloudflare token needs access to that Worker only (ADR 0023).
+  it('use the production Worker and its config', () => {
+    expect(config.name).toBe('scorecard');
+    expect(existsSync('wrangler.preview.jsonc')).toBe(false);
+    // `wrangler preview` needs this block.
+    expect(config.previews).toEqual({});
   });
 
-  it('are served only under scorecard-dev.wsguede.com', () => {
-    const config = readConfig('wrangler.preview.jsonc');
+  it('are served only under scorecard-dev.wsguede.com, which never serves production', () => {
     expect(config.routes).toEqual([
+      { pattern: 'scorecard.wsguede.com', custom_domain: true },
       {
         pattern: 'scorecard-dev.wsguede.com',
         custom_domain: true,
@@ -42,29 +59,28 @@ describe('pull request previews', () => {
         previews_enabled: true,
       },
     ]);
-    expect(config.workers_dev).toBe(false);
     expect(config.preview_urls).toBe(false);
   });
 
-  it('serve the build the same way as production', () => {
-    const preview = readConfig('wrangler.preview.jsonc');
-    const production = readConfig('wrangler.jsonc');
-    expect(preview.assets).toEqual(production.assets);
-    expect(preview.compatibility_date).toBe(production.compatibility_date);
+  // `wrangler deploy` changes the live site. `wrangler preview` does not.
+  it.each(notRelease)('%s never deploys to production (Production is unchanged)', (file) => {
+    const commands = readFileSync(file, 'utf8')
+      .split('\n')
+      .filter(
+        (line) =>
+          !line.trim().startsWith('#') && /wrangler|npm run deploy|api\.cloudflare\.com/.test(line),
+      );
+    for (const command of commands) {
+      expect(command).toMatch(/npx wrangler preview (delete )?--name "\$PREVIEW_NAME"/);
+    }
   });
 
-  it.each(workflows)(
-    '%s never runs Wrangler with the production config (Production is unchanged)',
-    (file) => {
-      const commands = readFileSync(file, 'utf8')
-        .split('\n')
-        .filter((line) => line.includes('npx wrangler'));
-      expect(commands.length).toBeGreaterThan(0);
-      for (const command of commands) {
-        expect(command).toContain('--config wrangler.preview.jsonc');
-      }
-    },
-  );
+  it('come from the two preview workflows', () => {
+    expect(notRelease).toEqual(expect.arrayContaining(workflows));
+    for (const file of workflows) {
+      expect(readFileSync(file, 'utf8')).toContain('npx wrangler preview ');
+    }
+  });
 
   it.each(workflows)('%s skips pull requests from forks (Pull request from a fork)', (file) => {
     expect(readFileSync(file, 'utf8')).toContain(
@@ -88,7 +104,6 @@ describe('pull request previews', () => {
   it.each(workflows)('%s names the preview after the pull request', (file) => {
     const text = readFileSync(file, 'utf8');
     expect(text).toContain('PREVIEW_NAME: pr-${{ github.event.pull_request.number }}');
-    expect(text).toMatch(/npx wrangler preview .*--name "\$PREVIEW_NAME"/);
   });
 
   it('link from the pull request page (Preview after passing checks)', () => {
@@ -139,6 +154,53 @@ describe('pull request previews', () => {
     ['Cloudflare refused', 'Authentication error [code: 10000]', 1, 1],
   ])('cleanup when %s', (_, output, code, expected) => {
     expect(runCleanup(output, code).status).toBe(expected);
+  });
+
+  /**
+   * Runs the deploy step's own script, with an `npx` that prints `output` and exits with `code`.
+   * Returns the exit status and what the step wrote for the pull request page.
+   */
+  function runDeploy(output: string, code = 0) {
+    const step = previewJob.slice(previewJob.indexOf('- name: Deploy the preview\n'));
+    const script = step.slice(step.indexOf('run: |\n') + 'run: |\n'.length).replace(/^ {10}/gm, '');
+    const bin = mkdtempSync(join(tmpdir(), 'npx-'));
+    try {
+      writeFileSync(join(bin, 'output'), output);
+      writeFileSync(join(bin, 'npx'), `#!/bin/sh\ncat '${join(bin, 'output')}'\nexit ${code}\n`);
+      chmodSync(join(bin, 'npx'), 0o755);
+      const github = join(bin, 'github');
+      writeFileSync(github, '');
+      const { status } = spawnSync('bash', ['-e', '-c', script], {
+        env: {
+          PATH: `${bin}:${process.env['PATH']}`,
+          PREVIEW_NAME: 'pr-3',
+          GITHUB_OUTPUT: github,
+          GITHUB_STEP_SUMMARY: join(bin, 'summary'),
+        },
+      });
+      return { status, written: readFileSync(github, 'utf8') };
+    } finally {
+      rmSync(bin, { recursive: true });
+    }
+  }
+
+  const address = 'https://pr-3.scorecard-dev.wsguede.com';
+  const json = (urls: string[]) => JSON.stringify({ preview: { urls } }, null, 2);
+
+  it('pass on the address although Wrangler logs before its JSON (Preview after passing checks)', () => {
+    const log = '🌀 Building list of assets...\n✨ Read 12 files from the assets directory\n';
+    expect(runDeploy(`${log}${json([address])}\n`)).toEqual({
+      status: 0,
+      written: `url=${address}\n`,
+    });
+  });
+
+  it.each([
+    ['the preview domain is missing', json([]), 0],
+    ['the preview is at another address', json(['https://pr-3.example.com']), 0],
+    ['Wrangler fails', 'Authentication error', 1],
+  ])('fail when %s', (_, output, code) => {
+    expect(runDeploy(output, code)).toEqual({ status: 1, written: '' });
   });
 
   it('leave production off workers.dev (workers.dev is off)', () => {

@@ -11,11 +11,14 @@ import {
   SCHEMA_VERSION,
   SaveError,
   recordKey,
+  undoKey,
 } from './types';
 import type { GameRecord, IndexEntry, LoadResult } from './types';
 
 export interface RecordStoreOptions {
   storage: Storage;
+  /** Where undo histories go, or `null` when the browser blocks it. Without it, undo ends with the page. */
+  session?: Storage | null;
   games?: readonly GameEntry[];
   now?: () => Date;
   newId?: () => string;
@@ -30,6 +33,7 @@ export type RecordStore = ReturnType<typeof createRecordStore>;
  */
 export function createRecordStore({
   storage,
+  session = null,
   games = registeredGames,
   now = () => new Date(),
   newId = () => newRecordId(),
@@ -191,9 +195,41 @@ export function createRecordStore({
     return readIndex();
   }
 
-  /** Removes the record first, then its index entry. */
+  /**
+   * Keeps the undo history of a record that was just saved, so a reload does not
+   * lose it (ADR 0026). `updatedAt` ties it to that exact state. A failure costs
+   * only the undo history: the old one no longer matches, so it is ignored.
+   */
+  function saveUndo(record: GameRecord, states: readonly unknown[]): void {
+    const { updatedAt, gameVersion } = record;
+    try {
+      session?.setItem(undoKey(record.id), JSON.stringify({ updatedAt, gameVersion, states }));
+    } catch {
+      // Session storage is full. The game itself is saved.
+    }
+  }
+
+  /** The undo history saved with this exact state of the record, or an empty one. */
+  function loadUndo(record: GameRecord): readonly unknown[] {
+    const value = parse(session?.getItem(undoKey(record.id)) ?? null);
+    const entry = findEntry(record.game);
+    if (
+      !entry ||
+      !isObject(value) ||
+      value.updatedAt !== record.updatedAt ||
+      value.gameVersion !== record.gameVersion ||
+      !Array.isArray(value.states)
+    ) {
+      return [];
+    }
+    const states: unknown[] = value.states;
+    return states.every((state) => canRead(entry, state, record.players)) ? states : [];
+  }
+
+  /** Removes the record first, then its undo history and index entry. */
   function remove(id: string): void {
     storage.removeItem(recordKey(id));
+    session?.removeItem(undoKey(id));
     writeIndex(readIndex().filter((item) => item.id !== id));
   }
 
@@ -217,7 +253,7 @@ export function createRecordStore({
     if (current !== next) setItem(INDEX_KEY, index);
   }
 
-  return { create, save, load, list, remove, repair };
+  return { create, save, load, saveUndo, loadUndo, list, remove, repair };
 }
 
 /**

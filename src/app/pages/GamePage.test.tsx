@@ -26,6 +26,28 @@ describe('GamePage setup', () => {
   });
 });
 
+describe('GamePage after New game', () => {
+  const values = () =>
+    screen.getAllByRole('textbox').map((field) => (field as HTMLInputElement).value);
+
+  it('fills in the players of the earlier game, also after a reload (New game with the same players)', () => {
+    const storage = new MemoryStorage();
+    const { id } = createRecordStore({ storage, games: [counterGame] }).create(counterGame, [
+      'Ann',
+      'Bob',
+      'Cy',
+    ]);
+    renderApp(`/counter?from=${id}`, { storage });
+    expect(screen.getByRole('heading', { name: 'New game' })).toBeInTheDocument();
+    expect(values()).toEqual(['Ann', 'Bob', 'Cy']);
+  });
+
+  it('shows an empty setup when the earlier game is gone (Earlier game deleted)', () => {
+    renderApp('/counter?from=missing');
+    expect(values()).toEqual(['', '']);
+  });
+});
+
 describe('GamePage from one game straight to another', () => {
   /** Browser back or forward to `url`: the page changes with no click in the app. */
   const goTo = (url: string) => {

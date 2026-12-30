@@ -66,13 +66,43 @@ describe('GameView', () => {
     expect(screen.getByText(/saved by a newer version of the app/i)).toBeInTheDocument();
   });
 
-  it('undoes, and undo is not available after a reload (Reload clears undo)', () => {
+  it('undoes the last action after a reload (Reload keeps undo)', () => {
     const { storage, record } = seed();
     renderApp(`/counter?id=${record.id}`, { storage });
     expect(undoButton()).toBeDisabled();
     addFor(1);
-    expect(undoButton()).toBeEnabled();
+    addFor(2);
     cleanup();
+    renderApp(`/counter?id=${record.id}`, { storage });
+    expect(undoButton()).toBeEnabled();
+    fireEvent.click(undoButton());
+    fireEvent.click(undoButton());
+    expect(screen.getAllByText(/^Count /).map((el) => el.textContent)).toEqual([
+      'Count 0',
+      'Count 0',
+    ]);
+    expect(undoButton()).toBeDisabled();
+  });
+
+  it('reopens a game finished by its result after a reload (Undo a result after a reload)', () => {
+    const { storage, record } = seed();
+    renderApp(`/counter?id=${record.id}`, { storage });
+    [1, 1, 1].forEach(addFor);
+    cleanup();
+    renderApp(`/counter?id=${record.id}`, { storage });
+    expect(screen.getByText('Winner: Ann')).toBeInTheDocument();
+    fireEvent.click(undoButton());
+    expect(screen.getByText('In progress')).toBeInTheDocument();
+    addFor(2);
+    expect(screen.getAllByText(/^Count /)[1]).toHaveTextContent('Count 1');
+  });
+
+  it('starts with no undo in a new tab (New tab starts without undo)', () => {
+    const { storage, record } = seed();
+    renderApp(`/counter?id=${record.id}`, { storage });
+    addFor(1);
+    cleanup();
+    window.sessionStorage.clear();
     renderApp(`/counter?id=${record.id}`, { storage });
     expect(undoButton()).toBeDisabled();
     expect(screen.getAllByText(/^Count /)[0]).toHaveTextContent('Count 1');
@@ -110,6 +140,100 @@ describe('GameView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Mark in progress' }));
     expect(screen.getByText('In progress')).toBeInTheDocument();
     expect(store.list()[0]?.finished).toBe(false);
+  });
+
+  it('locks the scores of a game marked finished, also after a reload (Finished game is locked) (Locked after a reload)', () => {
+    const { storage, record } = seed();
+    renderApp(`/counter?id=${record.id}`, { storage });
+    addFor(1);
+    expect(screen.queryByText(/scores are locked/i)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Mark finished' }));
+    const expectLocked = () => {
+      expect(screen.getByText(/scores are locked/i)).toHaveTextContent(
+        /mark the game in progress to change them/i,
+      );
+      expect(screen.getByRole('button', { name: 'Add for player 1' })).toBeDisabled();
+      expect(screen.getAllByText(/^Count /)[0]).toHaveTextContent('Count 1');
+    };
+    expectLocked();
+    cleanup();
+    renderApp(`/counter?id=${record.id}`, { storage });
+    expectLocked();
+  });
+
+  it.each([
+    [
+      'marked finished',
+      () => fireEvent.click(screen.getByRole('button', { name: 'Mark finished' })),
+    ],
+    ['finished by its result', () => [1, 1, 1].forEach(addFor)],
+  ])(
+    'offers a new game with the same players when %s (New game with the same players) (New game only when finished)',
+    async (_, finish) => {
+      const { storage, record } = seed(['Ann', 'Bob', 'Cy']);
+      const { store } = renderApp(`/counter?id=${record.id}`, { storage });
+      expect(screen.queryByRole('button', { name: 'New game' })).not.toBeInTheDocument();
+      finish();
+      const saved = storage.getItem(`scorecard:game:${record.id}`);
+      // The only highlighted control: it is the likely next step.
+      expect(screen.getAllByRole('button').filter((b) => b.matches('.primary'))).toEqual([
+        screen.getByRole('button', { name: 'New game' }),
+      ]);
+      fireEvent.click(screen.getByRole('button', { name: 'New game' }));
+      expect(await screen.findByRole('heading', { name: 'New game' })).toBeInTheDocument();
+      expect(
+        screen.getAllByRole('textbox').map((field) => (field as HTMLInputElement).value),
+      ).toEqual(['Ann', 'Bob', 'Cy']);
+      // The finished game stays as it was, and no new one exists before Start.
+      expect(storage.getItem(`scorecard:game:${record.id}`)).toBe(saved);
+      expect(store.list()).toHaveLength(1);
+      fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+      await waitFor(() => expect(store.list()).toHaveLength(2));
+    },
+  );
+
+  it('can still leave and delete a locked game (Finished game is locked)', async () => {
+    const { storage, record } = seed();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    renderApp(`/counter?id=${record.id}`, { storage });
+    fireEvent.click(screen.getByRole('button', { name: 'Mark finished' }));
+    fireEvent.click(backToGame());
+    await waitFor(() => expect(currentUrl()).toBe('/counter'));
+    cleanup();
+    renderApp(`/counter?id=${record.id}`, { storage });
+    expect(screen.getByText(/scores are locked/i)).toBeInTheDocument();
+    openMenu();
+    fireEvent.click(deleteButton());
+    expect(storage.getItem(`scorecard:game:${record.id}`)).toBeNull();
+    await waitFor(() => expect(currentUrl()).toBe('/counter'));
+  });
+
+  it('reopens a game marked finished with Undo, also after a reload (Undo the finished mark)', () => {
+    const { storage, record } = seed();
+    renderApp(`/counter?id=${record.id}`, { storage });
+    addFor(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Mark finished' }));
+    expect(undoButton()).toBeEnabled();
+    cleanup();
+    renderApp(`/counter?id=${record.id}`, { storage });
+    fireEvent.click(undoButton());
+    expect(screen.getByText('In progress')).toBeInTheDocument();
+    expect(screen.queryByText(/scores are locked/i)).not.toBeInTheDocument();
+    expect(screen.getAllByText(/^Count /)[0]).toHaveTextContent('Count 1');
+    fireEvent.click(undoButton());
+    expect(screen.getAllByText(/^Count /)[0]).toHaveTextContent('Count 0');
+  });
+
+  it('unlocks the scores when marked in progress (Unlock)', () => {
+    const { storage, record } = seed();
+    renderApp(`/counter?id=${record.id}`, { storage });
+    addFor(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Mark finished' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mark in progress' }));
+    expect(screen.queryByText(/scores are locked/i)).not.toBeInTheDocument();
+    expect(undoButton()).toBeEnabled();
+    addFor(1);
+    expect(screen.getAllByText(/^Count /)[0]).toHaveTextContent('Count 2');
   });
 
   it('deletes from the top bar menu after confirming and shows the game page (Delete from the game page)', async () => {

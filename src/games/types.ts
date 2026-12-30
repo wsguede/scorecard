@@ -14,6 +14,12 @@ export interface BoardProps<State, Action> {
   dispatch: (action: Action) => void;
   /** Player names in play order, from the record. Names are not part of the state. */
   players: readonly string[];
+  /**
+   * Whether the game is finished: it has a result, or the user marked it
+   * finished. A board then shows
+   * no turn and no controls for one.
+   */
+  finished: boolean;
 }
 
 /** The outcome of a finished game. `winners` holds player indexes (ADR 0015). */
@@ -91,6 +97,12 @@ export interface GameModule<State, Action> {
    * readers. Keep it about 40 px tall.
    */
   Art?: ComponentType;
+  /**
+   * Optional. The game's rules. The core shows them in a dialog, opened from an
+   * info icon in the top bar of the game's page and its open games. Use plain
+   * elements (`h3`, `p`, `ul`, `ol`, `table`): the dialog styles them.
+   */
+  Rules?: ComponentType;
   Board: ComponentType<BoardProps<State, Action>>;
 }
 

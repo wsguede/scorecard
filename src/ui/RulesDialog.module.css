@@ -1,0 +1,117 @@
+.icon {
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.icon:active {
+  background: var(--raised);
+}
+
+/* No padding here: a tap on the dialog element itself counts as a tap outside. */
+.dialog {
+  /* Centers it in the part of the screen that no notch covers. */
+  inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+  width: min(32rem, 100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));
+  max-width: none;
+  max-height: calc(100vh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--on-surface);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 60%);
+}
+
+/* Only while open: a `display` on the closed dialog would show it. */
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Scrolls here, not on the dialog: a click on the dialog's own scrollbar would close it. */
+.content {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Stays in view, so Close is always in reach. */
+.header {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 8px 8px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+/* Styles for the plain elements a game's `Rules` uses. */
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+
+.body h3 {
+  margin-top: 8px;
+  font-size: 1rem;
+}
+
+.body h3:first-child {
+  margin-top: 0;
+}
+
+.body ul,
+.body ol {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 1.4em;
+}
+
+.body ul {
+  list-style: disc;
+}
+
+.body ol {
+  list-style: decimal;
+}
+
+.body table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.body th,
+.body td {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.body tbody th {
+  font-weight: 400;
+}
+
+.body th:last-child,
+.body td:last-child {
+  padding-left: 12px;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}

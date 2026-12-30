@@ -1,7 +1,7 @@
 /** The most undo steps kept. The oldest step is dropped beyond this. */
 export const UNDO_LIMIT = 100;
 
-/** Earlier states, oldest first. Kept in memory only (ADR 0014). Never mutated. */
+/** Earlier states, oldest first. The store keeps it for a reload (ADR 0026). Never mutated. */
 export type UndoStack<State> = readonly State[];
 
 export const emptyStack: UndoStack<never> = Object.freeze([]);

@@ -40,6 +40,6 @@ Out of scope: an in-app light or dark switch (added to TODO.md as a deferred ide
 
 - New files: global styles and theme variables, shared UI parts in `src/ui/` (top bar, menu, collapsible section, theme scope), CSS Modules next to the components that use them, Farkle's dice and score sheet in `src/games/farkle/` (the theme itself is in `index.ts`), ADR 0018.
 - Changed files: `index.html` (color scheme and theme color meta tags), `src/app/App.tsx`, the pages, `HistoryList.tsx`, `history.ts`, `GameView.tsx`, `GamePage.tsx`, Farkle's `Board.tsx` and `index.ts`, `src/games/types.ts`, the ADR index, the PRD, AGENTS.md (file structure), and TODO.md.
-- For previews: `wrangler.preview.jsonc`, `.github/workflows/preview-cleanup.yml`, a `preview` job in `ci.yml`, `scripts/preview-deploy.test.ts`, and ADR 0021. GitHub needs a `preview` environment with a Cloudflare token and account ID.
+- For previews: a preview domain in `wrangler.jsonc`, `.github/workflows/preview-cleanup.yml`, a `preview` job in `ci.yml`, `scripts/preview-deploy.test.ts`, and ADR 0021, superseded by ADR 0023. GitHub needs the Cloudflare token and account ID as repository secrets (ADR 0022).
 - No new dependencies. Vite already supports CSS Modules.
 - Tests cover behavior (navigation targets, the collapsed section, the Continue card rule, the theme being applied). jsdom does not lay out or paint pages, so the colors and the mobile layout are checked by hand on a phone.

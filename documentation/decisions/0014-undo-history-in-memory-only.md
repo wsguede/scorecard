@@ -1,6 +1,6 @@
 # 0014. Undo history is kept in memory only
 
-- Status: Accepted
+- Status: Superseded by 0026
 - Date: 2026-12-05
 
 ## Context

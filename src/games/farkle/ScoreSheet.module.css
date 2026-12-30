@@ -10,7 +10,8 @@
 .sheet {
   --round: 2.25rem;
   --col: 5.5rem;
-  --row: 3rem;
+  /* As ROW_REM in ScoreSheet.tsx. */
+  --row: 2.5rem;
   /* Lines in the text color, so they show on a dark or a light felt. */
   --sheet-line: color-mix(in srgb, var(--on-surface) 14%, transparent);
   --sheet-strong-line: color-mix(in srgb, var(--on-surface) 30%, transparent);
@@ -19,6 +20,7 @@
   /* The tinted felt as one solid color, behind the pinned round column. */
   --sheet-solid: color-mix(in srgb, var(--surface), black 24%);
 
+  flex: 1;
   display: flex;
   flex-direction: column;
 }
@@ -51,7 +53,7 @@
   background: var(--felt);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
 }
 
 .strip {
@@ -87,7 +89,7 @@
   border-top-right-radius: 11px;
 }
 
-/* The row window: 3 rows, or up to 10 after the user scrolls up inside it. */
+/* The row window: the height that is left on the screen. Only the rounds inside it scroll. */
 .window {
   /*
    * Holds the .visually-hidden header, totals, and caption, which are absolutely
@@ -95,7 +97,8 @@
    * players they widen the page.
    */
   position: relative;
-  max-height: calc(3 * var(--row));
+  flex: 1 1 0;
+  min-height: calc(2 * var(--row));
   overflow: auto;
   /* Sideways only: at the top or bottom of the window, a vertical scroll moves on to the page. */
   overscroll-behavior-x: contain;
@@ -131,12 +134,6 @@
 
 .window[data-older='true']::before {
   opacity: 1;
-}
-
-/* Grows smoothly. It shrinks at once, so the scroll to the newest round lands at the bottom. */
-.window[data-expanded='true'] {
-  max-height: calc(10 * var(--row));
-  transition: max-height 200ms ease;
 }
 
 .window:focus-visible {
@@ -185,7 +182,7 @@
 
 .grid tbody td,
 .grid tbody th {
-  height: var(--row);
+  height: var(--row-fit, var(--row));
   border-bottom: 1px solid var(--sheet-line);
 }
 
@@ -299,6 +296,12 @@
 /* Matches the strip's inner corner, as for the names. */
 .totals td:last-child {
   border-bottom-right-radius: 11px;
+}
+
+/* A clear winner's total, once the game is finished. */
+.totals [data-winner='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 /* Small and not spaced out, so "Total" fits the round column. */
