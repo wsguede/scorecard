@@ -1,6 +1,13 @@
-import { useId, useState } from 'preact/hooks';
+import { useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { BoardProps } from '../types';
-import { currentPlayer, finalRoundStart, isValidPoints, score, soleLeader } from './rules';
+import {
+  currentPlayer,
+  finalRoundStart,
+  isValidPoints,
+  score,
+  soleLeader,
+  undonePoints,
+} from './rules';
 import type { FarkleAction, FarkleState } from './rules';
 import styles from './Board.module.css';
 import { Dice } from './Dice';
@@ -36,6 +43,16 @@ export function Board({
   const [typed, setTyped] = useState('');
   const [invalid, setInvalid] = useState(false);
   const fieldId = useId();
+
+  // After an undo, the points it took back go into the field again, ready to correct.
+  const shown = useRef(state);
+  useLayoutEffect(() => {
+    const undone = undonePoints(shown.current, state);
+    shown.current = state;
+    if (undone === undefined) return;
+    setTyped(undone === null ? '' : String(undone));
+    setInvalid(false);
+  }, [state]);
 
   const totals = score(state);
   const turn = currentPlayer(state);

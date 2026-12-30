@@ -94,7 +94,7 @@ Every game ever started is part of the history. There is no separate "save to hi
 
 - The user can undo their most recent changes, one step at a time.
 - Undo works the same way in every game. Game modules do not build their own undo.
-- Undo survives a refresh, and leaving the game and coming back in the same tab. It covers up to 100 changes. A new tab, or an app that was closed, starts with an empty undo history. Undo can reverse an automatic finish, such as the last turn of a Farkle game.
+- Undo survives a refresh, and leaving the game and coming back in the same tab. It covers up to 100 changes. A new tab, or an app that was closed, starts with an empty undo history. In Farkle, Undo puts the points it takes back into the points field, so a typing mistake is quick to correct. Undo can reverse an automatic finish, such as the last turn of a Farkle game.
 
 ### 6.6 Export and import
 
