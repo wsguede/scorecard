@@ -301,6 +301,12 @@
   border-bottom-right-radius: 11px;
 }
 
+/* A clear winner's total, once the game is finished. */
+.totals .winner {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
 /* Small and not spaced out, so "Total" fits the round column. */
 .totals .round {
   box-shadow:

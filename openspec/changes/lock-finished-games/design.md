@@ -9,3 +9,9 @@ The mark already means "this game is over", is saved in the record, and has a bu
 ### 2. The core locks, for every game
 
 `useGameSession` ignores `dispatch` and `undo` while the mark is set, so no game can change a locked state. `GameView` also puts the board in a disabled `<fieldset>`, as it does after a conflict, so the controls look and act disabled. Games need no code for this. The undo history is kept, so Undo works again after "Mark in progress".
+
+### 3. The core tells the board that the game is finished
+
+The mark is in the record, which a board does not see. `BoardProps` gets `finished`, true for a result or the mark, so a board has one value to check and cannot miss one of the two cases. Points added but not banked stay in the state. They are hidden with the turn box and come back with "Mark in progress".
+
+A clear winner is the one player with the highest total. This also works for a game stopped early, which has no result. The highlight is an accent background with `--on-accent` text, so it does not depend on the gold outline that marks the current player.

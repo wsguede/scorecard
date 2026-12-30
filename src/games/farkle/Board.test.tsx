@@ -1,25 +1,35 @@
 import { fireEvent, render, screen, within } from '@testing-library/preact';
 import { useState } from 'preact/hooks';
 import { Board } from './Board';
-import { initialState, reduce } from './rules';
+import { initialState, reduce, result } from './rules';
 import type { FarkleAction, FarkleState } from './rules';
 
 const PLAYERS = ['Ann', 'Bob', 'Cy'];
 
-function Harness({ start, players }: { start: FarkleState; players: string[] }) {
+function Harness({
+  start,
+  players,
+  marked,
+}: {
+  start: FarkleState;
+  players: string[];
+  marked: boolean;
+}) {
   const [state, setState] = useState(start);
   return (
     <Board
       state={state}
       players={players}
+      finished={marked || result(state) !== null}
       dispatch={(action: FarkleAction) => setState((s) => reduce(s, action))}
     />
   );
 }
 
-function renderBoard(actions: FarkleAction[] = [], players = PLAYERS) {
+/** `marked`: the user marked the game finished. */
+function renderBoard(actions: FarkleAction[] = [], players = PLAYERS, marked = false) {
   const start = actions.reduce(reduce, initialState(players));
-  return render(<Harness start={start} players={players} />);
+  return render(<Harness start={start} players={players} marked={marked} />);
 }
 
 const bank = (points: number): FarkleAction => ({ type: 'bank', points });
@@ -191,6 +201,50 @@ describe('Farkle board', () => {
       expect(header(name)).not.toHaveAttribute('aria-current');
       expect(within(header(name)).queryByText('▶')).not.toBeInTheDocument();
     }
+  });
+});
+
+describe('Finished Farkle board', () => {
+  /** Names of the players whose total is highlighted, in the visible totals strip. */
+  const highlighted = (players = PLAYERS) => {
+    const totals = scrollers()[2]!.querySelectorAll('td');
+    return players.filter((_, index) => totals[index]!.dataset['winner'] === 'true');
+  };
+
+  it('shows no turn when marked finished (No turn after the game is finished)', () => {
+    renderBoard([bank(10_000), { type: 'add', points: 500 }], PLAYERS, true);
+    expect(screen.queryByText(/'s turn$/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(sheet().querySelector('[aria-current]')).toBeNull();
+    expect(screen.queryByText('▶')).not.toBeInTheDocument();
+  });
+
+  it('highlights the total of the only leader (Clear winner highlighted)', () => {
+    renderBoard([bank(500), bank(300), FARKLE], PLAYERS, true);
+    expect(highlighted()).toEqual(['Ann']);
+    expect(totalOf('Ann')).toHaveTextContent('500 (winner)');
+    expect(totalOf('Bob')).toHaveTextContent(/^300$/);
+  });
+
+  it('highlights the winner of a game with a result (Clear winner highlighted)', () => {
+    renderBoard([bank(10_000), bank(10_400)], ['Ann', 'Bob']);
+    expect(highlighted(['Ann', 'Bob'])).toEqual(['Bob']);
+  });
+
+  it.each([
+    ['two leaders', [bank(500), bank(500), bank(300)]],
+    ['no points at all', []],
+  ])('highlights no total with %s (Tie has no highlight)', (_, actions) => {
+    renderBoard(actions, PLAYERS, true);
+    expect(highlighted()).toEqual([]);
+    expect(screen.queryByText(/winner/)).not.toBeInTheDocument();
+  });
+
+  it('highlights no total while the game is in progress', () => {
+    renderBoard([bank(500), bank(300), FARKLE]);
+    expect(highlighted()).toEqual([]);
   });
 });
 

@@ -1,6 +1,6 @@
 import { useId, useState } from 'preact/hooks';
 import type { BoardProps } from '../types';
-import { currentPlayer, finalRoundStart, isValidPoints, result, score } from './rules';
+import { currentPlayer, finalRoundStart, isValidPoints, score, soleLeader } from './rules';
 import type { FarkleAction, FarkleState } from './rules';
 import styles from './Board.module.css';
 import { Dice } from './Dice';
@@ -27,15 +27,19 @@ function parsePoints(text: string): number | null | undefined {
 
 const name = (players: readonly string[], index: number) => players[index] ?? `Player ${index + 1}`;
 
-export function Board({ state, dispatch, players }: BoardProps<FarkleState, FarkleAction>) {
+export function Board({
+  state,
+  dispatch,
+  players,
+  finished,
+}: BoardProps<FarkleState, FarkleAction>) {
   const [typed, setTyped] = useState('');
   const [invalid, setInvalid] = useState(false);
   const fieldId = useId();
 
   const totals = score(state);
-  const over = result(state) !== null;
   const turn = currentPlayer(state);
-  const inFinalRound = !over && finalRoundStart(state) !== null;
+  const inFinalRound = !finished && finalRoundStart(state) !== null;
 
   /** Valid typed points, `undefined` for an empty field, or `null` after marking the field. */
   const readPoints = (): number | null | undefined => {
@@ -78,7 +82,8 @@ export function Board({ state, dispatch, players }: BoardProps<FarkleState, Fark
         state={state}
         players={players}
         totals={totals}
-        current={over ? null : turn}
+        current={finished ? null : turn}
+        winner={finished ? soleLeader(totals) : null}
         top={<Dice />}
       />
 
@@ -88,7 +93,7 @@ export function Board({ state, dispatch, players }: BoardProps<FarkleState, Fark
         </p>
       )}
 
-      {!over && (
+      {!finished && (
         <form
           class={styles.turn}
           onSubmit={(event) => {

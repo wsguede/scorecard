@@ -7,6 +7,7 @@ import {
   reduce,
   result,
   score,
+  soleLeader,
   WINNING_SCORE,
 } from './rules';
 import type { FarkleAction, FarkleState } from './rules';
@@ -248,5 +249,16 @@ describe('farkle isState', () => {
     ['text points', { playerCount: 2, turns: [], current: ['500'] }],
   ])('rejects %s', (_label, state) => {
     expect(isState(state, names)).toBe(false);
+  });
+});
+
+describe('soleLeader', () => {
+  it.each([
+    [[500, 300, 0], 0],
+    [[300, 0, 500], 2],
+    [[500, 300, 500], null],
+    [[0, 0], null],
+  ])('of %j is %j', (totals, leader) => {
+    expect(soleLeader(totals)).toBe(leader);
   });
 });

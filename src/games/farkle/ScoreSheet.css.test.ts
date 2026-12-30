@@ -189,3 +189,12 @@ describe('totals label CSS', () => {
     expect(rule('.window::before')).toMatch(/rgb\(0 0 0/);
   });
 });
+
+describe('winner CSS', () => {
+  // The registry test checks the contrast of this pair for every theme.
+  it('shows the highlighted total in the accent pair (Clear winner highlighted)', () => {
+    const winner = rule('.totals .winner');
+    expect(winner).toMatch(/background:\s*var\(--accent\)/);
+    expect(winner).toMatch(/color:\s*var\(--on-accent\)/);
+  });
+});

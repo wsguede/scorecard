@@ -122,3 +122,20 @@ describe('Farkle module with a broken state', () => {
     expect(screen.getByRole('heading', { name: 'Game cannot be opened' })).toBeInTheDocument();
   });
 });
+
+describe('Finished Farkle game', () => {
+  it('shows no turn while marked finished, and the same turn after (Board follows the mark)', () => {
+    openFarkle();
+    typePoints('300');
+    tap('Bank');
+    expect(turnText()).toBe("Bob's turn");
+    typePoints('500');
+    tap('Add');
+    tap('Mark finished');
+    expect(screen.queryByText(/'s turn$/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Points' })).not.toBeInTheDocument();
+    tap('Mark in progress');
+    expect(turnText()).toBe("Bob's turn");
+    expect(screen.getByText('500')).toBeInTheDocument();
+  });
+});

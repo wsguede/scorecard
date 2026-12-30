@@ -14,6 +14,12 @@ export interface BoardProps<State, Action> {
   dispatch: (action: Action) => void;
   /** Player names in play order, from the record. Names are not part of the state. */
   players: readonly string[];
+  /**
+   * Whether the game is finished: it has a result, or the user marked it
+   * finished. A board then shows
+   * no turn and no controls for one.
+   */
+  finished: boolean;
 }
 
 /** The outcome of a finished game. `winners` holds player indexes (ADR 0015). */

@@ -99,6 +99,16 @@ export function result(state: FarkleState): GameResult | null {
   return { winners: totals.flatMap((total, player) => (total === best ? [player] : [])) };
 }
 
+/**
+ * The one player with the highest total, or `null` for a tie. Unlike `result`,
+ * it also works for a game that the user finished early.
+ */
+export function soleLeader(totals: readonly number[]): number | null {
+  const best = Math.max(...totals);
+  const leader = totals.indexOf(best);
+  return totals.lastIndexOf(best) === leader ? leader : null;
+}
+
 /** Pure: never changes `state`. Returns the same state for an invalid action or after a result. */
 export function reduce(state: FarkleState, action: FarkleAction): FarkleState {
   if (result(state) !== null) return state;

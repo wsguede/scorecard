@@ -55,13 +55,16 @@ export function ScoreSheet({
   players,
   totals,
   current,
+  winner,
   top,
 }: {
   state: FarkleState;
   players: readonly string[];
   totals: readonly number[];
-  /** The current player's index, or `null` when the game is over. */
+  /** The current player's index, or `null` when the game is finished. */
   current: number | null;
+  /** The player whose total is highlighted, or `null` for none. */
+  winner: number | null;
   /** Shown above the names in the sticky top, for example the dice. */
   top?: ComponentChildren;
 }) {
@@ -338,7 +341,10 @@ export function ScoreSheet({
               </th>
               {columns.map((player) => (
                 <td key={player}>
-                  <span class="visually-hidden">{format(totals[player] ?? 0)}</span>
+                  <span class="visually-hidden">
+                    {format(totals[player] ?? 0)}
+                    {player === winner && ' (winner)'}
+                  </span>
                 </td>
               ))}
             </tr>
@@ -353,7 +359,17 @@ export function ScoreSheet({
             <tr>
               <th class={styles.round}>Total</th>
               {columns.map((player) => (
-                <td key={player} class={player === current ? styles.current : undefined}>
+                <td
+                  key={player}
+                  class={
+                    player === winner
+                      ? styles.winner
+                      : player === current
+                        ? styles.current
+                        : undefined
+                  }
+                  data-winner={player === winner ? 'true' : undefined}
+                >
                   {format(totals[player] ?? 0)}
                 </td>
               ))}

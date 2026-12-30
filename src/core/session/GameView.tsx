@@ -179,7 +179,12 @@ function OpenGame({
             <GameFailed canUndo={session.canUndo} />
           ) : (
             <BoardBoundary resetKey={session.version} canUndo={session.canUndo}>
-              <Board state={record.state} dispatch={session.dispatch} players={record.players} />
+              <Board
+                state={record.state}
+                dispatch={session.dispatch}
+                players={record.players}
+                finished={session.finished}
+              />
             </BoardBoundary>
           )}
         </fieldset>
